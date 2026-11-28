@@ -346,13 +346,7 @@ export const memberDeck = (
         !!report.picks && {
             id: 'picks',
             stills: stillsOfFilms(report.picks),
-            node: (
-                <MemberPicks
-                    picks={report.picks}
-                    bestPick={report.bestPick}
-                    accent={accent}
-                />
-            ),
+            node: <MemberPicks picks={report.picks} bestPick={report.bestPick} accent={accent} />,
         }
     );
     add(
