@@ -1,5 +1,6 @@
 import {
     IMAGE_URL_LIMIT,
+    imageAtWidth,
     isImageSource,
     isSiteImagePath,
     parseImageUrl,
@@ -81,5 +82,34 @@ describe('isImageSource', () => {
         expect(isImageSource('')).toBe(false);
         expect(isImageSource('N/A')).toBe(false);
         expect(isImageSource('//evil.example/x.jpg')).toBe(false);
+    });
+});
+
+describe('imageAtWidth', () => {
+    it('asks TMDb for the width wanted, whatever size was stored', () => {
+        expect(imageAtWidth('https://image.tmdb.org/t/p/w1280/abc.jpg', 780)).toBe(
+            'https://image.tmdb.org/t/p/w780/abc.jpg'
+        );
+        expect(imageAtWidth('https://image.tmdb.org/t/p/original/abc.jpg', 300)).toBe(
+            'https://image.tmdb.org/t/p/w300/abc.jpg'
+        );
+        expect(imageAtWidth('https://image.tmdb.org/t/p/w185/abc.jpg', 500)).toBe(
+            'https://image.tmdb.org/t/p/w500/abc.jpg'
+        );
+    });
+
+    it("sets an Amazon poster's width", () => {
+        expect(
+            imageAtWidth('https://m.media-amazon.com/images/M/MV5Bxyz@._V1_SX300.jpg', 500)
+        ).toBe('https://m.media-amazon.com/images/M/MV5Bxyz@._V1_SX500.jpg');
+    });
+
+    it('leaves every other image as it is', () => {
+        const others = [
+            'https://m.media-amazon.com/images/M/MV5Bxyz@._V1_FMjpg_UX1000_.jpg',
+            'https://s3.amazonaws.com/criterion-production/films/x/y_medium.jpg',
+            '/images/films/tt0071141-backdrop.jpg',
+        ];
+        others.forEach((url) => expect(imageAtWidth(url, 300)).toBe(url));
     });
 });

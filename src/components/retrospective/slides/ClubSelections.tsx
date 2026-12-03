@@ -48,7 +48,7 @@ const ClubSelections: React.FC<ClubSelectionsProps> = ({ selections, accent, ree
     return (
         <Slide reel={reel}>
             <Reveal>
-                <Eyebrow color={accent}>Who picked what</Eyebrow>
+                <Eyebrow color={accent}>What we picked at the candy shop</Eyebrow>
                 <h2 className="mt-2 font-serif text-3xl leading-tight text-balance text-slate-50 sm:text-5xl">
                     {filmsBetweenUs(total)}
                 </h2>
@@ -63,7 +63,7 @@ const ClubSelections: React.FC<ClubSelectionsProps> = ({ selections, accent, ree
                 {selections.map(({ selector, films }, i) => {
                     const about = yearSpan(films);
                     return (
-                        <Reveal key={selector} step={1 + i * 0.5}>
+                        <Reveal key={selector} step={1 + i}>
                             <div
                                 className="relative isolate flex flex-col items-center"
                                 onMouseEnter={() => setOpen(selector)}
@@ -82,7 +82,7 @@ const ClubSelections: React.FC<ClubSelectionsProps> = ({ selections, accent, ree
                                     films={films}
                                     sizeClass="[--card:3.5rem] sm:[--card:4.5rem]"
                                     open={open === selector}
-                                    step={1.5 + i * 0.5}
+                                    step={1.5 + i}
                                 />
                                 {/* The face sits just over the bottom of the hand, as if holding it. */}
                                 <MemberFace

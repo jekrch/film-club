@@ -5,7 +5,7 @@ import { prefersReducedMotion } from '../../../utils/motion';
 import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
 import { Poster } from './shared';
-import { beat, calendarPosterWidth, hoursOf, MONTHS, yearOnYear } from './format';
+import { beat, calendarPosterWidth, hoursOf, MONTHS, riseInto, SETTLE, yearOnYear } from './format';
 
 interface MemberCountProps {
     year: number;
@@ -62,9 +62,12 @@ const PosterCalendar: React.FC<{
                             <motion.div
                                 key={film.imdbID}
                                 className={`w-full ${width}`}
-                                initial={still ? false : { opacity: 0, y: 12 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: delay + month * 0.06 + i * 0.1 }}
+                                {...riseInto(12)}
+                                transition={{
+                                    delay: delay + month * 0.09 + i * 0.12,
+                                    duration: 0.9,
+                                    ease: SETTLE,
+                                }}
                             >
                                 <Poster src={film.poster} title={film.title} className="w-full" />
                             </motion.div>
@@ -93,7 +96,11 @@ const PosterCalendar: React.FC<{
                             className="flex flex-wrap justify-center gap-[3px]"
                             initial={still ? false : { opacity: 0 }}
                             animate={{ opacity: 1 }}
-                            transition={{ duration: 0.5, delay: delay + 0.5 + month * 0.06 }}
+                            transition={{
+                                duration: 0.9,
+                                delay: delay + 0.6 + month * 0.09,
+                                ease: 'easeInOut',
+                            }}
                         >
                             {logged.map((l) => (
                                 <LogDot
@@ -151,9 +158,9 @@ const YearsRow: React.FC<{
                                 initial={still ? false : { scaleY: 0 }}
                                 animate={{ scaleY: 1 }}
                                 transition={{
-                                    duration: 0.6,
-                                    delay: delay + i * 0.06,
-                                    ease: [0.22, 1, 0.36, 1] as const,
+                                    duration: 1,
+                                    delay: delay + i * 0.09,
+                                    ease: SETTLE,
                                 }}
                             />
                             <span
@@ -207,7 +214,7 @@ const MemberCount: React.FC<MemberCountProps> = ({
     const hasOwn = count.onOwn > 0;
     const hours = hoursOf(count.minutes.withClub + count.minutes.onOwn);
     const comparison = yearOnYear(count.history, inProgress);
-    const closingStep = hasOwn ? 4.5 : 3.5;
+    const closingStep = hasOwn ? 7 : 5;
 
     return (
         <Slide reel={reel}>
@@ -216,8 +223,6 @@ const MemberCount: React.FC<MemberCountProps> = ({
                     {year}
                     {inProgress ? ' · so far' : ''}
                 </Eyebrow>
-            </Reveal>
-            <Reveal step={1}>
                 <p className="mt-4 font-serif text-2xl text-slate-200 sm:text-3xl">You watched</p>
                 <p className="font-figures figures-trim lining-nums text-[6rem] leading-none text-slate-50 sm:text-[8.5rem]">
                     {total}
@@ -228,14 +233,14 @@ const MemberCount: React.FC<MemberCountProps> = ({
                 </p>
             </Reveal>
 
-            <Reveal step={2}>
+            <Reveal step={1}>
                 <div style={{ marginTop: give('2rem', '1rem') }}>
-                    <PosterCalendar films={films} accent={accent} delay={beat(2) + 0.2} />
+                    <PosterCalendar films={films} accent={accent} delay={beat(1) + 0.3} />
                 </div>
             </Reveal>
 
             {hasOwn && (
-                <Reveal step={3.5}>
+                <Reveal step={5}>
                     <dl className="flex gap-10" style={{ marginTop: give('1.5rem', '0.75rem') }}>
                         <KeyedFigure
                             label="with the club"
@@ -261,7 +266,7 @@ const MemberCount: React.FC<MemberCountProps> = ({
                             <YearsRow
                                 history={count.history}
                                 accent={accent}
-                                delay={beat(closingStep) + 0.2}
+                                delay={beat(closingStep) + 0.4}
                             />
                         )}
                         <div className="text-lg leading-snug sm:text-xl">

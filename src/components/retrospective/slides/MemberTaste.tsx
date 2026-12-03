@@ -4,6 +4,7 @@ import Slide, { Eyebrow, Reveal } from '../Slide';
 import { give } from '../../../hooks/useSqueeze';
 import { fetchFilmSummary } from '../../../api/filmSummaries';
 import { getPersonProfileByName, normalizePersonName } from '../../../utils/personUtils';
+import { inTurn } from './format';
 import { Headshot } from './shared';
 
 interface MemberTasteProps {
@@ -79,13 +80,19 @@ const useDirectorHeadshot = (director: MemberRetrospective['director']): string 
  */
 const MemberTaste: React.FC<MemberTasteProps> = ({ taste, director, accent }) => {
     const headshot = useDirectorHeadshot(director);
+    const [genresStep, decadesStep, countriesStep, directorStep] = inTurn([
+        { shown: taste.genres.length > 0, after: 2 },
+        { shown: taste.decades.length > 0, after: 2 },
+        { shown: taste.countries.length > 0, after: 2 },
+        { shown: !!director, after: 0 },
+    ]);
     return (
         <Slide>
             <Reveal>
                 <Eyebrow color={accent}>What you watched</Eyebrow>
             </Reveal>
             {taste.genres.length > 0 && (
-                <Reveal step={1}>
+                <Reveal step={genresStep}>
                     <p
                         className="mb-2 text-sm text-slate-400"
                         style={{ marginTop: give('1.25rem', '0.75rem') }}
@@ -96,7 +103,7 @@ const MemberTaste: React.FC<MemberTasteProps> = ({ taste, director, accent }) =>
                 </Reveal>
             )}
             {taste.decades.length > 0 && (
-                <Reveal step={1.7}>
+                <Reveal step={decadesStep}>
                     <p
                         className="mb-2 text-sm text-slate-400"
                         style={{ marginTop: give('1.5rem', '0.75rem') }}
@@ -107,7 +114,7 @@ const MemberTaste: React.FC<MemberTasteProps> = ({ taste, director, accent }) =>
                 </Reveal>
             )}
             {taste.countries.length > 0 && (
-                <Reveal step={2.4}>
+                <Reveal step={countriesStep}>
                     <p
                         className="mb-2 text-sm text-slate-400"
                         style={{ marginTop: give('1.5rem', '0.75rem') }}
@@ -118,7 +125,7 @@ const MemberTaste: React.FC<MemberTasteProps> = ({ taste, director, accent }) =>
                 </Reveal>
             )}
             {director && (
-                <Reveal step={3.2}>
+                <Reveal step={directorStep}>
                     <div
                         className="flex items-center gap-4 border-t border-slate-100/10 sm:gap-5"
                         style={{

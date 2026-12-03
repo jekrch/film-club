@@ -22,8 +22,6 @@ const ClubReactions: React.FC<ClubReactionsProps> = ({ reactions, accent }) => {
         <Slide>
             <Reveal>
                 <Eyebrow color={accent}>Reactions</Eyebrow>
-            </Reveal>
-            <Reveal step={1}>
                 <div className="mt-4 flex items-center gap-6">
                     <span className="text-[5rem] leading-none sm:text-[7rem]" aria-hidden="true">
                         {glyph?.emoji}

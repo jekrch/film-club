@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { prefersReducedMotion } from '../../../utils/motion';
 import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
+import { beat, SETTLE } from './format';
 
 interface MemberScoresProps {
     scores: NonNullable<MemberRetrospective['scores']>;
@@ -28,7 +29,7 @@ const MemberScores: React.FC<MemberScoresProps> = ({ scores, accent }) => {
                     {scores.count === 1 ? '' : 's'} you rated
                 </p>
             </Reveal>
-            <Reveal step={1.5}>
+            <Reveal step={1}>
                 <p className="mt-8 text-sm text-slate-400">
                     How many club films you gave each score
                 </p>
@@ -50,7 +51,11 @@ const MemberScores: React.FC<MemberScoresProps> = ({ scores, accent }) => {
                                 }}
                                 initial={still ? false : { scaleY: 0 }}
                                 animate={{ scaleY: 1 }}
-                                transition={{ delay: 0.5 + score * 0.05, duration: 0.6 }}
+                                transition={{
+                                    delay: beat(1) + 0.4 + score * 0.08,
+                                    duration: 1,
+                                    ease: SETTLE,
+                                }}
                             />
                             {/* The x axis is the popcorn scale: a bucket over each score, empty at 0. */}
                             <img
@@ -67,7 +72,7 @@ const MemberScores: React.FC<MemberScoresProps> = ({ scores, accent }) => {
                 </div>
             </Reveal>
             {scores.logAverage !== null && (
-                <Reveal step={2.5}>
+                <Reveal step={4}>
                     <p className="mt-6 text-slate-400">
                         Not counted above: the {scores.logCount} film
                         {scores.logCount === 1 ? '' : 's'} you scored in your own log averaged{' '}

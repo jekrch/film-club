@@ -1,8 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { prefersReducedMotion } from '../../utils/motion';
 import { useSqueeze } from '../../hooks/useSqueeze';
-import { beat } from './slides/format';
+import { revealMotion } from './slides/format';
 
 interface SlideProps {
     children: React.ReactNode;
@@ -83,27 +82,19 @@ const Slide: React.FC<SlideProps> = ({
 };
 
 /**
- * A line of a slide that fades in after `step` beats. The beats are short, so
- * a slide arrives nearly whole, like a cut, rather than assembling line by
- * line; motion is left to the things that mean something, like bars growing.
+ * A line of a slide that comes in at `step` (see {@link beat}): step 0 is the
+ * headline, which arrives alone and holds a moment before the rest follows,
+ * so the slide reads as being told rather than assembled.
  */
 export const Reveal: React.FC<{
     step?: number;
     children: React.ReactNode;
     className?: string;
-}> = ({ step = 0, children, className }) => {
-    const still = prefersReducedMotion();
-    return (
-        <motion.div
-            className={className}
-            initial={still ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.45, delay: beat(step), ease: 'easeOut' }}
-        >
-            {children}
-        </motion.div>
-    );
-};
+}> = ({ step = 0, children, className }) => (
+    <motion.div className={className} {...revealMotion(step)}>
+        {children}
+    </motion.div>
+);
 
 /** The line that names a slide: set like a heading in a printed programme. */
 export const Eyebrow: React.FC<{ children: React.ReactNode; color?: string }> = ({

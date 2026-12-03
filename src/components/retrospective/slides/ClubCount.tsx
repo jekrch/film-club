@@ -4,7 +4,7 @@ import { MAX_SCORE } from '../../../utils/ratingEditUtils';
 import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
 import { YearColumns } from './shared';
-import { beat, hoursOf, numberWord } from './format';
+import { beat, hoursOf, inTurn, numberWord } from './format';
 
 const capitalised = (text: string): string => text.replace(/^./, (c) => c.toUpperCase());
 
@@ -80,6 +80,11 @@ const ClubCount: React.FC<ClubCountProps> = ({
                       : `Down from ${before} last year.`;
     const average = hideAverage ? null : (count.averages.find((a) => a.year === year) ?? null);
     const scoreVersus = averageVersus(count.averages, year);
+    const [hoursStep, versusStep, averageStep] = inTurn([
+        { shown: true, after: 2 },
+        { shown: !!versus, after: 2 },
+        { shown: !!average, after: 0 },
+    ]);
 
     return (
         <Slide reel={reel}>
@@ -88,26 +93,24 @@ const ClubCount: React.FC<ClubCountProps> = ({
                     {year}
                     {inProgress ? ' · so far' : ''}
                 </Eyebrow>
-            </Reveal>
-            <Reveal step={1}>
                 <p className="mt-4 font-serif text-2xl text-slate-200 sm:text-3xl">We watched</p>
                 <p className="font-figures figures-trim lining-nums text-[7rem] leading-none text-slate-50 sm:text-[10rem]">
                     {count.films}
                 </p>
                 <p className="font-serif text-2xl text-slate-200 sm:text-3xl">films together</p>
             </Reveal>
-            <Reveal step={3}>
+            <Reveal step={hoursStep}>
                 <p className="mt-8 text-lg text-slate-300 sm:text-xl">
                     {hoursOf(count.minutes)} hours in all.
                 </p>
             </Reveal>
             {versus && (
-                <Reveal step={4}>
+                <Reveal step={versusStep}>
                     <p className="mt-2 text-lg text-slate-400 sm:text-xl">{versus}</p>
                 </Reveal>
             )}
             {average && (
-                <Reveal step={5}>
+                <Reveal step={averageStep}>
                     <div
                         className="flex flex-wrap items-end gap-x-10 gap-y-4"
                         style={{ marginTop: give('2.5rem', '1rem') }}
@@ -123,7 +126,7 @@ const ClubCount: React.FC<ClubCountProps> = ({
                                 format={(v) => v.toFixed(1)}
                                 scale={(v) => v / MAX_SCORE}
                                 accent={accent}
-                                delay={beat(5) + 0.2}
+                                delay={beat(averageStep) + 0.4}
                             />
                         )}
                         <div className="text-lg leading-snug sm:text-xl">

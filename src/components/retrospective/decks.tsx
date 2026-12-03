@@ -1,5 +1,6 @@
 import type { Film } from '../../types/film';
 import type { TeamMember } from '../../types/team';
+import { POPCORN_POD_FACTS } from '../../config/retrospective';
 import { COPPER } from '../../utils/chartTheme';
 import { getFilmBackdrops } from '../../utils/filmUtils';
 import { isImageSource } from '../../utils/imageUrl';
@@ -14,9 +15,12 @@ import ClubFaces from './slides/ClubFaces';
 import ClubFavourites from './slides/ClubFavourites';
 import ClubOffDocket from './slides/ClubOffDocket';
 import ClubPlaces from './slides/ClubPlaces';
+import ClubPodFact from './slides/ClubPodFact';
+import ClubPopcornPods, { POPCORN_PODS_HOLD_MS } from './slides/ClubPopcornPods';
 import ClubReturning from './slides/ClubReturning';
 import ClubSelections from './slides/ClubSelections';
 import ClubStandout from './slides/ClubStandout';
+import ClubThemselves from './slides/ClubThemselves';
 import ClubTogether from './slides/ClubTogether';
 import ClubTrophies from './slides/ClubTrophies';
 import ClubWelcome from './slides/ClubWelcome';
@@ -27,12 +31,20 @@ import MemberFavourites from './slides/MemberFavourites';
 import MemberLog from './slides/MemberLog';
 import MemberPicks from './slides/MemberPicks';
 import MemberScores from './slides/MemberScores';
+import MemberSendoff from './slides/MemberSendoff';
 import MemberShelf from './slides/MemberShelf';
 import MemberStandout from './slides/MemberStandout';
 import MemberTaste from './slides/MemberTaste';
+import MemberWorld from './slides/MemberWorld';
 import TitleCard from './slides/TitleCard';
 import WordsSlide from './slides/WordsSlide';
-import { isScoreStandout } from './slides/format';
+import {
+    faceSteps,
+    holdFor,
+    isScoreStandout,
+    offDocketSteps,
+    returningSteps,
+} from './slides/format';
 
 /**
  * The two decks, slide by slide, in the plan's order. Each report field is one
@@ -195,13 +207,47 @@ export const clubDeck = (
             ),
         }
     );
+    if (report.popcornPods) {
+        const pods = [...report.popcornPods.watched, ...report.popcornPods.upcoming];
+        slides.push({
+            id: 'popcorn-pods',
+            stills: stillsOfFilms(pods),
+            holdMs: POPCORN_PODS_HOLD_MS,
+            node: <ClubPopcornPods pods={report.popcornPods} />,
+        });
+        const fact = POPCORN_POD_FACTS[report.year];
+        if (fact) {
+            slides.push({
+                id: 'popcorn-pod-fact',
+                stills: fact.credits.map((c) => c.still),
+                node: <ClubPodFact fact={fact} accent={accent} />,
+            });
+        }
+    }
     if (report.faces) {
         const films = report.faces.flatMap((f) => f.credits.map((c) => c.film));
         slides.push({
             id: 'faces',
             reel: stillsOfFilms(films),
             stills: stillsOfFilms(films),
+            // Each face's films come in one at a time, so it plays out longer.
+            holdMs: holdFor(faceSteps(report.faces.map((f) => f.credits.length)).last),
             node: <ClubFaces faces={report.faces} reel={stillsOfFilms(films)} accent={accent} />,
+        });
+    }
+    if (report.themselves) {
+        const films = report.themselves.map((t) => t.film);
+        slides.push({
+            id: 'themselves',
+            reel: stillsOfFilms(films),
+            stills: stillsOfFilms(films),
+            node: (
+                <ClubThemselves
+                    themselves={report.themselves}
+                    reel={stillsOfFilms(films)}
+                    accent={accent}
+                />
+            ),
         });
     }
     if (report.returning) {
@@ -211,6 +257,7 @@ export const clubDeck = (
             id: 'returning',
             reel: stillsOfFilms([...before, ...now]),
             stills: stillsOfFilms(now),
+            holdMs: holdFor(returningSteps(report.returning.length).last),
             node: (
                 <ClubReturning
                     year={report.year}
@@ -233,6 +280,14 @@ export const clubDeck = (
             stills: report.offDocket.sharedFilms.length
                 ? stillsFor(report.offDocket.sharedFilms[0].imdbID)
                 : undefined,
+            // Its parts come in one at a time, so a long tally plays out longer.
+            holdMs: holdFor(
+                offDocketSteps(
+                    report.offDocket.byMember.length,
+                    report.offDocket.sharedFilms.length > 0,
+                    Math.max(0, report.offDocket.sharedFilms.length - 1)
+                ).last
+            ),
             node: (
                 <ClubOffDocket
                     offDocket={report.offDocket}
@@ -289,10 +344,15 @@ export const clubDeck = (
     return slides;
 };
 
+/**
+ * A member's deck. `following` is their next year with a report after this
+ * one, which a past year's sendoff points on to.
+ */
 export const memberDeck = (
     report: MemberRetrospective,
     others: TeamMember[],
-    accent: string
+    accent: string,
+    following: number | null = null
 ): StorySlide[] => {
     // Everything they saw this year, club and log, a frame or two each.
     const yearReel = stillsOfFilms([...report.films.club, ...report.films.log]);
@@ -354,6 +414,13 @@ export const memberDeck = (
             id: 'breakaway',
             stills: filmStills(report.breakaway.film),
             node: <MemberBreakaway breakaway={report.breakaway} accent={accent} />,
+        }
+    );
+    add(
+        !!report.world && {
+            id: 'world',
+            stills: report.world.film.stills.filter(isImageSource),
+            node: <MemberWorld world={report.world} accent={accent} />,
         }
     );
     add(
@@ -423,7 +490,6 @@ export const memberDeck = (
                 year={report.year}
                 member={report.member}
                 closing={report.closing}
-                others={others}
                 accent={accent}
                 keyArt={[
                     ...keyArtOrder([
@@ -435,6 +501,22 @@ export const memberDeck = (
                     ...keyArtOrder(yearReel),
                 ]}
                 picks={report.picks}
+                reel={yearReel}
+            />
+        ),
+    });
+    slides.push({
+        id: 'sendoff',
+        reel: yearReel,
+        artStrength: CLOSING_ART,
+        node: (
+            <MemberSendoff
+                year={report.year}
+                member={report.member}
+                inProgress={report.inProgress}
+                following={following}
+                others={others}
+                accent={accent}
                 reel={yearReel}
             />
         ),

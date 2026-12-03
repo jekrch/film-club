@@ -26,3 +26,10 @@ if (typeof Element.prototype.scrollIntoView !== 'function') {
 if (typeof globalThis.CSS?.supports !== 'function') {
     globalThis.CSS = { ...globalThis.CSS, supports: () => false } as typeof globalThis.CSS;
 }
+
+// jsdom has no canvas: `getContext` logs "Not implemented" and returns null.
+// Returning null quietly is all a component needs to skip drawing, as the
+// popcorn on the retrospective's pod slide does.
+HTMLCanvasElement.prototype.getContext = function getContext() {
+    return null;
+} as typeof HTMLCanvasElement.prototype.getContext;

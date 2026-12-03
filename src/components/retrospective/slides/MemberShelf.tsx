@@ -36,7 +36,7 @@ const MemberShelf: React.FC<MemberShelfProps> = ({ trophies, lists, accent }) =>
                         {won.slice(0, 6).map((trophy, i) => (
                             <Reveal
                                 key={trophy.key}
-                                step={1 + i * 0.25}
+                                step={1 + i * 0.8}
                                 // Four fit a phone; the rest wait for a wider screen.
                                 className={i >= 4 ? 'hidden sm:block' : undefined}
                             >
@@ -69,7 +69,7 @@ const MemberShelf: React.FC<MemberShelfProps> = ({ trophies, lists, accent }) =>
                 </div>
             )}
             {lists && (
-                <Reveal step={won ? 2.6 : 0}>
+                <Reveal step={won ? 1 + (Math.min(won.length, 6) - 1) * 0.8 + 2 : 0}>
                     <div
                         // A rule that also closes the last trophy's line.
                         className={won ? 'border-t border-slate-100/10' : ''}

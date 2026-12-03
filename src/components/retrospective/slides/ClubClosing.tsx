@@ -6,7 +6,7 @@ import type { Film } from '../../../types/film';
 import type { TeamMember } from '../../../types/team';
 import CircularImage from '../../common/CircularImage';
 import Slide, { Eyebrow, Reveal } from '../Slide';
-import { FACE_RING, numberWord, retrospectivePath } from './format';
+import { beat, FACE_RING, numberWord, retrospectivePath, riseInto } from './format';
 
 interface ClubClosingProps {
     year: number;
@@ -35,11 +35,11 @@ const guestSat = ({ films }: Guest): string =>
     `who sat in on ${films.length === 1 ? films[0].title : `${numberWord(films.length)} screenings`}`;
 
 /**
- * When the first guest's face pops up, in seconds: after "With thanks to" has
- * sat on its own for a moment, so the face lands as the punchline. Each guest
- * after waits a little longer.
+ * How long after "With thanks to" the first guest's face pops up, in seconds:
+ * the line sits on its own for a moment, so the face lands as the punchline.
+ * Each guest after waits a little longer.
  */
-const PEEK_AT = 1.3;
+const PEEK_AFTER = 0.85;
 const PEEK_STAGGER = 0.4;
 
 /** How far the face stays tucked behind the ledge once it's up, chin hidden. */
@@ -60,7 +60,7 @@ const GuestPeek: React.FC<{ guest: Guest; at: number }> = ({ guest, at }) => {
         <div className="flex flex-col items-center">
             <div style={{ clipPath: 'inset(-100% -100% 0 -100%)' }} aria-hidden="true">
                 <motion.div
-                    className="rounded-full p-0.5"
+                    className="rounded-full p-0.5 will-change-transform"
                     style={{ boxShadow: `0 0 0 2px ${FACE_RING}`, originY: 1 }}
                     initial={still ? false : { y: '110%', rotate: 0 }}
                     animate={
@@ -94,9 +94,8 @@ const GuestPeek: React.FC<{ guest: Guest; at: number }> = ({ guest, at }) => {
                 }}
             />
             <motion.div
-                initial={still ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: at + 0.6, ease: 'easeOut' }}
+                {...riseInto(6)}
+                transition={{ duration: 0.9, delay: at + 0.6, ease: 'easeInOut' }}
             >
                 <p className="mt-3 font-serif text-lg text-slate-200 sm:text-xl">
                     {guestName(guest)}
@@ -179,7 +178,7 @@ const ClubClosing: React.FC<ClubClosingProps> = ({
             </Reveal>
         )}
         {guests.length > 0 && (
-            <Reveal step={2}>
+            <Reveal step={roster.length > 0 ? 3.5 : 1}>
                 <p className="mt-10 font-serif text-sm italic text-slate-500 sm:text-base">
                     With thanks to
                 </p>
@@ -188,7 +187,7 @@ const ClubClosing: React.FC<ClubClosingProps> = ({
                         <GuestPeek
                             key={guest.member.name}
                             guest={guest}
-                            at={PEEK_AT + i * PEEK_STAGGER}
+                            at={beat(roster.length > 0 ? 3.5 : 1) + PEEK_AFTER + i * PEEK_STAGGER}
                         />
                     ))}
                 </div>

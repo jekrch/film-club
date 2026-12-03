@@ -16,8 +16,6 @@ const MemberBreakaway: React.FC<MemberBreakawayProps> = ({ breakaway, accent }) 
         <Slide>
             <Reveal>
                 <Eyebrow color={accent}>You saw this one differently</Eyebrow>
-            </Reveal>
-            <Reveal step={1}>
                 <div className="mt-4 flex items-end gap-5">
                     <Poster
                         src={film.poster}
@@ -38,8 +36,8 @@ const MemberBreakaway: React.FC<MemberBreakawayProps> = ({ breakaway, accent }) 
             <Reveal step={2}>
                 <ScoreLine
                     marks={[
-                        { label: 'You', score, color: accent, emphasis: true },
-                        { label: 'Everyone else', score: room, color: '#93a1b4' },
+                        { label: 'You', score, color: accent, emphasis: true, step: 2.5 },
+                        { label: 'Everyone else', score: room, color: '#93a1b4', step: 4 },
                     ]}
                 />
             </Reveal>

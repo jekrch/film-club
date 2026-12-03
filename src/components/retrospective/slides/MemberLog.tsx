@@ -3,7 +3,8 @@ import type { LoggedFilm, MemberRetrospective } from '../../../utils/retrospecti
 import Slide, { Eyebrow, Reveal } from '../Slide';
 import { give } from '../../../hooks/useSqueeze';
 import { Poster } from './shared';
-import { listNames, MONTHS } from './format';
+import { motion } from 'framer-motion';
+import { inTurn, listNames, MONTHS, revealMotion } from './format';
 
 interface MemberLogProps {
     log: NonNullable<MemberRetrospective['log']>;
@@ -25,15 +26,19 @@ const linkOf = (l: LoggedFilm): string | undefined =>
  * One figure and what it counts: on a phone a row, the figure right-aligned in
  * a column of its own; wider, a column with the label under the figure.
  */
-const Stat: React.FC<{ value: number; children: React.ReactNode }> = ({ value, children }) => (
-    <li className="flex items-baseline gap-4 sm:block">
+const Stat: React.FC<{ value: number; step: number; children: React.ReactNode }> = ({
+    value,
+    step,
+    children,
+}) => (
+    <motion.li className="flex items-baseline gap-4 sm:block" {...revealMotion(step)}>
         <span className="w-12 shrink-0 text-right font-serif text-3xl leading-none text-slate-50 tabular-nums sm:block sm:w-auto sm:text-left sm:text-4xl">
             {value}
         </span>
         <span className="text-base leading-snug text-slate-300 sm:mt-2 sm:block sm:text-sm">
             {children}
         </span>
-    </li>
+    </motion.li>
 );
 
 /** A film at one end of the year's log, with when it was watched. */
@@ -60,6 +65,12 @@ const Bookend: React.FC<{ label: string; logged: LoggedFilm }> = ({ label, logge
 const MemberLog: React.FC<MemberLogProps> = ({ log, onOwn, accent, reel }) => {
     const busiest = log.busiestMonth;
     const several = busiest.months.length > 1;
+    const [soloStep, streakStep, busiestStep, bookendsStep] = inTurn([
+        { shown: log.solo > 0, after: 1.5 },
+        { shown: log.longestWeekStreak > 1, after: 1.5 },
+        { shown: busiest.count > 1, after: 2 },
+        { shown: log.first.imdbID !== log.last.imdbID, after: 0 },
+    ]);
     return (
         <Slide reel={reel}>
             <Reveal>
@@ -71,26 +82,30 @@ const MemberLog: React.FC<MemberLogProps> = ({ log, onOwn, accent, reel }) => {
                     film{onOwn === 1 ? '' : 's'} on your log
                 </p>
             </Reveal>
-            <Reveal step={1.5}>
-                <ul
-                    className="flex flex-col gap-3 sm:grid sm:grid-cols-3 sm:gap-8"
-                    style={{ marginTop: give('2rem', '1rem') }}
-                >
-                    {log.solo > 0 && <Stat value={log.solo}>seen by nobody else in the club</Stat>}
-                    {log.longestWeekStreak > 1 && (
-                        <Stat value={log.longestWeekStreak}>weeks in a row with something new</Stat>
-                    )}
-                    {busiest.count > 1 && (
-                        <Stat value={busiest.count}>
-                            {several ? 'each ' : ''}in{' '}
-                            {listNames(busiest.months.map((m) => MONTHS[m]))}, your busiest month
-                            {several ? 's' : ''}
-                        </Stat>
-                    )}
-                </ul>
-            </Reveal>
+            <ul
+                className="flex flex-col gap-3 sm:grid sm:grid-cols-3 sm:gap-8"
+                style={{ marginTop: give('2rem', '1rem') }}
+            >
+                {log.solo > 0 && (
+                    <Stat value={log.solo} step={soloStep}>
+                        seen by nobody else in the club
+                    </Stat>
+                )}
+                {log.longestWeekStreak > 1 && (
+                    <Stat value={log.longestWeekStreak} step={streakStep}>
+                        weeks in a row with something new
+                    </Stat>
+                )}
+                {busiest.count > 1 && (
+                    <Stat value={busiest.count} step={busiestStep}>
+                        {several ? 'each ' : ''}in {listNames(busiest.months.map((m) => MONTHS[m]))}
+                        , your busiest month
+                        {several ? 's' : ''}
+                    </Stat>
+                )}
+            </ul>
             {log.first.imdbID !== log.last.imdbID && (
-                <Reveal step={2.5}>
+                <Reveal step={bookendsStep}>
                     <div
                         className="grid grid-cols-2 gap-4 border-t border-slate-100/10 sm:gap-8"
                         style={{
@@ -99,7 +114,9 @@ const MemberLog: React.FC<MemberLogProps> = ({ log, onOwn, accent, reel }) => {
                         }}
                     >
                         <Bookend label="First" logged={log.first} />
-                        <Bookend label="Latest" logged={log.last} />
+                        <Reveal step={bookendsStep + 1.5} className="min-w-0">
+                            <Bookend label="Latest" logged={log.last} />
+                        </Reveal>
                     </div>
                 </Reveal>
             )}

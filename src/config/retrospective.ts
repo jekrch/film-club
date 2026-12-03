@@ -71,10 +71,57 @@ export const CLUB_YEARS: Record<string, { joined?: number; left?: number }> = {
  */
 export const WELCOMES: Record<string, { line: string; year?: number }> = {
     gabe: { line: 'The committee gained a new criterioner' },
-    greg: { line: 'The committee welcomed our first intern', year: 2026 },
+    greg: { line: 'The committee welcomed our first intern', year: 2025 },
 };
 
 export const DEFAULT_WELCOME = 'The committee gained a new criterioner';
+
+/**
+ * A bonus slide after the club deck's popcorn pod slide: a fun fact tying the
+ * year's pods together through someone who turns up in both worlds. Images
+ * are TMDb's, by URL, or a crop of one under `public/images/films` when the
+ * frame needs tightening to read at slide size.
+ */
+export interface PopcornPodFact {
+    person: { name: string; image: string };
+    /** The fact, as a sentence. */
+    line: string;
+    /** Where they turned up, a still each, in the order told. */
+    credits: { title: string; year: number; role: string; still: string; to?: string }[];
+}
+
+export const POPCORN_POD_FACTS: Record<number, PopcornPodFact> = {
+    2026: {
+        person: {
+            name: 'Bill Irwin',
+            image: 'https://image.tmdb.org/t/p/h632/bAV5qsljgiHQkn3QluB5clVYC13.jpg',
+        },
+        line: "The man who played the Cyclops in The Odyssey also played Channing Robertson, Elizabeth Holmes's Stanford mentor and first backer, in The Dropout.",
+        credits: [
+            {
+                title: 'The Odyssey',
+                year: 2026,
+                role: 'Polyphemus, the Cyclops',
+                still: '/images/films/tt33764258-cyclops.jpg',
+                to: '/films/tt33764258',
+            },
+            {
+                title: 'The Dropout',
+                year: 2022,
+                role: 'Channing Robertson',
+                still: 'https://image.tmdb.org/t/p/w780/om0qTVdQP3EbwrDOs1VzaTDbGPv.jpg',
+            },
+        ],
+    },
+};
+
+/**
+ * People playing themselves whom the cast credits under a part's name rather
+ * than as "Self", by film imdbID. The "As themselves" slide counts them too.
+ */
+export const PLAYING_THEMSELVES: Record<string, string[]> = {
+    tt0116650: ['Maggie Cheung'], // Irma Vep, credited as "Maggie"
+};
 
 /**
  * Members, by lowercase name, whose review never opens the club words slide:

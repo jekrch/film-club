@@ -4,7 +4,7 @@ import { groupByRecipient, groupTrophies, type MemberTrophy } from '../../../uti
 import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
 import { give } from '../../../hooks/useSqueeze';
-import { FACE_RING, listNames, numberWord } from './format';
+import { FACE_RING, inTurn, listNames, numberWord } from './format';
 import { MemberFace } from './shared';
 import { Emblem, PalmFrond, WreathedCount } from './festivalArt';
 
@@ -74,6 +74,12 @@ const ClubTrophies: React.FC<ClubTrophiesProps> = ({ trophies, accent }) => {
     );
     const most = haul[0]?.count ?? 0;
     const leaders = haul.filter((r) => r.count === most).map((r) => r.name);
+    const leadsShown = leaders.length > 0 && most > 1;
+    const [leadersStep, haulStep, shelfStep] = inTurn([
+        { shown: leadsShown, after: 2 },
+        { shown: haul.length > 1, after: 2 },
+        { shown: true, after: 0 },
+    ]);
 
     return (
         <Slide>
@@ -87,8 +93,8 @@ const ClubTrophies: React.FC<ClubTrophiesProps> = ({ trophies, accent }) => {
                     <WreathedCount count={trophies.total} />
                 </Reveal>
 
-                {leaders.length > 0 && most > 1 && (
-                    <Reveal step={1}>
+                {leadsShown && (
+                    <Reveal step={leadersStep}>
                         <p
                             className="text-slate-400 sm:text-lg"
                             style={{ marginTop: give('1rem', '0.5rem') }}
@@ -100,17 +106,22 @@ const ClubTrophies: React.FC<ClubTrophiesProps> = ({ trophies, accent }) => {
                     </Reveal>
                 )}
 
+                {/* Everyone's haul, most first: whoever claimed the most comes in
+                with the line naming them, everyone else after, to their right. */}
                 {haul.length > 1 && (
-                    <Reveal step={1.6}>
-                        <dl
-                            className="flex flex-wrap gap-x-6 gap-y-2"
-                            style={{ marginTop: give('1rem', '0.5rem') }}
-                        >
-                            {haul.map(({ name, count }) => (
-                                <Tally key={name} name={name} count={count} />
-                            ))}
-                        </dl>
-                    </Reveal>
+                    <dl
+                        className="flex flex-wrap gap-x-6 gap-y-2"
+                        style={{ marginTop: give('1rem', '0.5rem') }}
+                    >
+                        {haul.map(({ name, count }) => (
+                            <Reveal
+                                key={name}
+                                step={leadsShown && count === most ? leadersStep : haulStep}
+                            >
+                                <Tally name={name} count={count} />
+                            </Reveal>
+                        ))}
+                    </dl>
                 )}
 
                 {/* Each award on its own ruled line, two columns where there's room. */}
@@ -121,7 +132,7 @@ const ClubTrophies: React.FC<ClubTrophiesProps> = ({ trophies, accent }) => {
                     {shelf.map((group, i) => (
                         <Reveal
                             key={group.award}
-                            step={2.4 + i * 0.25}
+                            step={shelfStep + i * 0.4}
                             // Four fit a phone; the rest wait for a wider screen.
                             className={i >= 4 ? 'hidden sm:block' : undefined}
                         >

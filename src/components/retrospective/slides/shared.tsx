@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { give } from '../../../hooks/useSqueeze';
 import { prefersReducedMotion } from '../../../utils/motion';
 import CircularImage from '../../common/CircularImage';
+import { revealMotion, SETTLE } from './format';
 
 interface PosterProps {
     src: string | null | undefined;
@@ -14,6 +15,15 @@ interface PosterProps {
     steady?: boolean;
     className?: string;
 }
+
+/**
+ * Pointed-at art grows a little; such art keeps a layer of its own
+ * (`will-change-transform`). Lifted into one only when the grow began and
+ * dropped back after, a poster was redrawn at both ends, its image shrunk
+ * from several times its size each time, and showed coarse stand-in tiles
+ * until that was done: a pixelated flicker in place of a smooth grow.
+ */
+export const HOVER_GROW = 'transition-transform will-change-transform hover:scale-[1.03]';
 
 /** A one-sheet at 2:3, linking to its film. A film with no poster gets its title on a card. */
 export const Poster: React.FC<PosterProps> = ({
@@ -38,10 +48,7 @@ export const Poster: React.FC<PosterProps> = ({
     return (
         <div className={`shrink-0 ${className}`}>
             {to ? (
-                <Link
-                    to={to}
-                    className={steady ? 'block' : 'block transition-transform hover:scale-[1.03]'}
-                >
+                <Link to={to} className={steady ? 'block' : `block ${HOVER_GROW}`}>
                     {image}
                 </Link>
             ) : (
@@ -85,8 +92,11 @@ export const FilmStrip: React.FC<FilmStripProps> = ({ stills, count = 3, classNa
 };
 
 interface ScoreLineProps {
-    /** Each score with the colour of whoever gave it. */
-    marks: { label: string; score: number; color: string; emphasis?: boolean }[];
+    /**
+     * Each score with the colour of whoever gave it, and optionally the step
+     * it comes in on, so a comparison can be made one mark at a time.
+     */
+    marks: { label: string; score: number; color: string; emphasis?: boolean; step?: number }[];
     /** The top of the scale. */
     max?: number;
 }
@@ -179,8 +189,9 @@ export const ScoreLine: React.FC<ScoreLineProps> = ({ marks, max = 9 }) => {
                 </span>
             ))}
             {marks.map((mark, i) => (
-                <div
+                <motion.div
                     key={mark.label}
+                    {...(mark.step !== undefined ? revealMotion(mark.step) : {})}
                     ref={(el) => {
                         columns.current[i] = el;
                     }}
@@ -202,7 +213,7 @@ export const ScoreLine: React.FC<ScoreLineProps> = ({ marks, max = 9 }) => {
                         }`}
                         style={{ backgroundColor: mark.color }}
                     />
-                </div>
+                </motion.div>
             ))}
         </div>
     );
@@ -294,6 +305,8 @@ export const FaceStack: React.FC<{
 /**
  * A figure in each year, a column a year, with one year in the accent. Each
  * column's height is its `scale`d value, 0 to 1; its label is `format`ted.
+ * Given `onSelect`, each column is a button that opens its year, and the open
+ * one, `selected`, is marked under its label.
  */
 export const YearColumns: React.FC<{
     label: string;
@@ -305,19 +318,25 @@ export const YearColumns: React.FC<{
     delay: number;
     /** Taller columns, for a slide where the chart is the point. */
     tall?: boolean;
-}> = ({ label, columns, year, format, scale, accent, delay, tall = false }) => {
+    selected?: number | null;
+    onSelect?: (year: number) => void;
+}> = ({ label, columns, year, format, scale, accent, delay, tall = false, selected, onSelect }) => {
     const still = prefersReducedMotion();
     const summary = columns.map((c) => `${c.year}: ${format(c.value)}`).join(', ');
     const height = tall ? give('6rem', '3rem') : give('3rem', '1.5rem');
 
     return (
-        <div role="img" aria-label={`${label} — ${summary}`}>
+        <div
+            role={onSelect ? 'group' : 'img'}
+            aria-label={onSelect ? label : `${label} — ${summary}`}
+        >
             <p className="font-sans text-xs font-medium text-slate-500 sm:text-sm">{label}</p>
             <div className="mt-2 flex items-end gap-2 sm:gap-3">
                 {columns.map((c, i) => {
                     const isNow = c.year === year;
-                    return (
-                        <div key={c.year} className="flex w-7 flex-col items-center sm:w-8">
+                    const isOpen = c.year === selected;
+                    const inner = (
+                        <>
                             <span
                                 className="font-serif text-xs text-slate-500 tabular-nums sm:text-sm"
                                 style={isNow ? { color: accent } : undefined}
@@ -325,7 +344,13 @@ export const YearColumns: React.FC<{
                                 {format(c.value)}
                             </span>
                             <motion.div
-                                className={`mt-1 w-full rounded-t-[2px] ${isNow ? '' : 'bg-slate-500/40'}`}
+                                className={`mt-1 w-full rounded-t-[2px] transition-colors ${
+                                    isNow
+                                        ? ''
+                                        : isOpen
+                                          ? 'bg-slate-300/70'
+                                          : `bg-slate-500/40 ${onSelect ? 'group-hover/col:bg-slate-400/60' : ''}`
+                                }`}
                                 style={{
                                     height: `max(2px, calc(${Math.max(0, Math.min(1, scale(c.value)))} * ${height}))`,
                                     transformOrigin: 'bottom',
@@ -334,17 +359,38 @@ export const YearColumns: React.FC<{
                                 initial={still ? false : { scaleY: 0 }}
                                 animate={{ scaleY: 1 }}
                                 transition={{
-                                    duration: 0.6,
-                                    delay: delay + i * 0.06,
-                                    ease: [0.22, 1, 0.36, 1] as const,
+                                    duration: 1,
+                                    delay: delay + i * 0.09,
+                                    ease: SETTLE,
                                 }}
                             />
                             <span
-                                className="mt-1 text-[10px] text-slate-500 tabular-nums sm:text-xs"
+                                className={`mt-1 text-[10px] tabular-nums sm:text-xs ${
+                                    isOpen
+                                        ? 'text-slate-200 underline underline-offset-4'
+                                        : 'text-slate-500'
+                                }`}
                                 style={isNow ? { color: accent } : undefined}
                             >
                                 ’{String(c.year).slice(2)}
                             </span>
+                        </>
+                    );
+                    const column = 'flex w-7 flex-col items-center sm:w-8';
+                    return onSelect ? (
+                        <button
+                            key={c.year}
+                            type="button"
+                            onClick={() => onSelect(c.year)}
+                            aria-pressed={isOpen}
+                            aria-label={`${c.year}: ${format(c.value)}`}
+                            className={`group/col ${column} cursor-pointer rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-100/60`}
+                        >
+                            {inner}
+                        </button>
+                    ) : (
+                        <div key={c.year} className={column}>
+                            {inner}
                         </div>
                     );
                 })}

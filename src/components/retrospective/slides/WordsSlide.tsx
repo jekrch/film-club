@@ -101,7 +101,7 @@ const WordsSlide: React.FC<WordsSlideProps> = ({
         </Reveal>
         <div className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-2">
             {clips.map((review, i) => (
-                <Reveal key={review.threadId} step={1 + i * 0.5}>
+                <Reveal key={review.threadId} step={1 + i * 1.5}>
                     <Clip
                         review={review}
                         // A film quoted already gets another of its frames.
@@ -117,7 +117,7 @@ const WordsSlide: React.FC<WordsSlideProps> = ({
             ))}
         </div>
         {moreTo && (
-            <Reveal step={1 + clips.length * 0.5}>
+            <Reveal step={1 + (clips.length - 1) * 1.5 + 1.5}>
                 <Link
                     to={moreTo}
                     className="mt-5 inline-block text-sm font-medium hover:underline"

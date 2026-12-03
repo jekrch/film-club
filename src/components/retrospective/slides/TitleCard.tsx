@@ -13,7 +13,10 @@ interface TitleCardProps {
     avatar?: { src: string; name: string };
 }
 
-/** The deck's first slide. The deck shows the year's art strongest behind it. */
+/**
+ * The deck's first slide. The deck shows the year's art strongest behind it.
+ * The title comes first; a member's face, above it, follows with the subtitle.
+ */
 const TitleCard: React.FC<TitleCardProps> = ({
     eyebrow,
     title,
@@ -24,7 +27,7 @@ const TitleCard: React.FC<TitleCardProps> = ({
 }) => (
     <Slide reel={reel} className="text-center">
         {avatar && (
-            <Reveal>
+            <Reveal step={1}>
                 <div
                     className="mx-auto mb-6 w-fit rounded-full p-1"
                     style={{ boxShadow: `0 0 0 2px ${accent}` }}
@@ -37,16 +40,14 @@ const TitleCard: React.FC<TitleCardProps> = ({
                 </div>
             </Reveal>
         )}
-        <Reveal step={avatar ? 1 : 0}>
+        <Reveal>
             <Eyebrow color={accent}>{eyebrow}</Eyebrow>
-        </Reveal>
-        <Reveal step={avatar ? 2 : 1}>
             <h1 className="mt-4 font-serif text-6xl leading-none text-slate-50 sm:text-8xl">
                 {title}
             </h1>
         </Reveal>
         {subtitle && (
-            <Reveal step={avatar ? 3 : 2}>
+            <Reveal step={avatar ? 1.5 : 1}>
                 <p className="mt-6 font-serif text-xl italic text-slate-300 sm:text-2xl">
                     {subtitle}
                 </p>
