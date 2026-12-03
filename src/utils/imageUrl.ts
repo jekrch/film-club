@@ -97,3 +97,25 @@ export function parseSiteImageUrl(raw: string | null | undefined): ImageUrlResul
     }
     return parseImageUrl(trimmed);
 }
+
+/** Widths an image can be asked for at with {@link imageAtWidth}: ones TMDb serves for any of its images. */
+export type ImageWidth = 300 | 500 | 780;
+
+/**
+ * The same image asked for at about `width` pixels across, where its host can
+ * serve one: TMDb at that standard size, an Amazon (IMDb) poster at that
+ * width. Anything else comes back as it is.
+ *
+ * Most stills are stored at TMDb's 1280. A wall tile or a reel frame shows one
+ * a fifth of that wide or less, and a browser shrinking an image that far
+ * while it moves samples it coarsely, so it shimmers and looks pixelated, and
+ * a hundred of them decoded at full size crowd the graphics memory until the
+ * page stutters. Asking for the size it's shown at fixes both.
+ */
+export const imageAtWidth = (url: string, width: ImageWidth): string =>
+    url
+        .replace(/^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|original)\//, `$1w${width}/`)
+        .replace(
+            /^(https:\/\/m\.media-amazon\.com\/images\/.+\._V1_)SX\d+(\.jpg)$/,
+            `$1SX${width}$2`
+        );

@@ -753,6 +753,31 @@ body {
     }
 }
 
+/* The retrospective's wall of art: each column drifts up a third of its height
+   and back, too slowly to notice moving. On the compositor, so a column is
+   drawn once and slid, never repainted. The duration is set by `Mosaic`. */
+@keyframes retro-drift {
+    from {
+        transform: translate3d(0, 0, 0);
+    }
+    to {
+        transform: translate3d(0, -33%, 0);
+    }
+}
+.retro-drift {
+    animation-name: retro-drift;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+    will-change: transform;
+    backface-visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+    .retro-drift {
+        animation: none;
+    }
+}
+
 /* The soundtrack's tile arriving once the deck's iris has opened past its
    corner. Filled backwards only, so once it has run the tile's own opacity
    (and its fade out when the deck closes) is in charge again. */

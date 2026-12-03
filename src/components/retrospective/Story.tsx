@@ -43,6 +43,11 @@ export interface StorySlide {
      * draws the reel itself, at its top.)
      */
     reel?: string[];
+    /**
+     * How long the slide holds when the deck is playing itself, for one that
+     * plays out for longer than most. Never less than {@link SLIDE_MS}.
+     */
+    holdMs?: number;
 }
 
 const CONTROL =
@@ -147,16 +152,24 @@ const FADE: Variants = {
 /**
  * Inside the iris the deck settles from a touch larger, as if the lens were
  * still finding focus, and eases back out the same way as it closes.
+ *
+ * Written as whole `transform`s, not Motion's `scale`, so the browser runs it
+ * on the compositor: the deck is drawn once at its largest and scaled as a
+ * picture, staying sharp and smooth, rather than redrawn, wall and all, on
+ * every frame. Keyframed from a stated start each way, since the open deck's
+ * transform is `none`, which Motion can't animate from. Dropped once open,
+ * so the deck isn't a containing block for anything fixed inside it.
  */
 const SETTLE: Variants = {
-    shut: { scale: 1.08, opacity: 0.4 },
+    shut: { transform: 'scale(1.08)', opacity: 0.4 },
     open: {
-        scale: 1,
+        transform: ['scale(1.08)', 'scale(1)'],
         opacity: 1,
         transition: { duration: IRIS_OPEN_S + 0.2, ease: [0.22, 1, 0.36, 1] },
+        transitionEnd: { transform: 'none' },
     },
     closing: {
-        scale: 1.05,
+        transform: ['scale(1)', 'scale(1.05)'],
         opacity: 0.6,
         transition: { duration: IRIS_CLOSE_S, ease: IRIS_EASE },
     },
@@ -315,11 +328,12 @@ const Story: React.FC<StoryProps> = ({
 
     // Moving on by itself, when asked to. It stops at the last slide.
     const running = autoplay && !held && leaving === null && present && index < slides.length - 1;
+    const holdMs = Math.max(SLIDE_MS, slides[index]?.holdMs ?? 0);
     useEffect(() => {
         if (!running) return;
-        const timer = window.setTimeout(() => go(index + 1), SLIDE_MS);
+        const timer = window.setTimeout(() => go(index + 1), holdMs);
         return () => window.clearTimeout(timer);
-    }, [running, index, lastTouch, go]);
+    }, [running, index, lastTouch, go, holdMs]);
 
     const setHolding = (value: boolean) => {
         setHeld(value);
@@ -329,7 +343,7 @@ const Story: React.FC<StoryProps> = ({
     const onPointerDown = (event: React.PointerEvent) => {
         if (
             (event.target as Element).closest(
-                'a, button, iframe, [data-deck-bar], [data-deck-dialog]'
+                'a, button, iframe, [data-deck-bar], [data-deck-dialog], [data-deck-explore]'
             )
         )
             return;
@@ -452,18 +466,19 @@ const Story: React.FC<StoryProps> = ({
                 </div>
 
                 {/* A crossfade: the outgoing slide fades quickly while the next
-                settles in a beat behind it, so the two never sit at full
-                strength together. */}
+                comes up a beat behind it, so the two never sit at full
+                strength together. Opacity alone, which the compositor runs:
+                scaling the slide as well drew its type and posters soft and
+                shimmering until it settled, and each line has its own rise. */}
                 {/* The slides end where the bar begins. */}
                 <div className="absolute inset-x-0 top-0 bottom-[var(--bar)]">
                     <AnimatePresence initial={false}>
                         <motion.div
                             key={slide.id}
                             className="absolute inset-0"
-                            initial={still ? false : { opacity: 0, scale: 0.985 }}
+                            initial={still ? false : { opacity: 0 }}
                             animate={{
                                 opacity: 1,
-                                scale: 1,
                                 transition: still
                                     ? { duration: 0 }
                                     : { duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] },
@@ -495,7 +510,7 @@ const Story: React.FC<StoryProps> = ({
                             }}
                             count={slides.length}
                             index={index}
-                            runMs={autoplay && index < slides.length - 1 ? SLIDE_MS : null}
+                            runMs={autoplay && index < slides.length - 1 ? holdMs : null}
                             restartKey={lastTouch}
                             paused={held || leaving !== null}
                             accent={accent}

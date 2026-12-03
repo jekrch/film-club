@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { decodeImage } from '../../utils/decodeImage';
 import { prefersReducedMotion } from '../../utils/motion';
 
 interface StillsBackdropProps {
@@ -37,16 +38,27 @@ const StillsBackdrop: React.FC<StillsBackdropProps> = ({
     const [failed, setFailed] = useState<Set<string>>(() => new Set());
     const usable = images.filter((url) => !failed.has(url));
     const still = prefersReducedMotion();
+    const next = usable.length > 1 ? usable[(index + 1) % usable.length] : null;
 
+    // The next still is decoded while this one holds, and the dissolve waits
+    // for it if it isn't ready yet, so it never starts on a frame half drawn.
     useEffect(() => {
-        if (still || usable.length < 2) return;
-        const timer = window.setInterval(() => setIndex((i) => i + 1), HOLD_MS);
-        return () => window.clearInterval(timer);
-    }, [still, usable.length]);
+        if (still || !next) return;
+        let cancelled = false;
+        const ready = decodeImage(next);
+        const timer = window.setTimeout(() => {
+            ready.then(() => {
+                if (!cancelled) setIndex((i) => i + 1);
+            });
+        }, HOLD_MS);
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, [still, next, index]);
 
     if (!usable.length) return null;
     const url = usable[index % usable.length];
-    const next = usable[(index + 1) % usable.length];
 
     return (
         <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -77,9 +89,15 @@ const StillsBackdrop: React.FC<StillsBackdropProps> = ({
                         <motion.img
                             src={url}
                             alt=""
-                            className="h-full w-full object-cover"
-                            initial={{ scale: still ? 1.04 : 1.1 }}
-                            animate={{ scale: still ? 1.04 : 1.0 }}
+                            // Its own layer from the start, drawn once at
+                            // the push's widest and only scaled after, so it
+                            // never has to be redrawn mid-move.
+                            className="h-full w-full object-cover will-change-transform"
+                            // A whole transform, so the push runs on the
+                            // compositor, smooth and sharp, not repainted a
+                            // pixel at a time on the main thread.
+                            initial={{ transform: still ? 'scale(1.04)' : 'scale(1.1)' }}
+                            animate={{ transform: still ? 'scale(1.04)' : 'scale(1)' }}
                             transition={{
                                 duration: still ? 0 : HOLD_MS / 1000 + FADE_S * 2,
                                 ease: 'linear',
@@ -89,8 +107,6 @@ const StillsBackdrop: React.FC<StillsBackdropProps> = ({
                     </motion.div>
                 </AnimatePresence>
             </div>
-            {/* Warm the next frame so it doesn't arrive half-drawn. */}
-            {next !== url && <link rel="preload" as="image" href={next} />}
             {scrim === 'side' ? (
                 <>
                     <div className="absolute inset-0 bg-gradient-to-r from-page via-page/70 to-page/10" />

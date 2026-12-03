@@ -5,8 +5,7 @@ import type { Film } from '../../../types/film';
 import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
 import { give } from '../../../hooks/useSqueeze';
-import { prefersReducedMotion } from '../../../utils/motion';
-import { beat, formatScore, MONTHS, numberWord } from './format';
+import { formatScore, MONTHS, numberWord, revealMotion } from './format';
 import PosterHand from './PosterHand';
 
 interface MemberPicksProps {
@@ -38,8 +37,11 @@ const directorOf = (film: Film): string | null => {
 const MemberPicks: React.FC<MemberPicksProps> = ({ picks, bestPick, accent }) => {
     const best = new Set(bestPick?.films.map((f) => f.imdbID));
     const [lifted, setLifted] = useState<number | null>(null);
-    const still = prefersReducedMotion();
     const count = picks.length;
+    // A poster dealt a half-second apart, each with its note as it lands, so
+    // the hand reads a film at a time; a big hand is dealt quicker, to finish
+    // in about the same time.
+    const dealEvery = Math.min(1, 6 / count);
     // A lone pick stands larger, with no hand to fan.
     const sizes =
         count === 1
@@ -51,11 +53,11 @@ const MemberPicks: React.FC<MemberPicksProps> = ({ picks, bestPick, accent }) =>
             <Reveal>
                 <Eyebrow color={accent}>Your picks</Eyebrow>
                 <h2 className="mt-2 font-serif text-3xl leading-tight text-balance text-slate-50 sm:text-5xl">
-                    You brought{' '}
+                    You picked{' '}
                     <em className="not-italic" style={{ color: accent }}>
                         {numberWord(count)}
                     </em>{' '}
-                    film{count === 1 ? '' : 's'} to the club
+                    film{count === 1 ? '' : 's'} at the candy shop
                 </h2>
             </Reveal>
 
@@ -70,6 +72,7 @@ const MemberPicks: React.FC<MemberPicksProps> = ({ picks, bestPick, accent }) =>
                     onLift={setLifted}
                     lit={(film) => !!bestPick && best.has(film.imdbID)}
                     accent={accent}
+                    dealEvery={dealEvery}
                     className="shrink-0 pb-4"
                 />
 
@@ -90,13 +93,7 @@ const MemberPicks: React.FC<MemberPicksProps> = ({ picks, bestPick, accent }) =>
                                     paddingTop: give('0.75rem', '0.4rem'),
                                     paddingBottom: give('0.75rem', '0.4rem'),
                                 }}
-                                initial={still ? false : { opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{
-                                    duration: 0.45,
-                                    delay: beat(2 + i * 0.6),
-                                    ease: 'easeOut',
-                                }}
+                                {...revealMotion(1.5 + i * dealEvery)}
                                 onMouseEnter={() => setLifted(i)}
                                 onMouseLeave={() => setLifted(null)}
                             >

@@ -4,6 +4,7 @@ import {
     busiestMonth,
     longestWeekStreak,
     memberYears,
+    playingThemselves,
     yearsWithData,
     type RetrospectiveSources,
 } from './retrospectiveUtils';
@@ -102,6 +103,13 @@ const z = film('tt2600004', 'Z', '6/11/26', 'Andy', four(7, 7, 8, 6.5), {
     year: '1969',
     country: 'France',
     director: 'Costa-Gavras',
+    cast: [
+        { name: 'Yves Montand', character: 'The Deputy' },
+        { name: 'Jane Birkin', character: 'Self / Calamity Jane' },
+        { name: 'Jim Lovell', character: 'Self - Narrator (voice)' },
+        { name: 'Ramesh Balwani', character: 'Self (archive footage) (uncredited)' },
+        { name: 'Charlotte Gainsbourg', character: "Herself - J's Daughter" },
+    ],
 });
 z.movieClubInfo!.trophyNotes = 'Joey gets togetherness trophy';
 const odyssey = film(
@@ -677,6 +685,22 @@ describe('buildClubRetrospective', () => {
         ]);
     });
 
+    it('lists who played themselves, voices included, film by film', () => {
+        const { themselves } = club2026();
+        expect(themselves!.map((t) => [t.film.imdbID, t.names])).toEqual([
+            [z.imdbID, ['Jane Birkin', 'Jim Lovell', 'Charlotte Gainsbourg']],
+        ]);
+    });
+
+    it('adds those the cast credits under a part’s name', () => {
+        const extra = { [irma.imdbID]: ['Maggie Cheung'], [z.imdbID]: ['Jane Birkin'] };
+        expect(playingThemselves([irma, z], extra)!.map((t) => [t.film.title, t.names])).toEqual([
+            ['Irma Vep', ['Maggie Cheung']],
+            ['Z', ['Jane Birkin', 'Jim Lovell', 'Charlotte Gainsbourg']],
+        ]);
+        expect(playingThemselves([fisher], {})).toBeNull();
+    });
+
     it('finds people the club had met on earlier years’ films', () => {
         const { returning } = club2026();
         expect(
@@ -748,9 +772,24 @@ describe('buildClubRetrospective', () => {
                 w.line,
                 w.first?.imdbID ?? null,
             ]) ?? null;
-        expect(welcomed(2026)).toEqual([['Greg', WELCOMES.greg.line, odyssey.imdbID]]);
+        expect(welcomed(2025)).toEqual([['Greg', WELCOMES.greg.line, null]]);
         expect(welcomed(CLUB_YEARS.gabe.joined!)).toEqual([['Gabe', WELCOMES.gabe.line, null]]);
-        expect(welcomed(2025)).toBeNull();
+        expect(welcomed(2026)).toBeNull();
+    });
+
+    it('gathers the popcorn pods, and the ones still to come only in the current year', () => {
+        const pending = film('tt2600011', 'Still Showing', null, '', [], { popcornPod: true });
+        const withPending = { ...sources, films: [...films, pending] };
+        const pods = buildClubRetrospective(2026, withPending, NOW).popcornPods!;
+        expect(pods.watched.map((f) => f.imdbID)).toEqual([odyssey.imdbID]);
+        expect(pods.upcoming.map((f) => f.imdbID)).toEqual([pending.imdbID]);
+        expect(pods.firstYear).toBe(true);
+        // A past year doesn't claim an undated pod.
+        expect(buildClubRetrospective(2025, withPending, NOW).popcornPods).toBeNull();
+        // A later year's pod is no longer the first.
+        const later = film('tt2600012', 'Sequel', '3/1/27', '', [], { popcornPod: true });
+        const next = buildClubRetrospective(2027, { ...sources, films: [...films, later] }, NOW);
+        expect(next.popcornPods).toMatchObject({ firstYear: false, upcoming: [] });
     });
 
     it('leaves every slide null for a year with nothing in it', () => {
@@ -934,6 +973,26 @@ describe('a member’s standout', () => {
             next: { value: 7, years: [2025] },
         });
         expect(standoutOf('Jacob', 2023, ...years)?.kind).toBe('lowest-score');
+    });
+
+    it('keeps every year’s films, with their score and the rest of the room’s', () => {
+        const years = [
+            yearOf(2023, four(9, 9, 6, 9)),
+            yearOf(2024, four(5, 5, 8, 5)),
+            yearOf(2025, four(7, 7, 7, 7)),
+        ];
+        // A guest's 0 on one 2023 film moves nothing.
+        years[0][0].movieClubInfo!.clubRatings.push(makeRating({ user: 'greg', score: 0 }));
+        const { years: figures } = standoutOf('Jacob', 2024, ...years)!;
+        expect(figures.map((y) => y.films.length)).toEqual([3, 3, 3]);
+        expect(figures[0].films[0]).toMatchObject({
+            film: { imdbID: years[0][0].imdbID },
+            score: 6,
+            room: 9,
+        });
+        // A least's films come lowest first, as this year's own do.
+        const lowest = standoutOf('Jacob', 2023, ...years)!;
+        expect(lowest.years[1].films.map((f) => f.score)).toEqual([8, 8, 8]);
     });
 
     it('leaves out the years before they joined', () => {
@@ -1349,6 +1408,112 @@ describe('buildMemberRetrospective', () => {
         expect(gabe.breakaway!.divergence).toBeCloseTo(-2.5);
         // Andy never stood apart on any film this year, so there's no slide.
         expect(buildMemberRetrospective(2026, 'andy', sources, NOW)!.breakaway).toBeNull();
+    });
+
+    describe('where their favourite sits among all their scores', () => {
+        const placeOf = (year: number, extra: Film[] = []) =>
+            buildMemberRetrospective(
+                year,
+                'jacob',
+                { ...sources, films: [...films, ...extra] },
+                NOW
+            )!.scores!.highestPlace;
+        const earlier = (imdbID: string, jacob: number) =>
+            film(imdbID, imdbID, '03/01/2024', 'Andy', [
+                makeRating({ user: 'jacob', score: jacob }),
+            ]);
+
+        it('places it among every year they scored, ties included', () => {
+            // Z's 8 tops his nine scores, 2025's two among them.
+            expect(placeOf(2026)).toEqual({ place: 1, tied: 0, of: 9 });
+            expect(placeOf(2026, [earlier('tt2400001', 8)])).toEqual({
+                place: 1,
+                tied: 1,
+                of: 10,
+            });
+            expect(placeOf(2026, [earlier('tt2400001', 9)])).toEqual({
+                place: 2,
+                tied: 0,
+                of: 10,
+            });
+        });
+
+        it('says nothing once it falls out of their top quarter', () => {
+            // Two higher of eleven: third is past a quarter.
+            expect(placeOf(2026, [earlier('tt2400001', 9), earlier('tt2400002', 8.5)])).toBeNull();
+        });
+
+        it('says nothing when every score they gave is this year’s', () => {
+            const only = { ...sources, films: films2026, watched: {} };
+            expect(
+                buildMemberRetrospective(2026, 'jacob', only, NOW)!.scores!.highestPlace
+            ).toBeNull();
+        });
+    });
+
+    describe('you and the world', () => {
+        // IMDb's ratings, out of ten; on the club's nine, Odyssey is 7.65.
+        const imdb: Record<string, string> = {
+            [irma.imdbID]: '7.0', // Jacob's 7: 0.7 above
+            [narcissus.imdbID]: '7.4', // 4.5: 2.16 below
+            [fisher.imdbID]: '7.5', // 7.5: 0.75 above
+            [z.imdbID]: '8.1', // 8: 0.71 above
+            [odyssey.imdbID]: '8.5', // 3: 4.65 below, but it's his breakaway
+            [nadja.imdbID]: 'N/A',
+        };
+        const rated = (thing = '8.2') => ({
+            ...sources,
+            films: films.map((f) => (imdb[f.imdbID] ? { ...f, imdbRating: imdb[f.imdbID] } : f)),
+            summaries: {
+                ...summaries,
+                tt9000001: { ...summaries.tt9000001, imdbRating: thing }, // his 8
+            },
+        });
+        const worldOf = (year: RetrospectiveSources) =>
+            buildMemberRetrospective(2026, 'jacob', year, NOW)!.world;
+
+        it('takes whichever film sat further from their usual gap, never the breakaway’s', () => {
+            // Their gaps average −0.56; Black Narcissus's −2.16 is further
+            // from that than The Fisher King's +0.75.
+            expect(worldOf(rated())).toMatchObject({
+                film: { imdbID: narcissus.imdbID, title: 'Black Narcissus', isClubFilm: true },
+                score: 4.5,
+                imdb: 7.4,
+                warmer: false,
+                source: 'club',
+            });
+        });
+
+        it('leaves their favourite to its own slide', () => {
+            // Z at 6.0 is 5.4 on ours: his 8 would be 2.6 above, the widest gap.
+            const lowZ = rated();
+            lowZ.films = lowZ.films.map((f) =>
+                f.imdbID === z.imdbID ? { ...f, imdbRating: '6.0' } : f
+            );
+            expect(worldOf(lowZ)!.film.imdbID).toBe(narcissus.imdbID);
+        });
+
+        it('can find it on their log', () => {
+            // The Thing at 5.0 is 4.5 on ours: his 8 is 3.5 above.
+            expect(worldOf(rated('5.0'))).toMatchObject({
+                film: { imdbID: 'tt9000001', title: 'The Thing', isClubFilm: false },
+                score: 8,
+                imdb: 5,
+                warmer: true,
+                source: 'log',
+            });
+        });
+
+        it('needs four films IMDb rated', () => {
+            // Black Narcissus, The Odyssey and The Thing: three.
+            const few = rated();
+            few.films = few.films.map((f) =>
+                [z.imdbID, fisher.imdbID, irma.imdbID].includes(f.imdbID)
+                    ? { ...f, imdbRating: undefined }
+                    : f
+            );
+            expect(worldOf(few)).toBeNull();
+        });
     });
 
     it('reads their log: busiest month, week streak, and films nobody else saw', () => {

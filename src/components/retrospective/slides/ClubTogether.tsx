@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Film } from '../../../types/film';
 import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
-import { Poster } from './shared';
+import { HOVER_GROW, Poster } from './shared';
 import { formatScore } from './format';
 
 interface ClubTogetherProps {
@@ -39,14 +39,14 @@ const ClubTogether: React.FC<ClubTogetherProps> = ({ together, stillsOf, accent 
                 </p>
             </Reveal>
             {leastLoved && (
-                <Reveal step={2}>
+                <Reveal step={3}>
                     <div className="mt-8 flex items-center gap-4 border-t border-slate-100/15 pt-5 sm:gap-5">
                         {/* A frame of it, a little drained of colour; its poster
                             when it has no frames to show. */}
                         {still ? (
                             <Link
                                 to={`/films/${leastLoved.film.imdbID}`}
-                                className="block w-32 shrink-0 transition-transform hover:scale-[1.03] sm:w-48"
+                                className={`block w-32 shrink-0 sm:w-48 ${HOVER_GROW}`}
                             >
                                 <img
                                     src={still}

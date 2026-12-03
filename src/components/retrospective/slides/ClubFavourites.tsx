@@ -31,7 +31,7 @@ const ClubFavourites: React.FC<ClubFavouritesProps> = ({ favourites, stillsOf, a
                 const stills = stillsOf(loved.film);
                 const still = stills[before % Math.max(1, stills.length)];
                 return (
-                    <Reveal key={member.name} step={1 + i * 0.4}>
+                    <Reveal key={member.name} step={1 + i * 1.2}>
                         <div className="flex items-center gap-2 text-sm font-medium text-slate-100 sm:text-base">
                             <MemberFace
                                 name={member.name}

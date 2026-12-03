@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MARQUEE_PX_PER_SECOND } from '../../hooks/useMarquee';
 import { prefersReducedMotion } from '../../utils/motion';
+import { imageAtWidth } from '../../utils/imageUrl';
 
 interface FilmReelProps {
     /**
@@ -163,7 +164,9 @@ const FilmReel: React.FC<FilmReelProps> = ({
                 {frames.map((frame) => (
                     <img
                         key={frame.id}
-                        src={frame.url}
+                        // A frame is a hundred pixels across at most: the
+                        // full-size still would be shrunk until it shimmered.
+                        src={imageAtWidth(frame.url, 300)}
                         alt=""
                         decoding="async"
                         // A still that won't load leaves a dark frame, not a gap

@@ -45,17 +45,29 @@ interface PosterHandProps {
     accent?: string;
     /** The beat the first poster is dealt on. */
     step?: number;
+    /** Steps between one poster being dealt and the next. */
+    dealEvery?: number;
     className?: string;
 }
 
 /** How much further an open hand fans. */
 const OPENED = 1.35;
 
+/**
+ * When a spring counts as settled. Motion's own threshold for a move of five
+ * or more (degrees, pixels, percent) is half a unit: it stops the spring that
+ * far short and jumps the rest. Half a degree, turned about a pivot this far
+ * below the poster, flicks its top a few pixels as it lands, which is the
+ * stutter a hand used to settle with. Held to a hundredth instead, the last
+ * step is far under a pixel.
+ */
+const REST = { restDelta: 0.01, restSpeed: 0.1 } as const;
+
 /** The hand fanning out: unhurried, settling with only a breath of overshoot. */
-const DEAL = { type: 'spring', visualDuration: 0.6, bounce: 0.12 } as const;
+const DEAL = { type: 'spring', visualDuration: 0.85, bounce: 0.08, ...REST } as const;
 
 /** A poster lifting or easing aside: quick, and without any bounce to jitter. */
-const LIFT = { type: 'spring', visualDuration: 0.32, bounce: 0 } as const;
+const LIFT = { type: 'spring', visualDuration: 0.32, bounce: 0, ...REST } as const;
 
 const pivot = `50% ${PIVOT * 100}%`;
 
@@ -66,6 +78,12 @@ const pivot = `50% ${PIVOT * 100}%`;
  * order never changes: a lifted poster slides up along its own length, out
  * from under the next, rather than jumping through it, and the others ease
  * apart to make room. Dealt from a squared-up pile when it arrives.
+ *
+ * Every part that moves is its own layer (`will-change-transform`), so a
+ * poster, its shadow and its sheen are drawn once, sharp, and then turned and
+ * slid as a picture. Repainted at each new angle instead, every frame, the
+ * posters came out coarse and the deal stuttered. Nothing in a hand scales,
+ * so a layer never has to be drawn again at a new size.
  */
 const PosterHand: React.FC<PosterHandProps> = ({
     films,
@@ -76,14 +94,20 @@ const PosterHand: React.FC<PosterHandProps> = ({
     lit,
     accent,
     step = 1,
+    dealEvery = 0.5,
     className = '',
 }) => {
     const [liftedOwn, setLiftedOwn] = useState<number | null>(null);
     const lifted = liftedProp !== undefined ? liftedProp : liftedOwn;
     const lift = (i: number | null) => (onLift ? onLift(i) : setLiftedOwn(i));
-    // Once the last poster lands the hand moves at once: the dealing delays
-    // are for its arrival only.
-    const [dealt, setDealt] = useState(false);
+    // Each poster is dealt at its own moment after the hand arrives. Re-aimed
+    // before then, as it is when the hand is opened mid-deal, it waits only
+    // for what is left of that, and after it moves at once. Waiting the whole
+    // delay over again on every re-aim froze a hand half-fanned for seconds,
+    // and for as long as the pointer kept crossing in and out of its seat.
+    const [arrivedAt] = useState(() => performance.now());
+    const dealIn = (i: number): number =>
+        Math.max(0, beat(step + i * dealEvery) - (performance.now() - arrivedAt) / 1000);
     const still = prefersReducedMotion();
 
     const count = films.length;
@@ -110,18 +134,11 @@ const PosterHand: React.FC<PosterHandProps> = ({
                     <motion.div
                         key={film.imdbID}
                         role="listitem"
-                        className="relative [grid-area:1/1]"
+                        className="relative will-change-transform [grid-area:1/1]"
                         style={{ zIndex: i + 1, transformOrigin: pivot }}
                         initial={still ? false : { opacity: 0, rotate: 0, y: 24 }}
                         animate={{ opacity: 1, rotate: (i - middle) * stepAngle * spreadBy, y: 0 }}
-                        transition={
-                            still
-                                ? { duration: 0 }
-                                : { ...DEAL, delay: dealt ? 0 : beat(step + i * 0.5) }
-                        }
-                        onAnimationComplete={
-                            i === count - 1 && !dealt ? () => setDealt(true) : undefined
-                        }
+                        transition={still ? { duration: 0 } : { ...DEAL, delay: dealIn(i) }}
                         onHoverStart={() => lift(i)}
                         onHoverEnd={() => lift(null)}
                     >
@@ -133,14 +150,14 @@ const PosterHand: React.FC<PosterHandProps> = ({
                         before the poster, so the poster still takes clicks. */}
                         <div className="absolute inset-0" aria-hidden="true" />
                         <motion.div
-                            className="relative"
+                            className="relative will-change-transform"
                             style={{ transformOrigin: pivot }}
                             animate={{ rotate: aside }}
                             transition={still ? { duration: 0 } : LIFT}
                         >
                             {/* Inside the turn, so "up" is along the poster. */}
                             <motion.div
-                                className="relative rounded-sm"
+                                className="relative rounded-sm will-change-transform"
                                 style={{ boxShadow: `${ring}0 6px 12px -4px rgba(0,0,0,0.7)` }}
                                 animate={{ y: up ? '-16%' : '0%' }}
                                 transition={still ? { duration: 0 } : LIFT}

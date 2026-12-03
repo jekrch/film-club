@@ -5,9 +5,10 @@ import type {
     FavouriteKind,
     MemberStandoutKind,
     Standout,
+    StandoutFilm,
 } from '../../../utils/retrospectiveUtils';
 import StandoutSlide from './StandoutSlide';
-import { filmOfKind, listNames } from './format';
+import { filmOfKind, formatScore, listNames } from './format';
 import { COUNT, RELEASE, SCORE, SHARE, SPREAD, type StandoutCopy } from './standoutScales';
 
 /**
@@ -127,6 +128,31 @@ const favourite = (
 const isFavourite = (kind: MemberStandoutKind): kind is FavouriteKind =>
     kind.endsWith('-favourite');
 
+/**
+ * What a film in an opened year says about the record: their score, always,
+ * when they gave one, after whatever the record is about. A record of how they
+ * sat with the room sets the room beside them.
+ */
+const exploreLine =
+    (kind: MemberStandoutKind) =>
+    ({ film, score, room }: StandoutFilm): string => {
+        const yours = score === null ? null : `You ${formatScore(score)}`;
+        const theirs = room === null ? null : `Room ${formatScore(Math.round(room * 10) / 10)}`;
+        const about: Partial<Record<MemberStandoutKind, string | null>> = {
+            'most-countries': film.country,
+            'least-american': film.country,
+            'most-languages': film.language,
+            'least-english': film.language,
+            oldest: film.year.slice(0, 4),
+            newest: film.year.slice(0, 4),
+            longest: film.runtime,
+        };
+        const withRoom = kind === 'picks-loved' || kind === 'agreed' || kind === 'divided';
+        return [about[kind] ?? null, yours, withRoom ? theirs : null]
+            .filter((part): part is string => !!part)
+            .join(' · ');
+    };
+
 interface MemberStandoutProps {
     year: number;
     inProgress: boolean;
@@ -159,6 +185,7 @@ const MemberStandout: React.FC<MemberStandoutProps> = ({ year, inProgress, stand
         }
         accent={accent}
         footnote={thinNote(standout.thin ?? [])}
+        explore={exploreLine(standout.kind)}
     />
 );
 

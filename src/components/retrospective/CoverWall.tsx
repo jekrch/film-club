@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { decodeImage } from '../../utils/decodeImage';
 import type { FrameImage } from '../../utils/frameSources';
 import Mosaic, { MosaicVeil } from './Mosaic';
-import { leadingTiles } from './mosaicLayout';
+import { leadingTiles, tileSrc } from './mosaicLayout';
 
 interface CoverWallProps {
     /** Which report's wall this is; a new key is a new wall, crossfaded in. */
     wallKey: string;
     images: FrameImage[];
     strength?: number;
+    /** Holds the drift while something covers the wall, such as the open deck. */
+    paused?: boolean;
 }
 
 /** Seconds for one wall to dissolve into the next. */
@@ -21,14 +24,9 @@ const PRELOAD_TIMEOUT_MS = 1500;
 
 /** Resolves once every image is fetched and decoded, or failed, or the wait runs out. */
 const preload = (images: FrameImage[]): Promise<void> => {
-    const all = Promise.allSettled(
-        images.map((image) => {
-            const img = new Image();
-            img.decoding = 'async';
-            img.src = image.url;
-            return img.decode();
-        })
-    ).then(() => undefined);
+    const all = Promise.all(images.map((image) => decodeImage(tileSrc(image)))).then(
+        () => undefined
+    );
     const timeout = new Promise<void>((resolve) => window.setTimeout(resolve, PRELOAD_TIMEOUT_MS));
     return Promise.race([all, timeout]);
 };
@@ -41,7 +39,7 @@ const preload = (images: FrameImage[]): Promise<void> => {
  * the outgoing wall holds while the incoming one's first screenful is fetched
  * and decoded, then the new wall dissolves in over it and the old one goes.
  */
-const CoverWall: React.FC<CoverWallProps> = ({ wallKey, images, strength }) => {
+const CoverWall: React.FC<CoverWallProps> = ({ wallKey, images, strength, paused }) => {
     const [shown, setShown] = useState({ key: wallKey, images });
 
     useEffect(() => {
@@ -74,7 +72,12 @@ const CoverWall: React.FC<CoverWallProps> = ({ wallKey, images, strength }) => {
                     exit={{ opacity: 0 }}
                     transition={{ duration: FADE, ease: 'easeInOut' }}
                 >
-                    <Mosaic images={shown.images} strength={strength} veiled={false} />
+                    <Mosaic
+                        images={shown.images}
+                        strength={strength}
+                        veiled={false}
+                        paused={paused}
+                    />
                 </motion.div>
             </AnimatePresence>
             {/* One veil over both walls, outside the fade, so only the art

@@ -125,7 +125,10 @@ const ReportPicker: React.FC<{
                                     name={member.name}
                                     color={FACE_RING}
                                     size="w-14 h-14 sm:w-[4.5rem] sm:h-[4.5rem]"
-                                    className="transition-transform group-hover:scale-105"
+                                    // Its own layer, so the photo grows smoothly
+                                    // rather than being redrawn as it starts and
+                                    // ends (see `HOVER_GROW`).
+                                    className="transition-transform will-change-transform group-hover:scale-105"
                                 />
                                 <span className="text-sm font-medium text-slate-100">
                                     {member.name}
@@ -322,7 +325,7 @@ const RetrospectivePage: React.FC = () => {
         if (club) return clubDeck(club, years.find((y) => y > club.year) ?? null);
         if (mine) {
             const others = withReports.filter((m) => m !== mine.member);
-            return memberDeck(mine, others, COPPER);
+            return memberDeck(mine, others, COPPER, years.find((y) => y > mine.year) ?? null);
         }
         return [];
     }, [club, mine, withReports, years]);
@@ -539,6 +542,7 @@ const RetrospectivePage: React.FC = () => {
                         wallKey={`${year}/${mine?.member.name ?? ''}`}
                         images={art}
                         strength={0.45}
+                        paused={playing}
                     />
                     <motion.div
                         className="relative mx-auto w-full max-w-2xl text-center"

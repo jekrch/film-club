@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
 import { ArrowDownTrayIcon, ArrowPathIcon, ArrowUpOnSquareIcon } from '@heroicons/react/24/solid';
 import type { Film } from '../../../types/film';
 import { DEFAULT_MEMBER_IMAGE, type TeamMember } from '../../../types/team';
@@ -17,14 +16,12 @@ import {
     type PosterContent,
     type RenderedPoster,
 } from '../posterImage';
-import { formatScore, posterFigures, posterFilename, retrospectivePath } from './format';
+import { formatScore, posterFigures, posterFilename } from './format';
 
 interface MemberClosingProps {
     year: number;
     member: TeamMember;
     closing: MemberRetrospective['closing'];
-    /** The other members with a report this year. */
-    others: TeamMember[];
     accent: string;
     /** Stills for the poster's key art, best first: the favourite's, then the year's. */
     keyArt: string[];
@@ -37,10 +34,9 @@ interface MemberClosingProps {
 /**
  * The card's width, as `--card-w`: as large as the room allows at 2:3, leaving
  * just enough height for what's around it: the slide's padding, a margin
- * above, and one line of links led by the save button. On a phone the card
- * rises over the reel with the line under it; wider, the reel is in the bottom
- * bar; on a wide screen the line moves beside it, and the card takes nearly
- * the whole height.
+ * above, and the save button. On a phone the card rises over the reel with the
+ * button under it; wider, the reel is in the bottom bar; on a wide screen the
+ * button moves beside it, and the card takes nearly the whole height.
  */
 const CARD_WIDTH =
     '[--card-w:min(100%,calc((100dvh_-_var(--bar,0px)_-_env(safe-area-inset-top)_-_8.25rem)*2/3))] ' +
@@ -86,8 +82,8 @@ type SaveState = 'idle' | 'working' | 'failed';
  * it fades, their name and the year in their colour, a shelf of the favourite
  * (with its score) and the films they picked, the figures, and a line of
  * billing along the foot. Beside or under it, a button to keep it — the same
- * poster drawn as a story-sized image — and the way on to the club's report
- * and everyone else's.
+ * poster drawn as a story-sized image. The sendoff after it holds the way on
+ * to the club's report and everyone else's.
  *
  * Every member has a poster: one with no club scores has no favourite or
  * average, and the art falls back to the year's stills.
@@ -96,7 +92,6 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
     year,
     member,
     closing,
-    others,
     accent,
     keyArt,
     picks,
@@ -191,7 +186,7 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
             : saveState === 'failed'
               ? 'Couldn’t make the image — try again'
               : `${shares ? 'Share' : 'Save'} ${member.name}'s ${year} poster as an image`;
-    // An icon only, leading the line of links, so it takes no room of its own.
+    // An icon only, so it takes next to no room from the card.
     const saveButton = (
         <button
             type="button"
@@ -225,7 +220,10 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                         aria-label={`${member.name}'s ${year}, as a poster`}
                     >
                         {/* Clipped to its own box, so the slow push in never
-                            spills an unshaded band of the still below the fade. */}
+                            spills an unshaded band of the still below the fade.
+                            The push is a whole transform, so it runs on the
+                            compositor rather than repainting the art every
+                            frame for as long as the slide is up. */}
                         {art && (
                             <div className="absolute inset-x-0 top-0 h-[58%] overflow-hidden">
                                 <motion.img
@@ -234,8 +232,8 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                                     alt=""
                                     crossOrigin={artPlain ? undefined : 'anonymous'}
                                     className="h-full w-full object-cover"
-                                    initial={still ? false : { scale: 1.04 }}
-                                    animate={still ? undefined : { scale: 1.14 }}
+                                    initial={still ? false : { transform: 'scale(1.04)' }}
+                                    animate={still ? undefined : { transform: 'scale(1.14)' }}
                                     transition={{
                                         duration: 22,
                                         ease: 'linear',
@@ -349,30 +347,8 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                     </figure>
                 </Reveal>
 
-                <Reveal step={1}>
-                    <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 lg:mt-0 lg:flex-col lg:items-start lg:gap-y-3 lg:text-left">
-                        {saveButton}
-                        <nav
-                            aria-label="Other retrospectives"
-                            className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm lg:flex-col lg:items-start lg:gap-y-2"
-                        >
-                            <Link
-                                to={retrospectivePath(year)}
-                                className="font-medium text-slate-200 underline-offset-4 hover:underline"
-                            >
-                                The club's year
-                            </Link>
-                            {others.map((other) => (
-                                <Link
-                                    key={other.name}
-                                    to={retrospectivePath(year, other.name)}
-                                    className="font-medium text-slate-200 underline-offset-4 hover:underline"
-                                >
-                                    {other.name}
-                                </Link>
-                            ))}
-                        </nav>
-                    </div>
+                <Reveal step={2}>
+                    <div className="mt-5 flex justify-center lg:mt-0">{saveButton}</div>
                 </Reveal>
             </div>
         </Slide>

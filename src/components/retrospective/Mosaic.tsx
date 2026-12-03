@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import type { FrameImage } from '../../utils/frameSources';
-import { prefersReducedMotion } from '../../utils/motion';
-import { EAGER_PER_COLUMN, mosaicColumns } from './mosaicLayout';
+import { EAGER_PER_COLUMN, mosaicColumns, tileSrc } from './mosaicLayout';
 
 interface MosaicProps {
     /** Posters and stills, in the order they should first appear. */
@@ -14,6 +12,8 @@ interface MosaicProps {
      * lays one veil over several walls, as a crossfade between them does.
      */
     veiled?: boolean;
+    /** Holds the drift where it is, for a wall that's covered over. */
+    paused?: boolean;
     className?: string;
 }
 
@@ -23,7 +23,7 @@ interface MosaicProps {
  * in rem.
  */
 const COLUMN_OFFSET = [0, 6, 2.5, 9, 4, 11];
-/** Seconds for one leg of the drift. */
+/** Seconds for one leg of the drift, up or back down: see `.retro-drift`. */
 const DRIFT_DURATION = 130;
 
 /**
@@ -48,11 +48,17 @@ const columnVisibility = (column: number) =>
  * an uneven rhythm on its own. {@link wallColumns} shuffles the art into the
  * columns so a short year doesn't read as one list stamped over and over, and
  * the columns start at staggered heights. Reduced motion holds it still.
+ *
+ * The drift is a CSS animation rather than a Motion one, so it runs on the
+ * compositor: each column is drawn once and slid as a whole, smoothly between
+ * pixels, instead of being repainted every frame on the main thread, where it
+ * stepped a pixel at a time and stuttered whenever a slide was being built.
  */
 const Mosaic: React.FC<MosaicProps> = ({
     images,
     strength = 0.35,
     veiled = true,
+    paused = false,
     className = '',
 }) => {
     const [failed, setFailed] = useState<Set<string>>(() => new Set());
@@ -63,8 +69,6 @@ const Mosaic: React.FC<MosaicProps> = ({
 
     if (!images.length || images.every((image) => failed.has(image.url))) return null;
 
-    const still = prefersReducedMotion();
-
     return (
         <div
             className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
@@ -72,24 +76,20 @@ const Mosaic: React.FC<MosaicProps> = ({
         >
             <div className="flex items-start gap-2" style={{ opacity: strength }}>
                 {columns.map((tiles, column) => (
-                    <motion.div
+                    <div
                         key={column}
-                        className={`${columnVisibility(column)} min-w-0 flex-1 flex-col gap-2`}
-                        style={{ marginTop: `-${COLUMN_OFFSET[column]}rem` }}
-                        initial={{ y: '0%' }}
-                        animate={still ? undefined : { y: ['0%', '-33%'] }}
-                        transition={{
-                            duration: DRIFT_DURATION,
-                            ease: 'linear',
-                            repeat: Infinity,
-                            repeatType: 'mirror',
+                        className={`${columnVisibility(column)} retro-drift min-w-0 flex-1 flex-col gap-2`}
+                        style={{
+                            marginTop: `-${COLUMN_OFFSET[column]}rem`,
+                            animationDuration: `${DRIFT_DURATION}s`,
+                            animationPlayState: paused ? 'paused' : 'running',
                         }}
                     >
                         {tiles.map((image, index) =>
                             failed.has(image.url) ? null : (
                                 <img
                                     key={`${image.url}-${index}`}
-                                    src={image.url}
+                                    src={tileSrc(image)}
                                     alt=""
                                     loading={index < EAGER_PER_COLUMN ? 'eager' : 'lazy'}
                                     decoding="async"
@@ -102,7 +102,7 @@ const Mosaic: React.FC<MosaicProps> = ({
                                 />
                             )
                         )}
-                    </motion.div>
+                    </div>
                 ))}
             </div>
             {veiled && <MosaicVeil />}

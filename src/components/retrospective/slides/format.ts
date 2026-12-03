@@ -1,4 +1,5 @@
 import type { Film } from '../../../types/film';
+import { prefersReducedMotion } from '../../../utils/motion';
 import { memberSlug } from '../../../types/watched';
 import type { Standout } from '../../../utils/retrospectiveUtils';
 
@@ -23,11 +24,155 @@ const WORDS = [
 /** "four", "eleven", "23": words to twelve, as prose spells them. */
 export const numberWord = (n: number): string => WORDS[n] ?? String(n);
 
+/** When a slide's headline, its step 0, starts to show, in seconds. */
+const HEADLINE_AT = 0.3;
 /**
- * When a slide's line revealed at `step` starts to show, in seconds: a short
- * beat, so a slide arrives nearly whole.
+ * When its first line after the headline does: once the headline has finished
+ * coming in and sat a moment on its own.
  */
-export const beat = (step: number): number => 0.3 + step * 0.08;
+const FOLLOW_AT = 1.8;
+/** Each step after the first. */
+const STEP_S = 0.7;
+
+/**
+ * When a slide's line revealed at `step` starts to show, in seconds. The
+ * headline comes on its own and holds for a moment, the way someone telling
+ * you about their year would pause after saying it. After that each slide spaces its lines by what the reader has just been
+ * given: a short line or a row of posters is taken in at a glance and the next
+ * follows soon after; a sentence, a quote or someone's credits get time to be
+ * read first. Like things in a run (trophies, hands of posters) come a little
+ * apart, so they read as a list being gone through, not a block.
+ *
+ * Every slide's last line starts in by about six seconds, leaving time to read
+ * it before the deck moves on when it plays itself.
+ */
+export const beat = (step: number): number =>
+    step <= 1
+        ? HEADLINE_AT + Math.max(0, step) * (FOLLOW_AT - HEADLINE_AT)
+        : FOLLOW_AT + (step - 1) * STEP_S;
+
+/**
+ * Steps for a slide's lines in order, starting at `from`: each comes `after`
+ * steps behind the one before it, `after` being how long that one takes to
+ * read. A line that isn't shown takes no time, so the next takes its place.
+ */
+export const inTurn = (lines: { shown: boolean; after: number }[], from = 1): number[] => {
+    let at = from;
+    return lines.map(({ shown, after }) => {
+        const step = at;
+        if (shown) at += after;
+        return step;
+    });
+};
+
+/**
+ * Steps for people each followed by their things one at a time, such as an
+ * actor and then each of our films they were in: the person, then each thing
+ * `every` steps after the last, then the next person `next` steps after their
+ * last thing has come in. `counts` is how many things each person has.
+ */
+export const oneByOne = (
+    counts: number[],
+    { every = 1, next = 1.2, from = 1 }: { every?: number; next?: number; from?: number } = {}
+): { people: { at: number; things: number[] }[]; last: number } => {
+    let at = from;
+    let last = from;
+    const people = counts.map((count) => {
+        const things = Array.from({ length: count }, (_, j) => at + every * (j + 1));
+        const person = { at, things };
+        last = things[things.length - 1] ?? at;
+        at = last + next;
+        return person;
+    });
+    return { people, last };
+};
+
+/** The faces slide: each face, then the films they were on, one at a time. */
+export const faceSteps = (creditCounts: number[]) =>
+    oneByOne(creditCounts, { every: 1, next: 1.2 });
+
+/**
+ * The returning slide: each person with this year's credits, then their
+ * earlier ones once this year's have been read, so "before" lands as a reveal.
+ */
+export const returningSteps = (people: number) =>
+    oneByOne(
+        Array.from({ length: people }, () => 1),
+        { every: 2.2, next: 1.3 }
+    );
+
+/**
+ * The off-the-docket slide: each member's count close behind the last, like a
+ * roll being called; then the film most of us saw, its poster first, then who
+ * saw it, then its stills; then the other shared films one after another.
+ */
+export const offDocketSteps = (members: number, hasLead: boolean, others: number) => {
+    const tally = Array.from({ length: members }, (_, i) => 1 + i * 0.35);
+    const tallyEnd = tally[tally.length - 1] ?? 1;
+    const leadAt = tallyEnd + 1.4;
+    const lead = { at: leadAt, words: leadAt + 0.6, still: leadAt + 1.2 };
+    const othersAt = hasLead ? lead.still + 1.6 : leadAt;
+    const rest = Array.from({ length: others }, (_, i) => othersAt + i * 0.45);
+    const last = rest[rest.length - 1] ?? (hasLead ? lead.still : tallyEnd);
+    return { tally, lead, others: rest, last };
+};
+
+/** Time to read a slide's last line once it starts to come in, in seconds. */
+const READ_S = 5;
+
+/**
+ * How long the deck should hold a slide whose last line comes in at `step`
+ * when it plays itself, in ms: long enough to read that line. The deck never
+ * holds a slide for less than its usual time.
+ */
+export const holdFor = (step: number): number => Math.round((beat(step) + READ_S) * 1000);
+
+/**
+ * The slides' easing for anything settling into place: it slows gently all the
+ * way in, rather than darting most of the way at once and creeping the rest.
+ */
+export const SETTLE = [0.33, 1, 0.68, 1] as const;
+
+/** How long a line takes to come in, in seconds. */
+export const ARRIVE_S = 1.1;
+
+/**
+ * Rising `px` pixels into place over `duration` seconds from `delay`, written as
+ * a whole `transform` rather than Motion's `y` so the browser runs it on the
+ * compositor: what's rising (a line of type, a row of posters) is drawn once
+ * and glides, rather than being repainted every frame on the main thread,
+ * where posters went coarse and jittery on the way up and everything stalled
+ * while a slide was being built. Ends at `none`, so nothing is left a
+ * containing block or a layer of its own once it's in. Reduced motion: just there.
+ */
+export const riseInto = (px: number) =>
+    prefersReducedMotion()
+        ? ({ initial: false, animate: { opacity: 1 } } as const)
+        : ({
+              initial: { opacity: 0, transform: `translateY(${px}px)` },
+              animate: {
+                  opacity: 1,
+                  transform: 'translateY(0px)',
+                  transitionEnd: { transform: 'none' },
+              },
+          } as const);
+
+/**
+ * How a slide's line comes in at `step`: it fades up from just below where it
+ * sits, a small drift rather than a flourish. The fade runs evenly from start
+ * to finish so nothing pops; the drift settles under it. For a motion element
+ * of any kind, so a list's own items can come in one by one; {@link Reveal}
+ * wraps the rest.
+ */
+export const revealMotion = (step: number) =>
+    ({
+        ...riseInto(14),
+        transition: {
+            delay: beat(step),
+            opacity: { duration: ARRIVE_S - 0.1, delay: beat(step), ease: [0.4, 0, 0.2, 1] },
+            transform: { duration: ARRIVE_S, delay: beat(step), ease: SETTLE },
+        },
+    }) as const;
 
 /** Whole hours, for a sentence. */
 export const hoursOf = (minutes: number): number => Math.round(minutes / 60);
@@ -185,6 +330,20 @@ export const filmOfKind = (
             return `a film in ${value}`;
     }
 };
+
+/** 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st. */
+export const ordinal = (n: number): string => {
+    const teens = n % 100 >= 11 && n % 100 <= 13;
+    return `${n}${teens ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
+};
+
+/**
+ * Where a favourite sits among every score they've given the club: "Your
+ * joint 2nd-highest of the 38 scores you’ve given the club."
+ */
+export const placeLine = ({ place, tied, of }: { place: number; tied: number; of: number }) =>
+    `Your ${tied ? 'joint ' : ''}${place === 1 ? 'highest' : `${ordinal(place)}-highest`} ` +
+    `of the ${of} scores you’ve given the club.`;
 
 /** "1.5" stays, "7.0" reads "7". */
 export const formatScore = (score: number): string =>

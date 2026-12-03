@@ -5,7 +5,7 @@ import { prefersReducedMotion } from '../../../utils/motion';
 import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
 import CircularImage from '../../common/CircularImage';
 import Slide, { Eyebrow } from '../Slide';
-import { MONTHS } from './format';
+import { MONTHS, riseInto, SETTLE } from './format';
 
 interface ClubWelcomeProps {
     year: number;
@@ -47,18 +47,24 @@ const ROLL_X = [ROLL_FROM, 12, -4, 0];
 const ROLL_ROTATE = [ROLL_TURN, 10, -3.5, 0];
 const ROLL = { duration: ROLL_S, times: ROLL_TIMES, ease: ROLL_EASE, delay: AT.face };
 
+/**
+ * The roll as whole transforms, the shift and the turn in step, so it runs on
+ * the compositor: the face is drawn once and turned as a picture, smooth and
+ * sharp, rather than redrawn at a new angle every frame. Each keyframe lists
+ * the same functions, so the browser turns through every degree between them
+ * rather than taking the shortest way round.
+ */
+const rollAt = (x: number, turn: number) => `translateX(${x}px) rotate(${turn}deg)`;
+const ROLL_FRAMES = ROLL_X.map((x, i) => rollAt(x, ROLL_ROTATE[i]));
+
 /** Fades up into place at `at` seconds, or simply is there for reduced motion. */
 const Arrive: React.FC<{
     at: number;
     duration?: number;
     rise?: number;
     children: React.ReactNode;
-}> = ({ at, duration = 0.5, rise = 8, children }) => (
-    <motion.div
-        initial={prefersReducedMotion() ? false : { opacity: 0, y: rise }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration, delay: at, ease: 'easeOut' }}
-    >
+}> = ({ at, duration = 0.8, rise = 10, children }) => (
+    <motion.div {...riseInto(rise)} transition={{ duration, delay: at, ease: SETTLE }}>
         {children}
     </motion.div>
 );
@@ -89,15 +95,18 @@ const ClubWelcome: React.FC<ClubWelcomeProps> = ({ year, welcome, accent }) => {
                 <motion.div
                     className="mx-auto w-fit rounded-full p-1"
                     style={{ boxShadow: `0 0 0 2px ${accent}` }}
-                    initial={still ? false : { x: ROLL_FROM, rotate: ROLL_TURN, opacity: 0 }}
+                    initial={still ? false : { transform: ROLL_FRAMES[0], opacity: 0 }}
                     animate={
                         still
-                            ? { x: 0, rotate: 0, opacity: 1 }
-                            : { x: ROLL_X, rotate: ROLL_ROTATE, opacity: 1 }
+                            ? { opacity: 1 }
+                            : {
+                                  transform: ROLL_FRAMES,
+                                  opacity: 1,
+                                  transitionEnd: { transform: 'none' },
+                              }
                     }
                     transition={{
-                        x: ROLL,
-                        rotate: ROLL,
+                        transform: ROLL,
                         opacity: { duration: 0.4, delay: AT.face },
                     }}
                 >

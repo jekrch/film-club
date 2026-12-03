@@ -2,6 +2,7 @@ import {
     CLUB_YEARS,
     DEFAULT_WELCOME,
     FEATURED_CLUB_REVIEWS,
+    PLAYING_THEMSELVES,
     WORDS_NEVER_FIRST,
     WELCOMES,
 } from '../config/retrospective';
@@ -109,6 +110,22 @@ export interface LoggedFilm {
     stills: string[];
     /** True when the id is also a club film, so the slide can link to its page. */
     isClubFilm: boolean;
+    /** IMDb's rating out of ten, or null when neither cache has one. */
+    imdbRating: number | null;
+}
+
+/**
+ * A film on the "you and the world" slide: a club film or one off their log,
+ * in the few fields the slide shows of either.
+ */
+export interface WorldFilm {
+    imdbID: string;
+    title: string;
+    year: string | null;
+    poster: string | null;
+    stills: string[];
+    /** True when it's a club film, so the slide can link to its page. */
+    isClubFilm: boolean;
 }
 
 /** A review, club or personal. */
@@ -214,10 +231,26 @@ export type FavouriteCategory = 'country' | 'decade' | 'genre' | 'language';
 /** "Your highest score ever for a French film": their best on one kind of film. */
 export type FavouriteKind = `${FavouriteCategory}-favourite`;
 
+/** A film behind one year's standout figure, with the scores a reader exploring it would want. */
+export interface StandoutFilm {
+    film: Film;
+    /** The member's own score on it; always null on the club's slide. */
+    score: number | null;
+    /**
+     * The members' average on it, those with the club that year; on a
+     * member's slide, the rest of the room, without them.
+     */
+    room: number | null;
+}
+
 export interface Standout<K extends string = StandoutKind> {
     kind: K;
-    /** The figure in every year with one, earliest first, as the slide prints it. */
-    years: { year: number; value: number }[];
+    /**
+     * The figure in every year with one, earliest first, as the slide prints
+     * it, and the films it was taken from, the most telling first: the slide
+     * opens a year to show them.
+     */
+    years: { year: number; value: number; films: StandoutFilm[] }[];
     /**
      * The closest any other year came: the figure, and every year that reached
      * it. Null for a member's first of a kind of film, which no year came near.
@@ -319,6 +352,13 @@ export interface ClubRetrospective {
     /** Who picked what, in the order they were watched. No scores: a pick isn't a contest. */
     selections: { selector: string; films: Film[] }[] | null;
 
+    /**
+     * The year's popcorn pods: films we all happened to see in theaters, not
+     * picks. Those we've met for, in watch order, and in the year still under
+     * way, any we haven't yet. `firstYear` when no earlier year had one.
+     */
+    popcornPods: { watched: FilmWithDate[]; upcoming: Film[]; firstYear: boolean } | null;
+
     trophies: {
         total: number;
         mostGiven: { award: string; count: number };
@@ -377,6 +417,13 @@ export interface ClubRetrospective {
     faces: { name: string; credits: Credit[] }[] | null;
 
     /**
+     * Who played themselves on the year's films, film by film in watch order:
+     * the cast's "Self" credits, narrators' voices included but not archive
+     * footage or uncredited appearances, and {@link PLAYING_THEMSELVES}.
+     */
+    themselves: { film: Film; names: string[] }[] | null;
+
+    /**
      * People on this year's films whom the club had met before, on films from
      * earlier years: who they were then and who they are now. Up to three, not
      * repeating anyone in {@link faces}.
@@ -430,6 +477,15 @@ export interface MemberRetrospective {
         /** One bar per whole point, 0 through 9; 6.5 counts toward 6. */
         distribution: { score: number; count: number }[];
         highest: MemberScore;
+        /**
+         * Where their favourite sits among every club score they've ever
+         * given, later years' included: its place (1 for the top), how many
+         * other scores share it, and how many there are. Null unless it's
+         * near the top ({@link HIGHEST_PLACE_MAX}, and in the top quarter),
+         * or when every score they've given is from this year, where it would
+         * only say "favourite" over again.
+         */
+        highestPlace: { place: number; tied: number; of: number } | null;
         lowest: MemberScore | null;
         /** Average of the scores in their own log this year, and how many there were. */
         logAverage: number | null;
@@ -450,6 +506,27 @@ export interface MemberRetrospective {
     bestPick: { films: Film[]; average: number; tied: boolean } | null;
 
     breakaway: { film: Film; score: number; othersAverage: number; divergence: number } | null;
+
+    /**
+     * The film they were most out of step with IMDb's voters on, from their
+     * club scores and their log, IMDb's rating set on the club's scale of nine.
+     * Members score below IMDb on most films, so how far out of step is
+     * measured from their own usual gap that year: the slide shows either the
+     * film they scored furthest above IMDb or the one furthest below,
+     * whichever sat further from that usual. Never their favourite or the
+     * breakaway's film, which have slides of their own. Null with fewer than {@link WORLD_MIN_FILMS} films
+     * IMDb rated, or when no film cleared {@link WORLD_MIN_GAP} either way.
+     */
+    world: {
+        film: WorldFilm;
+        score: number;
+        /** IMDb's rating, out of ten as IMDb gives it. */
+        imdb: number;
+        /** True when they scored it above IMDb, false when below. */
+        warmer: boolean;
+        /** Whether the score is their club score or one from their own log. */
+        source: 'club' | 'log';
+    } | null;
 
     /**
      * The one way this year stood out from their other years with the club:
@@ -654,6 +731,12 @@ const lovedAndLeast = (
     return { loved: scores[0], leastLoved: last.score < scores[0].score ? last : null };
 };
 
+/** IMDb's rating as a number out of ten, or null for none ("N/A", missing). */
+const imdbOf = (rating: string | null | undefined): number | null => {
+    const value = parseFloat(rating ?? '');
+    return Number.isFinite(value) && value > 0 ? value : null;
+};
+
 const wordCount = (text: string): number => text.trim().split(/\s+/).filter(Boolean).length;
 
 // ---------------------------------------------------------------------------
@@ -685,6 +768,7 @@ const resolveLogged = (
         director: summary?.director ?? club?.director ?? null,
         stills: summary?.backdropImages ?? (club ? getFilmBackdrops(club) : []),
         isClubFilm: !!club,
+        imdbRating: imdbOf(summary?.imdbRating ?? club?.imdbRating),
     };
 };
 
@@ -1081,6 +1165,40 @@ const frequentFaces = (films: Film[]): ClubRetrospective['faces'] => {
     return faces.length ? faces : null;
 };
 
+/** "Self", "Herself - J's Daughter", "Self / Elizabeth Holmes": any part of it is them. */
+const SELF_PART = /^(self|himself|herself|themselves|themself)\b/i;
+
+/** Only in old footage, or not credited: not cast as themselves on the film. */
+const NOT_CAST = /\b(archive|uncredited)/i;
+
+const playsSelf = (character: string | null | undefined): boolean =>
+    !!character &&
+    !NOT_CAST.test(character) &&
+    character.split('/').some((part) => SELF_PART.test(part.trim()));
+
+/**
+ * The people playing themselves on each of `films`, in cast order, with
+ * `extra` (names by imdbID) for those the cast credits under a part's name.
+ */
+export const playingThemselves = (
+    films: Film[],
+    extra: Record<string, string[]> = PLAYING_THEMSELVES
+): ClubRetrospective['themselves'] => {
+    const themselves = films
+        .map((film) => {
+            const names = new Map<string, string>();
+            const add = (name: string) => {
+                const key = name.trim().toLowerCase();
+                if (key && !names.has(key)) names.set(key, name.trim());
+            };
+            (film.cast ?? []).forEach((c) => c.name && playsSelf(c.character) && add(c.name));
+            (extra[film.imdbID] ?? []).forEach(add);
+            return { film, names: [...names.values()] };
+        })
+        .filter((f) => f.names.length > 0);
+    return themselves.length ? themselves : null;
+};
+
 /** People on the year's films the club had already met on an earlier year's. */
 const returningFaces = (
     year: number,
@@ -1415,6 +1533,8 @@ const recordIn = <K extends string, M extends string>(
     standouts: { kind: K; measure: M; most: boolean; subject?: string }[],
     figureOf: (measure: M, year: number) => Figure | null,
     shownOf: (measure: M, value: number) => number,
+    /** A film behind a year's figure, with the scores the slide shows beside it. */
+    describe: (film: Film, year: number) => StandoutFilm,
     /**
      * How many years, this one among them, it takes to stand out, and whether
      * matching the best of the others will do: a member's last resorts, so
@@ -1449,14 +1569,20 @@ const recordIn = <K extends string, M extends string>(
                 : mine.shown < o.shown || (ties && mine.shown === o.shown);
         if (!others.every(beats)) continue;
         const next = (most ? Math.max : Math.min)(...others.map((o) => o.shown));
+        // Most telling first: the highest for a most, the lowest for a least.
+        const telling = (films: Film[]) => (most ? films : [...films].reverse());
         return {
             kind,
-            years: figures.map((f) => ({ year: f.year, value: f.shown })),
+            years: figures.map((f) => ({
+                year: f.year,
+                value: f.shown,
+                films: telling(f.films).map((film) => describe(film, f.year)),
+            })),
             next: others.length
                 ? { value: next, years: others.filter((o) => o.shown === next).map((o) => o.year) }
                 : null,
             share: mine.share ?? null,
-            films: most ? mine.films : [...mine.films].reverse(),
+            films: telling(mine.films),
             ...(subject === undefined ? {} : { subject }),
         };
     }
@@ -1496,6 +1622,75 @@ const bestPickIn = (
     return { films: theirs.map((s) => s.film), average: top, tied: best.length > 1 };
 };
 
+/** How far down their scores a favourite can sit and still be worth placing. */
+const HIGHEST_PLACE_MAX = 10;
+
+/**
+ * Where a score of `best` sits among every club score they've given, any
+ * year: null unless it's in their top {@link HIGHEST_PLACE_MAX} and top
+ * quarter, and some of those scores are from another year than `year`.
+ */
+const placeAmong = (
+    best: number,
+    year: number,
+    name: string,
+    films: Film[]
+): NonNullable<MemberRetrospective['scores']>['highestPlace'] => {
+    const ever = films.flatMap((film) => {
+        const watched = clubYear(film);
+        const rating = film.movieClubInfo?.clubRatings.find((r) => sameName(r.user, name));
+        return watched !== null && validScore(rating?.score)
+            ? [{ year: watched, score: rating!.score }]
+            : [];
+    });
+    if (!ever.some((s) => s.year !== year)) return null;
+    const place = 1 + ever.filter((s) => s.score > best).length;
+    if (place > HIGHEST_PLACE_MAX || place > ever.length / 4) return null;
+    return { place, tied: ever.filter((s) => s.score === best).length - 1, of: ever.length };
+};
+
+/** IMDb scores out of ten; the club, out of nine. */
+const IMDB_TO_CLUB = 9 / 10;
+/** Fewer films than this with an IMDb rating, and their usual gap means little. */
+const WORLD_MIN_FILMS = 4;
+/** How far, on the club's scale, a score has to sit from IMDb's to be told. */
+const WORLD_MIN_GAP = 0.5;
+
+type WorldCandidate = { film: WorldFilm; score: number; imdb: number; source: 'club' | 'log' };
+
+/**
+ * The film they were most out of step with IMDb on ({@link
+ * MemberRetrospective.world}), from every film they scored that IMDb rated.
+ * `skip` is their favourite and the breakaway's film, left for their own
+ * slides but still counted in their usual gap.
+ */
+const outOfStep = (
+    candidates: WorldCandidate[],
+    skip: (string | undefined)[]
+): MemberRetrospective['world'] => {
+    if (candidates.length < WORLD_MIN_FILMS) return null;
+    const gapOf = (c: WorldCandidate) => c.score - c.imdb * IMDB_TO_CLUB;
+    const usual = mean(candidates.map(gapOf))!;
+    const shown = candidates.filter((c) => !skip.includes(c.film.imdbID));
+    // The first of the widest, so a tie goes to the club film, then the earlier log.
+    const widest = (pool: WorldCandidate[], sign: 1 | -1) =>
+        pool.reduce<WorldCandidate | null>(
+            (best, c) => (!best || sign * gapOf(c) > sign * gapOf(best) ? c : best),
+            null
+        );
+    const warm = widest(
+        shown.filter((c) => gapOf(c) >= WORLD_MIN_GAP && gapOf(c) > usual),
+        1
+    );
+    const cold = widest(
+        shown.filter((c) => gapOf(c) <= -WORLD_MIN_GAP && gapOf(c) < usual),
+        -1
+    );
+    const pick =
+        warm && cold ? (gapOf(warm) - usual >= usual - gapOf(cold) ? warm : cold) : (warm ?? cold);
+    return pick && { ...pick, warmer: pick === warm };
+};
+
 /** The first standout the year holds outright against every other year with club films. */
 const standoutIn = (year: number, sources: RetrospectiveSources): Standout | null =>
     recordIn(
@@ -1503,7 +1698,12 @@ const standoutIn = (year: number, sources: RetrospectiveSources): Standout | nul
         clubYears(sources.films),
         STANDOUTS,
         (name, y) => figureIn(name, y, sources),
-        (name, value) => MEASURES[name].shown(value)
+        (name, value) => MEASURES[name].shown(value),
+        (film, y) => ({
+            film,
+            score: null,
+            room: mean(memberScoresOn(film, membersIn(y, sources))),
+        })
     );
 
 // Member standout: how their year differed from their own others
@@ -1697,6 +1897,16 @@ const memberStandoutIn = (
                 return measure.figure(films, member.name, membersIn(y, sources));
             },
             (name, value) => memberMeasure(name).shown(value),
+            (film, y) => ({
+                film,
+                score: theirScoreOn(film, member.name),
+                room: mean(
+                    memberScoresOn(
+                        film,
+                        membersIn(y, sources).filter((m) => !sameName(m.name, member.name))
+                    )
+                ),
+            }),
             options
         );
     // A kind of film they met for the first time this year, the one they
@@ -2002,11 +2212,13 @@ export const buildClubRetrospective = (
         favourites: favourites.length ? favourites : null,
         together,
         selections: selections.length ? selections : null,
+        popcornPods: popcornPodsIn(year, films, sources.films, now),
         trophies,
         offDocket,
         words,
         reactions,
         faces,
+        themselves: playingThemselves(films),
         returning: returningFaces(
             year,
             films,
@@ -2023,6 +2235,29 @@ export const buildClubRetrospective = (
             .filter((guest) => guest.films.length > 0),
         welcomes: welcomesIn(year, films, sources.members),
     };
+};
+
+/**
+ * The year's popcorn pods: the ones we met for that year, and, in the current
+ * year, any still waiting on a watch date.
+ */
+const popcornPodsIn = (
+    year: number,
+    films: FilmWithDate[],
+    allFilms: Film[],
+    now: Date
+): ClubRetrospective['popcornPods'] => {
+    const watched = films.filter((film) => film.popcornPod);
+    const upcoming =
+        year === now.getFullYear()
+            ? allFilms.filter((film) => film.popcornPod && !film.movieClubInfo?.watchDate)
+            : [];
+    if (!watched.length && !upcoming.length) return null;
+    const firstYear = !allFilms.some((film) => {
+        const y = clubYear(film);
+        return film.popcornPod && y !== null && y < year;
+    });
+    return { watched, upcoming, firstYear };
 };
 
 /**
@@ -2133,6 +2368,7 @@ export const buildMemberRetrospective = (
               count: byScore.length,
               distribution,
               highest: pair.loved,
+              highestPlace: placeAmong(pair.loved.score, year, name, sources.films),
               lowest: pair.leastLoved,
               logAverage: mean(logScores),
               logCount: logScores.length,
@@ -2187,6 +2423,49 @@ export const buildMemberRetrospective = (
             null
         );
     const breakaway = widest(furthestApart) ?? widest(outsideMajority);
+
+    // You and the world
+    // Their club score on a club film; their log's on anything else, the first
+    // time they logged it this year.
+    const judged = new Set<string>();
+    const worldCandidates: WorldCandidate[] = [];
+    club.forEach((film) => {
+        judged.add(film.imdbID);
+        const imdb = imdbOf(film.imdbRating);
+        if (imdb === null) return;
+        worldCandidates.push({
+            film: {
+                imdbID: film.imdbID,
+                title: film.title,
+                year: film.year,
+                poster: film.poster,
+                stills: getFilmBackdrops(film),
+                isClubFilm: true,
+            },
+            score: scoreOf(film)!,
+            imdb,
+            source: 'club',
+        });
+    });
+    log.forEach((logged) => {
+        const { imdbID, title, imdbRating, entry } = logged;
+        if (judged.has(imdbID) || !title || imdbRating === null || !validScore(entry.score)) return;
+        judged.add(imdbID);
+        worldCandidates.push({
+            film: {
+                imdbID,
+                title,
+                year: logged.year,
+                poster: logged.poster,
+                stills: logged.stills,
+                isClubFilm: logged.isClubFilm,
+            },
+            score: entry.score,
+            imdb: imdbRating,
+            source: 'log',
+        });
+    });
+    const world = outOfStep(worldCandidates, [pair?.loved.film.imdbID, breakaway?.film.imdbID]);
 
     // Log
     // Another member's log, or theirs naming someone they watched it with.
@@ -2284,6 +2563,7 @@ export const buildMemberRetrospective = (
         picks: theirPicks.length ? theirPicks : null,
         bestPick: bestPickIn(year, member, sources),
         breakaway,
+        world,
         standout: memberStandoutIn(year, member, sources),
         log: logSlide,
         taste,

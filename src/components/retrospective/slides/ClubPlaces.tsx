@@ -4,7 +4,7 @@ import { prefersReducedMotion } from '../../../utils/motion';
 import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
 import { Poster } from './shared';
-import { numberWord } from './format';
+import { beat, inTurn, numberWord, SETTLE } from './format';
 
 interface ClubPlacesProps {
     places: NonNullable<ClubRetrospective['places']>;
@@ -55,24 +55,33 @@ const ClubPlaces: React.FC<ClubPlacesProps> = ({ places, accent }) => {
     const { countries, decades, averageYear, oldest, newest, previousYear } = places;
     const most = Math.max(...countries.map((c) => c.y));
     const tallest = Math.max(...decades.map((d) => d.y));
+    // The countries are a list to read down, so the decades wait for it.
+    const [changeStep, countriesStep, decadesStep, endsStep] = inTurn([
+        { shown: !!previousYear, after: 1.5 },
+        { shown: true, after: 2.5 },
+        { shown: true, after: 2 },
+        { shown: true, after: 0 },
+    ]);
 
     return (
         <Slide>
             <Reveal>
-                <Eyebrow color={accent}>Where we went</Eyebrow>
+                <Eyebrow color={accent}>Our illustrious breadth</Eyebrow>
                 <h2 className="mt-3 font-serif text-3xl leading-tight text-slate-50 sm:text-5xl">
                     {capitalised(numberWord(countries.length))}{' '}
                     {countries.length === 1 ? 'country' : 'countries'}, {numberWord(decades.length)}{' '}
                     {decades.length === 1 ? 'decade' : 'decades'}
                 </h2>
-                {previousYear && (
+            </Reveal>
+            {previousYear && (
+                <Reveal step={changeStep}>
                     <p className="mt-2 text-base text-slate-400 sm:text-lg">
                         {countryChange(countries.length, previousYear.countries)}.
                     </p>
-                )}
-            </Reveal>
+                </Reveal>
+            )}
 
-            <Reveal step={1}>
+            <Reveal step={countriesStep}>
                 <ul className="mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-2 font-serif leading-tight sm:mt-8">
                     {countries.map((country) => (
                         <li
@@ -89,7 +98,7 @@ const ClubPlaces: React.FC<ClubPlacesProps> = ({ places, accent }) => {
                 </ul>
             </Reveal>
 
-            <Reveal step={2}>
+            <Reveal step={decadesStep}>
                 <div className="mt-8 grid gap-6 border-t border-slate-100/10 pt-6 sm:mt-10 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-10">
                     <div className="flex h-24 items-end gap-2 sm:gap-3">
                         {decades.map((decade, i) => (
@@ -106,7 +115,11 @@ const ClubPlaces: React.FC<ClubPlacesProps> = ({ places, accent }) => {
                                     }}
                                     initial={still ? false : { scaleY: 0 }}
                                     animate={{ scaleY: 1 }}
-                                    transition={{ delay: 0.5 + i * 0.06, duration: 0.6 }}
+                                    transition={{
+                                        delay: beat(decadesStep) + 0.4 + i * 0.1,
+                                        duration: 1,
+                                        ease: SETTLE,
+                                    }}
                                 />
                                 <span className="text-[10px] text-slate-400 sm:text-xs">
                                     {decade.name.replace(/^\d\d/, "'")}
@@ -131,10 +144,12 @@ const ClubPlaces: React.FC<ClubPlacesProps> = ({ places, accent }) => {
             </Reveal>
 
             {oldest.imdbID !== newest.imdbID && (
-                <Reveal step={3}>
+                <Reveal step={endsStep}>
                     <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-8">
                         <End label="Oldest" film={oldest} />
-                        <End label="Newest" film={newest} />
+                        <Reveal step={endsStep + 1.5} className="min-w-0">
+                            <End label="Newest" film={newest} />
+                        </Reveal>
                     </div>
                 </Reveal>
             )}

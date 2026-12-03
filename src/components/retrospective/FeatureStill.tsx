@@ -1,5 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import { AnimatePresence, motion, type TargetAndTransition } from 'framer-motion';
+import { decodeImage } from '../../utils/decodeImage';
+import { imageAtWidth } from '../../utils/imageUrl';
 import { prefersReducedMotion } from '../../utils/motion';
 
 interface FeatureStillProps {
@@ -33,17 +35,27 @@ const RAIL = 6;
 const COMPACT_RAIL = 8;
 
 /**
+ * A camera position as one whole transform (a shift in percent, then a zoom),
+ * so the move runs on the compositor: the frame is drawn once and glides
+ * smoothly between pixels, rather than being repainted on the main thread
+ * every frame and stepping.
+ */
+const camera = (scale: number, x: number, y: number): TargetAndTransition => ({
+    transform: `translate(${x}%, ${y}%) scale(${scale})`,
+});
+
+/**
  * The camera move each frame makes while it holds — a slow push in, a drift
  * back, a pan each way — taken in turn, so no two frames in a row move the
  * same way. Kept small, the way a documentary moves over a photograph, and
  * scaled up enough throughout that the frame's edges never show.
  */
 const MOVES: { from: TargetAndTransition; to: TargetAndTransition }[] = [
-    { from: { scale: 1.06, x: '-1.5%', y: '-1%' }, to: { scale: 1.14, x: '1%', y: '0.5%' } },
-    { from: { scale: 1.14, x: '1.5%', y: '0%' }, to: { scale: 1.06, x: '-1%', y: '0%' } },
-    { from: { scale: 1.1, x: '-2.5%', y: '0%' }, to: { scale: 1.1, x: '2.5%', y: '0%' } },
-    { from: { scale: 1.08, x: '1%', y: '1.5%' }, to: { scale: 1.12, x: '-1%', y: '-1.5%' } },
-];
+    [1.06, -1.5, -1, 1.14, 1, 0.5],
+    [1.14, 1.5, 0, 1.06, -1, 0],
+    [1.1, -2.5, 0, 1.1, 2.5, 0],
+    [1.08, 1, 1.5, 1.12, -1, -1.5],
+].map(([s0, x0, y0, s1, x1, y1]) => ({ from: camera(s0, x0, y0), to: camera(s1, x1, y1) }));
 
 /** Grain, drawn once as an SVG noise tile. */
 const GRAIN = `url("data:image/svg+xml;utf8,${encodeURIComponent(
@@ -77,11 +89,28 @@ const FeatureStill: React.FC<FeatureStillProps> = ({
     const count = usable.length;
     const current = count ? index % count : 0;
 
+    const next = count > 1 ? usable[(current + 1) % count] : null;
+
+    // The next frame is decoded while this one plays, and the cut waits for it
+    // if it isn't ready yet, so its dissolve and camera move start on a frame
+    // that's already drawn rather than stalling while it decodes.
     useEffect(() => {
-        if (still || count < 2) return;
-        const timer = window.setTimeout(() => setIndex((i) => i + 1), HOLD_MS + REVEAL_S * 1000);
-        return () => window.clearTimeout(timer);
-    }, [still, count, index]);
+        if (still || !next) return;
+        let cancelled = false;
+        const ready = decodeImage(next);
+        const timer = window.setTimeout(
+            () => {
+                ready.then(() => {
+                    if (!cancelled) setIndex((i) => i + 1);
+                });
+            },
+            HOLD_MS + REVEAL_S * 1000
+        );
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, [still, next, index]);
 
     if (!count) return null;
     const url = usable[current];
@@ -172,7 +201,7 @@ const FeatureStill: React.FC<FeatureStillProps> = ({
                                     aria-current={active || undefined}
                                 >
                                     <img
-                                        src={frame}
+                                        src={imageAtWidth(frame, 300)}
                                         alt=""
                                         className={`h-full w-full object-cover transition-opacity duration-700 ease-out ${
                                             active

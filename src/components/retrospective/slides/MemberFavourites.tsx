@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
-import { formatScore } from './format';
+import { formatScore, placeLine } from './format';
 
 interface MemberFavouritesProps {
     scores: NonNullable<MemberRetrospective['scores']>;
@@ -11,11 +11,12 @@ interface MemberFavouritesProps {
 
 /**
  * The club film they scored highest this year, set like a title over its own
- * frames, which the deck plays full screen behind it; and, in a line under
- * it, the one they scored lowest.
+ * frames, which the deck plays full screen behind it, with where it sits
+ * among every score they've given when that's near the top; and, in a line
+ * under it, the one they scored lowest.
  */
 const MemberFavourites: React.FC<MemberFavouritesProps> = ({ scores, accent }) => {
-    const { highest, lowest } = scores;
+    const { highest, highestPlace, lowest } = scores;
     return (
         <Slide align="bottom">
             <Reveal>
@@ -30,8 +31,15 @@ const MemberFavourites: React.FC<MemberFavouritesProps> = ({ scores, accent }) =
                     <span style={{ color: accent }}>{formatScore(highest.score)}</span>
                 </p>
             </Reveal>
-            {lowest && (
+            {highestPlace && (
                 <Reveal step={2}>
+                    <p className="mt-2 text-base text-slate-400 sm:text-lg">
+                        {placeLine(highestPlace)}
+                    </p>
+                </Reveal>
+            )}
+            {lowest && (
+                <Reveal step={3}>
                     <p className="mt-8 border-t border-slate-100/15 pt-4 text-slate-400">
                         Your lowest:{' '}
                         <Link

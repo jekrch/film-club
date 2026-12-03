@@ -1,11 +1,19 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import type { FilmWithDate } from '../../../utils/almanacUtils';
-import { prefersReducedMotion } from '../../../utils/motion';
 import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
 import { Poster } from './shared';
-import { calendarPosterWidth, listNames, MONTHS, numberWord } from './format';
+import {
+    beat,
+    calendarPosterWidth,
+    inTurn,
+    listNames,
+    MONTHS,
+    numberWord,
+    riseInto,
+    SETTLE,
+} from './format';
 
 interface ClubCalendarProps {
     calendar: NonNullable<ClubRetrospective['calendar']>;
@@ -19,7 +27,6 @@ interface ClubCalendarProps {
  * it in words: where it began and ended, when it was busiest, the longest gap.
  */
 const ClubCalendar: React.FC<ClubCalendarProps> = ({ calendar, films, inProgress, accent }) => {
-    const still = prefersReducedMotion();
     const byMonth = MONTHS.map((_, month) =>
         films.filter((f) => f.parsedWatchDate.getUTCMonth() === month)
     );
@@ -28,6 +35,13 @@ const ClubCalendar: React.FC<ClubCalendarProps> = ({ calendar, films, inProgress
     const monthOf = (film: typeof first) =>
         MONTHS[films.find((f) => f.imdbID === film.imdbID)!.parsedWatchDate.getUTCMonth()];
     const width = calendarPosterWidth(busiestMonth.count);
+    const [busiestStep, gapStep] = inTurn(
+        [
+            { shown: busiest.length > 0, after: 2.5 },
+            { shown: !!longestGap, after: 0 },
+        ],
+        5
+    );
 
     return (
         <Slide>
@@ -59,9 +73,12 @@ const ClubCalendar: React.FC<ClubCalendarProps> = ({ calendar, films, inProgress
                                     <motion.div
                                         key={film.imdbID}
                                         className={`w-full ${width}`}
-                                        initial={still ? false : { opacity: 0, y: 12 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{ delay: 0.4 + month * 0.05 + i * 0.08 }}
+                                        {...riseInto(12)}
+                                        transition={{
+                                            delay: beat(1) + 0.2 + month * 0.09 + i * 0.12,
+                                            duration: 0.9,
+                                            ease: SETTLE,
+                                        }}
                                     >
                                         <Poster
                                             src={film.poster}
@@ -82,24 +99,26 @@ const ClubCalendar: React.FC<ClubCalendarProps> = ({ calendar, films, inProgress
                 </div>
             </Reveal>
 
-            <Reveal step={2.5}>
-                <div className="mt-6 space-y-2 text-lg text-slate-300 sm:mt-8 sm:text-xl">
-                    {busiest.length > 0 && (
+            <div className="mt-6 space-y-2 text-lg text-slate-300 sm:mt-8 sm:text-xl">
+                {busiest.length > 0 && (
+                    <Reveal step={busiestStep}>
                         <p>
                             {listNames(busiest.map((m) => MONTHS[m]))}{' '}
                             {busiest.length > 1 ? 'were' : 'was'} the busiest, with{' '}
                             {numberWord(busiestMonth.count)} screenings
                             {busiest.length > 1 ? ' each' : ''}.
                         </p>
-                    )}
-                    {longestGap && (
+                    </Reveal>
+                )}
+                {longestGap && (
+                    <Reveal step={gapStep}>
                         <p className="text-slate-400">
                             The longest gap was {longestGap.days} days, between{' '}
                             <em>{longestGap.from.title}</em> and <em>{longestGap.to.title}</em>.
                         </p>
-                    )}
-                </div>
-            </Reveal>
+                    </Reveal>
+                )}
+            </div>
         </Slide>
     );
 };

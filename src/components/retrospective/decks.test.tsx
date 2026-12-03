@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { clubDeck, memberDeck } from './decks';
 import {
@@ -44,6 +44,7 @@ const films = [
         title: 'Second',
         year: '1990',
         actors: 'Someone Famous',
+        cast: [{ name: 'A Real Person', character: 'Self' }],
         movieClubInfo: makeClubInfo({
             selector: 'Andy',
             watchDate: '5/2/26',
@@ -55,6 +56,13 @@ const films = [
         title: 'Earlier',
         actors: 'An Old Friend',
         movieClubInfo: makeClubInfo({ watchDate: '5/2/25', clubRatings: four(5, 5, 5, 5) }),
+    }),
+    // A popcorn pod nobody has met for yet.
+    makeFilm({
+        imdbID: 'tt0000104',
+        title: 'In Theaters',
+        popcornPod: true,
+        movieClubInfo: makeClubInfo({ watchDate: null, clubRatings: [] }),
     }),
 ];
 
@@ -136,13 +144,15 @@ describe('retrospective decks', () => {
         expect(deck.map((s) => s.id)).toEqual([
             'title',
             'count',
-            'welcome-greg',
             'calendar',
             'places',
             'together',
             'favourites',
             'picks',
+            'popcorn-pods',
+            'popcorn-pod-fact',
             'faces',
+            'themselves',
             'returning',
             'trophies',
             'off-docket',
@@ -151,6 +161,9 @@ describe('retrospective decks', () => {
         ]);
         deck.forEach((slide) => expect(renderSlide(slide.node)).toBeTruthy());
         expect(renderSlide(deck[deck.length - 1].node)).toContain('Greg, our intern,');
+        expect(renderSlide(deck.find((s) => s.id === 'themselves')!.node)).toContain(
+            'credited cast memberplayed themselves'
+        );
     });
 
     it('renders every slide of a member deck', () => {
@@ -169,8 +182,20 @@ describe('retrospective decks', () => {
             'words',
             'shelf',
             'closing',
+            'sendoff',
         ]);
         deck.forEach((slide) => expect(renderSlide(slide.node)).toBeTruthy());
+    });
+
+    it('sends a member off as the club does', () => {
+        const report = buildMemberRetrospective(2026, 'Jacob', sources, NOW)!;
+        const sendoff = (r: typeof report, following: number | null) =>
+            renderSlide(memberDeck(r, [], '#7dd3fc', following).at(-1)!.node);
+        expect(sendoff({ ...report, inProgress: true }, null)).toContain('See you in 2027');
+        const past = sendoff({ ...report, inProgress: false }, 2027);
+        expect(past).toContain('That was 2026');
+        expect(past).toContain('On to 2027');
+        expect(sendoff({ ...report, inProgress: false }, null)).not.toContain('On to');
     });
 
     it('gives a member their own standout, set against their other years', () => {
@@ -201,6 +226,62 @@ describe('retrospective decks', () => {
         expect(standout).toContain('What set your 2024 apart');
         expect(standout).toContain('Your most generous year');
         expect(standout).toContain('The next highest was 6.5, in 2025.');
+
+        // Each year's column opens the films behind it, and closes again.
+        const { container } = render(
+            <MemoryRouter>{deck.find((s) => s.id === 'standout')!.node}</MemoryRouter>
+        );
+        expect(container.textContent).toContain('Tap a year to see its films.');
+        const column = within(container).getByRole('button', { name: /^2023:/ });
+        fireEvent.click(column);
+        expect(column.getAttribute('aria-pressed')).toBe('true');
+        expect(container.textContent).toContain('2023 · 3 films');
+        expect(container.textContent).toContain('2023 film 1');
+        expect(container.textContent).toContain('You 5');
+        fireEvent.click(column);
+        expect(container.textContent).toContain('Tap a year to see its films.');
+    });
+
+    it('places a member’s favourite among all their scores, and sets one film against IMDb', () => {
+        // Jacob's 2024: 8, 6, 4, 6 on films IMDb gives 7, 7, 8, 7.
+        const yearOf = (year: number, jacob: number[], imdb?: string[]) =>
+            jacob.map((score, i) =>
+                makeFilm({
+                    imdbID: `tt${year}00${i}`,
+                    title: `${year} film ${i}`,
+                    imdbRating: imdb?.[i],
+                    movieClubInfo: makeClubInfo({
+                        watchDate: `${i + 1}/1/${year}`,
+                        clubRatings: four(6, 6, score, 6),
+                    }),
+                })
+            );
+        const report = buildMemberRetrospective(
+            2024,
+            'Jacob',
+            {
+                ...sources,
+                films: [
+                    ...yearOf(2023, [5, 5, 5]),
+                    ...yearOf(2024, [8, 6, 4, 6], ['7.0', '7.0', '8.0', '7.0']),
+                    ...yearOf(2025, [6, 6, 6]),
+                ],
+                watched: {},
+            },
+            NOW
+        )!;
+        const deck = memberDeck(report, [], '#7dd3fc');
+        const ids = deck.map((s) => s.id);
+        expect(ids.indexOf('world')).toBe(ids.indexOf('breakaway') + 1);
+
+        expect(renderSlide(deck.find((s) => s.id === 'favourites')!.node)).toContain(
+            'Your highest of the 10 scores you’ve given the club.'
+        );
+        // The 8 is his breakaway, so the IMDb cats get the 4.
+        const world = renderSlide(deck.find((s) => s.id === 'world')!.node);
+        expect(world).toContain('2024 film 2');
+        expect(world).toContain('The IMDb cats liked it more than you did.');
+        expect(world).toContain('You gave it 4. IMDb’s voters give it 8 out of 10, which is 7.2');
     });
 
     it('names the country and the film for a member’s best score from it', () => {

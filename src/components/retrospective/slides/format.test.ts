@@ -1,4 +1,12 @@
-import { filmFrom, filmOfKind, posterFigures, posterFilename, yearOnYear } from './format';
+import {
+    filmFrom,
+    filmOfKind,
+    ordinal,
+    placeLine,
+    posterFigures,
+    posterFilename,
+    yearOnYear,
+} from './format';
 
 const years = (...counts: number[]) =>
     counts.map((withClub, i) => ({ year: 2026 - counts.length + 1 + i, withClub }));
@@ -83,5 +91,34 @@ describe('filmOfKind', () => {
         expect(filmOfKind('genre', 'Film-Noir')).toBe('a film noir');
         expect(filmOfKind('genre', 'Action')).toBe('an action film');
         expect(filmOfKind('language', 'Arabic')).toBe('a film in Arabic');
+    });
+});
+
+describe('placeLine', () => {
+    it('counts ordinals through the teens', () => {
+        expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 111].map(ordinal)).toEqual([
+            '1st',
+            '2nd',
+            '3rd',
+            '4th',
+            '11th',
+            '12th',
+            '13th',
+            '21st',
+            '22nd',
+            '111th',
+        ]);
+    });
+
+    it('names the place, and says when other scores share it', () => {
+        expect(placeLine({ place: 1, tied: 0, of: 9 })).toBe(
+            'Your highest of the 9 scores you’ve given the club.'
+        );
+        expect(placeLine({ place: 1, tied: 2, of: 9 })).toBe(
+            'Your joint highest of the 9 scores you’ve given the club.'
+        );
+        expect(placeLine({ place: 2, tied: 5, of: 38 })).toBe(
+            'Your joint 2nd-highest of the 38 scores you’ve given the club.'
+        );
     });
 });
