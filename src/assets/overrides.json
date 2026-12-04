@@ -285,6 +285,12 @@
           "scoreAddedAt": "2026-12-04T05:04:28Z",
           "updatedBy": "Jacob",
           "updatedAt": "2026-12-04T05:04:28Z"
+        },
+        "joey": {
+          "score": 8,
+          "scoreAddedAt": "2026-12-04T05:11:26Z",
+          "updatedBy": "Jacob",
+          "updatedAt": "2026-12-04T05:11:26Z"
         }
       },
       "film": {
