@@ -26,7 +26,7 @@ const averageVersus = (averages: YearAverage[], year: number): string | null => 
     if (before.length > 1 && before.every((b) => rounded(b.average) < score))
         return 'Our highest-scoring year yet.';
     if (before.length > 1 && before.every((b) => rounded(b.average) > score))
-        return 'Our lowest-scoring year yet.';
+        return 'Our toughest crowd yet.';
     const last = before[before.length - 1];
     const lastScore = rounded(last.average);
     if (score === lastScore) return `The same as in ${last.year}.`;

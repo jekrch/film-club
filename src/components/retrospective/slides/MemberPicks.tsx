@@ -4,8 +4,9 @@ import { Link } from 'react-router-dom';
 import type { Film } from '../../../types/film';
 import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
+import { useArrival } from '../slideClock';
 import { give } from '../../../hooks/useSqueeze';
-import { formatScore, MONTHS, numberWord, revealMotion } from './format';
+import { ARRIVE_S, beat, formatScore, MONTHS, numberWord, revealMotion } from './format';
 import PosterHand from './PosterHand';
 
 interface MemberPicksProps {
@@ -42,6 +43,8 @@ const MemberPicks: React.FC<MemberPicksProps> = ({ picks, bestPick, accent }) =>
     // the hand reads a film at a time; a big hand is dealt quicker, to finish
     // in about the same time.
     const dealEvery = Math.min(1, 6 / count);
+    // The programme's last note, which comes in with the last poster.
+    useArrival(beat(1.5 + (count - 1) * dealEvery) + ARRIVE_S);
     // A lone pick stands larger, with no hand to fan.
     const sizes =
         count === 1

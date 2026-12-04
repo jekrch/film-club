@@ -12,6 +12,11 @@ interface ClubSelectionsProps {
     accent: string;
     /** Stills for the reel across the top. */
     reel?: string[];
+    /**
+     * The popcorn pods we met for this year: no one picked them, but the count
+     * slide counted them, so the headline says where the difference went.
+     */
+    pods?: number;
 }
 
 /** "1931–1972", or one year for picks all from the same one. */
@@ -29,10 +34,19 @@ const COLUMNS: Record<number, string> = {
     3: 'lg:grid-cols-3',
 };
 
-/** "Ten films between us", "16 films between us". */
-const filmsBetweenUs = (n: number): string => {
+/**
+ * "Ten films between us", "16 films between us"; with pods in the year, "Ten
+ * picks between us, and two popcorn pods", which adds up to the count slide's
+ * figure.
+ */
+const filmsBetweenUs = (n: number, pods = 0): string => {
     const word = numberWord(n);
-    return `${word.charAt(0).toUpperCase()}${word.slice(1)} film${n === 1 ? '' : 's'} between us`;
+    const lead = `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+    if (!pods) return `${lead} film${n === 1 ? '' : 's'} between us`;
+    return (
+        `${lead} pick${n === 1 ? '' : 's'} between us, ` +
+        `and ${numberWord(pods)} popcorn pod${pods === 1 ? '' : 's'}`
+    );
 };
 
 /**
@@ -41,7 +55,7 @@ const filmsBetweenUs = (n: number): string => {
  * spreads that hand, and at a poster lifts it out. No scores, and nothing
  * sets one member's picks against another's — a pick isn't a contest.
  */
-const ClubSelections: React.FC<ClubSelectionsProps> = ({ selections, accent, reel }) => {
+const ClubSelections: React.FC<ClubSelectionsProps> = ({ selections, accent, reel, pods = 0 }) => {
     const [open, setOpen] = useState<string | null>(null);
     const total = selections.reduce((sum, s) => sum + s.films.length, 0);
 
@@ -50,7 +64,7 @@ const ClubSelections: React.FC<ClubSelectionsProps> = ({ selections, accent, ree
             <Reveal>
                 <Eyebrow color={accent}>What we picked at the candy shop</Eyebrow>
                 <h2 className="mt-2 font-serif text-3xl leading-tight text-balance text-slate-50 sm:text-5xl">
-                    {filmsBetweenUs(total)}
+                    {filmsBetweenUs(total, pods)}
                 </h2>
             </Reveal>
             <div

@@ -201,6 +201,7 @@ export const clubDeck = (
             node: (
                 <ClubSelections
                     selections={report.selections}
+                    pods={report.popcornPods?.watched.length ?? 0}
                     accent={accent}
                     reel={stillsOfFilms(report.selections.flatMap((s) => s.films))}
                 />

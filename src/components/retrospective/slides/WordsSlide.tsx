@@ -64,7 +64,7 @@ const Clip: React.FC<{
                 )}
             </figcaption>
             <blockquote className="mt-2 font-serif text-base leading-snug text-slate-100 sm:text-lg">
-                “{excerpt(review.blurb, 170)}”
+                “{review.excerpt ?? excerpt(review.blurb, 170)}”
             </blockquote>
         </figure>
     );

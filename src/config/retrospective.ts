@@ -130,11 +130,19 @@ export const PLAYING_THEMSELVES: Record<string, string[]> = {
 export const WORDS_NEVER_FIRST: string[] = ['jacob'];
 
 /**
+ * A review to quote by its thread id alone, or with the line of it to quote:
+ * the slide otherwise quotes its opening, as many whole sentences as fit. A
+ * line is quoted only while the review still says it word for word, so an
+ * edited review is never misquoted; failing that, the opening is used.
+ */
+export type FeaturedReview = string | { id: string; excerpt: string };
+
+/**
  * The reviews the club retrospective quotes on its words slide, by thread id,
  * in the order shown. Any that no longer exist for the year are skipped and
  * the slide is topped up with the fullest reviews instead.
  */
-export const FEATURED_CLUB_REVIEWS: string[] = [
+export const FEATURED_CLUB_REVIEWS: FeaturedReview[] = [
     'log-Gabe-tt0046478', // Ugetsu
     'log-Jacob-tt0066858', // The Boy Friend
     'log-Gabe-tt0040155', // Berlin Express

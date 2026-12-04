@@ -1,10 +1,14 @@
 import {
+    calendarLandings,
+    countWords,
+    excerpt,
     filmFrom,
     filmOfKind,
     ordinal,
     placeLine,
     posterFigures,
     posterFilename,
+    readingHold,
     yearOnYear,
 } from './format';
 
@@ -120,5 +124,99 @@ describe('placeLine', () => {
         expect(placeLine({ place: 2, tied: 5, of: 38 })).toBe(
             'Your joint 2nd-highest of the 38 scores you’ve given the club.'
         );
+    });
+});
+
+describe('excerpt', () => {
+    it('leaves a review that fits alone, whitespace tidied', () => {
+        expect(excerpt('Short and\n\nsweet.', 40)).toBe('Short and sweet.');
+    });
+
+    it('ends a long review at the last whole sentence that fits', () => {
+        const review =
+            'I saw the 35mm print at the Heights Theater with Jenny and Joey. Lovely time. ' +
+            'But I had forgotten how much this film is incredibly enjoyable and also impossibly hard to watch.';
+        expect(excerpt(review, 120)).toBe(
+            'I saw the 35mm print at the Heights Theater with Jenny and Joey. Lovely time.'
+        );
+    });
+
+    it('counts a closing quote or bracket as part of its sentence', () => {
+        const review =
+            'It got me very jazzed to see the new print of The Devils. (And I looked up some tap.) ' +
+            'The rest of this review runs on far past the limit set for it here.';
+        expect(excerpt(review, 100)).toBe(
+            'It got me very jazzed to see the new print of The Devils. (And I looked up some tap.)'
+        );
+    });
+
+    it('doesn’t take a point in a number for the end of a sentence', () => {
+        const review =
+            'I gave it a 7.5 and stand by every point of that, however much the others laughed at me for it.';
+        expect(excerpt(review, 30)).toBe('I gave it a 7.5 and stand by…');
+    });
+
+    it('cuts at a word when the sentences that fit are too little to quote', () => {
+        const review =
+            'Wow. Some of these shots are amazing and devastating, and the contrast of Frankfurt and Berlin is jarring.';
+        expect(excerpt(review, 60)).toBe(
+            'Wow. Some of these shots are amazing and devastating, and…'
+        );
+    });
+});
+
+describe('countWords', () => {
+    it('counts what takes reading and skips what’s taken in at a glance', () => {
+        expect(countWords('Our collective fav The Fisher King 7.4')).toBe(6);
+        expect(countWords('J F M A M J ’20 ’21 6.5 · 12')).toBe(0);
+        expect(countWords('Léaud’s films, on two of ours.')).toBe(6);
+    });
+});
+
+describe('readingHold', () => {
+    it('holds a slide with little on it for the least time', () => {
+        expect(readingHold(1.4, 3)).toBe(6000);
+    });
+
+    it('holds until the words have been read, and a moment more', () => {
+        // Read from the headline (1.4 s in), 4 words a second, then 2 s.
+        expect(readingHold(3, 40)).toBe(13400);
+    });
+
+    it('waits for a late arrival when there’s less to read than to watch', () => {
+        expect(readingHold(9, 4)).toBe(11000);
+    });
+
+    it('never holds longer than the most', () => {
+        expect(readingHold(7, 400)).toBe(30000);
+    });
+
+    it('starts reading at once under reduced motion, and ignores the arrivals', () => {
+        expect(readingHold(9, 40)).toBe(13400);
+        expect(readingHold(9, 40, true)).toBe(12000);
+    });
+});
+
+describe('calendarLandings', () => {
+    const film = (imdbID: string, date: string) => ({ imdbID, parsedWatchDate: new Date(date) });
+
+    it('lands posters in the order they were watched, across the year', () => {
+        const landings = calendarLandings(
+            [film('dec', '2026-12-20'), film('jan', '2026-01-01'), film('jun', '2026-06-15')],
+            2
+        );
+        expect(landings.get('jan')).toBe(2);
+        expect(landings.get('jun')!).toBeGreaterThan(2.5);
+        expect(landings.get('dec')!).toBeGreaterThan(landings.get('jun')!);
+        expect(landings.get('dec')!).toBeLessThan(3.5);
+    });
+
+    it('keeps nights close together a beat apart', () => {
+        const landings = calendarLandings(
+            [film('a', '2026-03-01'), film('b', '2026-03-01'), film('c', '2026-03-02')],
+            0
+        );
+        expect(landings.get('b')! - landings.get('a')!).toBeCloseTo(0.08);
+        expect(landings.get('c')! - landings.get('b')!).toBeCloseTo(0.08);
     });
 });
