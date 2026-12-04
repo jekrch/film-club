@@ -279,7 +279,14 @@
       }
     },
     "tt45368240": {
-      "ratings": {},
+      "ratings": {
+        "jacob": {
+          "score": 6,
+          "scoreAddedAt": "2026-12-04T05:04:28Z",
+          "updatedBy": "Jacob",
+          "updatedAt": "2026-12-04T05:04:28Z"
+        }
+      },
       "film": {
         "popcornPod": true,
         "watchDate": "12/03/2026",
