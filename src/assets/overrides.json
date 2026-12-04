@@ -297,6 +297,12 @@
           "scoreAddedAt": "2026-12-04T05:11:37Z",
           "updatedBy": "Jacob",
           "updatedAt": "2026-12-04T05:11:37Z"
+        },
+        "gabe": {
+          "score": 8,
+          "scoreAddedAt": "2026-12-04T05:13:14Z",
+          "updatedBy": "Jacob",
+          "updatedAt": "2026-12-04T05:13:14Z"
         }
       },
       "film": {
