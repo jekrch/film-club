@@ -291,6 +291,12 @@
           "scoreAddedAt": "2026-12-04T05:11:26Z",
           "updatedBy": "Jacob",
           "updatedAt": "2026-12-04T05:11:26Z"
+        },
+        "andy": {
+          "score": 6,
+          "scoreAddedAt": "2026-12-04T05:11:37Z",
+          "updatedBy": "Jacob",
+          "updatedAt": "2026-12-04T05:11:37Z"
         }
       },
       "film": {
