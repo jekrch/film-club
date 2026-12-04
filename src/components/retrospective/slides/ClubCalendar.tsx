@@ -6,13 +6,13 @@ import Slide, { Eyebrow, Reveal } from '../Slide';
 import { Poster } from './shared';
 import {
     beat,
+    calendarLandings,
     calendarPosterWidth,
     inTurn,
+    landOnStack,
     listNames,
     MONTHS,
     numberWord,
-    riseInto,
-    SETTLE,
 } from './format';
 
 interface ClubCalendarProps {
@@ -35,6 +35,8 @@ const ClubCalendar: React.FC<ClubCalendarProps> = ({ calendar, films, inProgress
     const monthOf = (film: typeof first) =>
         MONTHS[films.find((f) => f.imdbID === film.imdbID)!.parsedWatchDate.getUTCMonth()];
     const width = calendarPosterWidth(busiestMonth.count);
+    /** Once the row of months has risen in, the year plays across it. */
+    const landings = calendarLandings(films, beat(1) + 0.4);
     const [busiestStep, gapStep] = inTurn(
         [
             { shown: busiest.length > 0, after: 2.5 },
@@ -69,16 +71,11 @@ const ClubCalendar: React.FC<ClubCalendarProps> = ({ calendar, films, inProgress
                     {byMonth.map((screenings, month) => (
                         <div key={month} className="flex min-w-0 flex-col items-center gap-1.5">
                             <div className="flex w-full flex-col-reverse items-center gap-1">
-                                {screenings.map((film, i) => (
+                                {screenings.map((film) => (
                                     <motion.div
                                         key={film.imdbID}
                                         className={`w-full ${width}`}
-                                        {...riseInto(12)}
-                                        transition={{
-                                            delay: beat(1) + 0.2 + month * 0.09 + i * 0.12,
-                                            duration: 0.9,
-                                            ease: SETTLE,
-                                        }}
+                                        {...landOnStack(landings.get(film.imdbID)!)}
                                     >
                                         <Poster
                                             src={film.poster}

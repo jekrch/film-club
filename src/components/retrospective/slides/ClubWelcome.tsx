@@ -5,6 +5,7 @@ import { prefersReducedMotion } from '../../../utils/motion';
 import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
 import CircularImage from '../../common/CircularImage';
 import Slide, { Eyebrow } from '../Slide';
+import { useArrival } from '../slideClock';
 import { MONTHS, riseInto, SETTLE } from './format';
 
 interface ClubWelcomeProps {
@@ -63,11 +64,14 @@ const Arrive: React.FC<{
     duration?: number;
     rise?: number;
     children: React.ReactNode;
-}> = ({ at, duration = 0.8, rise = 10, children }) => (
-    <motion.div {...riseInto(rise)} transition={{ duration, delay: at, ease: SETTLE }}>
-        {children}
-    </motion.div>
-);
+}> = ({ at, duration = 0.8, rise = 10, children }) => {
+    useArrival(at + duration);
+    return (
+        <motion.div {...riseInto(rise)} transition={{ duration, delay: at, ease: SETTLE }}>
+            {children}
+        </motion.div>
+    );
+};
 
 /**
  * A card for someone who arrived this year: the line that greets them, their

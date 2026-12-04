@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { PopcornPodFact } from '../../../config/retrospective';
 import { give } from '../../../hooks/useSqueeze';
 import Slide, { Eyebrow } from '../Slide';
+import { useArrival } from '../slideClock';
 import { riseInto, SETTLE } from './format';
 import { Headshot } from './shared';
 
@@ -19,15 +20,18 @@ const Arrive: React.FC<{ at: number; className?: string; children: React.ReactNo
     at,
     className,
     children,
-}) => (
-    <motion.div
-        className={className}
-        {...riseInto(14)}
-        transition={{ duration: 1, delay: at, ease: SETTLE }}
-    >
-        {children}
-    </motion.div>
-);
+}) => {
+    useArrival(at + 1);
+    return (
+        <motion.div
+            className={className}
+            {...riseInto(14)}
+            transition={{ duration: 1, delay: at, ease: SETTLE }}
+        >
+            {children}
+        </motion.div>
+    );
+};
 
 /** A still from one of their credits, captioned with the title and who they played. */
 const Credit: React.FC<{ credit: PopcornPodFact['credits'][number] }> = ({ credit }) => {

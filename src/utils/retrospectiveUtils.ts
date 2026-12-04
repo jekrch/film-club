@@ -5,6 +5,7 @@ import {
     PLAYING_THEMSELVES,
     WORDS_NEVER_FIRST,
     WELCOMES,
+    type FeaturedReview,
 } from '../config/retrospective';
 import { findFilmSummary } from '../api/filmSummaries';
 import type { ClubRating, Film } from '../types/film';
@@ -142,6 +143,8 @@ export interface RetrospectiveReview {
     reactions: number;
     /** Set only on a voice from the future ({@link FutureReview}): when it was written. */
     writtenAt?: string;
+    /** The line to quote, when one was picked by hand; the slide quotes the opening otherwise. */
+    excerpt?: string;
 }
 
 /**
@@ -1319,9 +1322,27 @@ const openWithAllowed = (reviews: RetrospectiveReview[]): RetrospectiveReview[] 
         : [reviews[at], ...reviews.slice(0, at), ...reviews.slice(at + 1)];
 };
 
+/** Text with its runs of whitespace made single spaces, for comparing quotes. */
+const flatText = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+/**
+ * A featured review, carrying its hand-picked line while the review still
+ * says it word for word; null when the review isn't one of the year's.
+ */
+const featured = (
+    pick: FeaturedReview,
+    reviews: RetrospectiveReview[]
+): RetrospectiveReview | null => {
+    const id = typeof pick === 'string' ? pick : pick.id;
+    const review = reviews.find((r) => r.threadId === id);
+    if (!review || typeof pick === 'string') return review ?? null;
+    const line = flatText(pick.excerpt);
+    return line && flatText(review.blurb).includes(line) ? { ...review, excerpt: line } : review;
+};
+
 /** The club's hand-picked quotes first, then the fullest reviews to make up the number. */
 const featuredReviews = (reviews: RetrospectiveReview[], limit: number): RetrospectiveReview[] => {
-    const picked = FEATURED_CLUB_REVIEWS.map((id) => reviews.find((r) => r.threadId === id)).filter(
+    const picked = FEATURED_CLUB_REVIEWS.map((pick) => featured(pick, reviews)).filter(
         (r): r is RetrospectiveReview => !!r
     );
     if (picked.length >= limit) return picked.slice(0, limit);
@@ -1473,10 +1494,13 @@ type MeasureName = keyof typeof MEASURES;
 /**
  * Each standout: the measure, and whether the year has to have the most of it
  * or the least. The order is the order they're tried in.
+ *
+ * A lowest score is tried last. Our averages have drifted down most years, so
+ * tried second it would be most years' standout, and a year should be
+ * remembered for where it took us before how it scored.
  */
 const STANDOUTS: { kind: StandoutKind; measure: MeasureName; most: boolean }[] = [
     { kind: 'highest-score', measure: 'score', most: true },
-    { kind: 'lowest-score', measure: 'score', most: false },
     { kind: 'most-films', measure: 'films', most: true },
     { kind: 'most-hours', measure: 'hours', most: true },
     { kind: 'most-countries', measure: 'countries', most: true },
@@ -1489,6 +1513,7 @@ const STANDOUTS: { kind: StandoutKind; measure: MeasureName; most: boolean }[] =
     { kind: 'newest', measure: 'releaseYear', most: true },
     { kind: 'longest', measure: 'runtime', most: true },
     { kind: 'most-months', measure: 'months', most: true },
+    { kind: 'lowest-score', measure: 'score', most: false },
 ];
 
 /** Fewer years than this, and topping them is hardly standing out. */

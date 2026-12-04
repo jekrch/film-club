@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useSqueeze } from '../../hooks/useSqueeze';
-import { revealMotion } from './slides/format';
+import { useArrival } from './slideClock';
+import { ARRIVE_S, beat, revealMotion } from './slides/format';
 
 interface SlideProps {
     children: React.ReactNode;
@@ -90,11 +91,14 @@ export const Reveal: React.FC<{
     step?: number;
     children: React.ReactNode;
     className?: string;
-}> = ({ step = 0, children, className }) => (
-    <motion.div className={className} {...revealMotion(step)}>
-        {children}
-    </motion.div>
-);
+}> = ({ step = 0, children, className }) => {
+    useArrival(beat(step) + ARRIVE_S);
+    return (
+        <motion.div className={className} {...revealMotion(step)}>
+            {children}
+        </motion.div>
+    );
+};
 
 /** The line that names a slide: set like a heading in a printed programme. */
 export const Eyebrow: React.FC<{ children: React.ReactNode; color?: string }> = ({

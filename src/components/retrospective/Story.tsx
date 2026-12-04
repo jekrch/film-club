@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useIsPresent, type Variants } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -18,6 +18,8 @@ import LeaveDialog from './LeaveDialog';
 import Mosaic from './Mosaic';
 import StillsBackdrop from './StillsBackdrop';
 import StoryProgress from './StoryProgress';
+import { ArrivalContext } from './slideClock';
+import { countWords, readingHold } from './slides/format';
 import { FaceStack } from './slides/shared';
 
 export interface StorySlide {
@@ -44,8 +46,9 @@ export interface StorySlide {
      */
     reel?: string[];
     /**
-     * How long the slide holds when the deck is playing itself, for one that
-     * plays out for longer than most. Never less than {@link SLIDE_MS}.
+     * The least the slide holds when the deck is playing itself, for one that
+     * plays out on a timeline of its own. The deck otherwise times each slide
+     * by what's on it (see `readingHold`), and holds it the longer of the two.
      */
     holdMs?: number;
 }
@@ -234,8 +237,38 @@ const leavingFor = (event: React.MouseEvent): string | null => {
     return (anchor as HTMLAnchorElement).href;
 };
 
-/** How long a slide holds when the deck is playing itself. */
+/**
+ * How long a slide holds when the deck is playing itself, until the deck has
+ * read it: only ever for the moment between a slide arriving and its layout
+ * effect, which is before anything is painted.
+ */
 const SLIDE_MS = 11000;
+
+/**
+ * Each slide's reporter for when its lines finish coming in (see
+ * `useArrival`), with the latest it has heard, by the slide's node: a new deck
+ * is new nodes, so nothing is carried over from another report's slide of the
+ * same name. One function per slide, so the lines don't report again on every
+ * render.
+ */
+interface Arrivals {
+    latest: WeakMap<object, number>;
+    reporters: WeakMap<object, (seconds: number) => void>;
+}
+
+const reporterFor = (arrivals: Arrivals, node: object): ((seconds: number) => void) => {
+    let report = arrivals.reporters.get(node);
+    if (!report) {
+        report = (seconds: number) =>
+            arrivals.latest.set(node, Math.max(arrivals.latest.get(node) ?? 0, seconds));
+        arrivals.reporters.set(node, report);
+    }
+    return report;
+};
+
+/** The slide's words as the reader sees them: `innerText` leaves out what's hidden. */
+const visibleText = (element: HTMLElement): string =>
+    element.innerText ?? element.textContent ?? '';
 /** Held this long, a press is a pause rather than a tap. */
 const HOLD_MS = 250;
 /** Moved this far sideways, a press is a swipe. */
@@ -326,9 +359,30 @@ const Story: React.FC<StoryProps> = ({
         return () => window.removeEventListener('keydown', onKey);
     }, [go, index, onClose, touched, leaving, present]);
 
+    const slide = slides[index];
+    // A slide is held for as long as it takes to read: measured once it's
+    // mounted, from when its lines said they'd be in and the words it shows.
+    const arrivals = useRef<Arrivals>({ latest: new WeakMap(), reporters: new WeakMap() });
+    const slideElements = useRef(new Map<string, HTMLElement>());
+    const [measured, setMeasured] = useState<{ node: unknown; ms: number } | null>(null);
+    const slideNode = slide.node as object;
+    useLayoutEffect(() => {
+        const element = slideElements.current.get(slide.id);
+        if (!element) return;
+        setMeasured({
+            node: slideNode,
+            ms: readingHold(
+                arrivals.current.latest.get(slideNode) ?? 0,
+                countWords(visibleText(element)),
+                still
+            ),
+        });
+    }, [slide.id, slideNode, still]);
+    const readMs = measured?.node === slideNode ? measured.ms : SLIDE_MS;
+
     // Moving on by itself, when asked to. It stops at the last slide.
     const running = autoplay && !held && leaving === null && present && index < slides.length - 1;
-    const holdMs = Math.max(SLIDE_MS, slides[index]?.holdMs ?? 0);
+    const holdMs = Math.max(readMs, slide.holdMs ?? 0);
     useEffect(() => {
         if (!running) return;
         const timer = window.setTimeout(() => go(index + 1), holdMs);
@@ -380,7 +434,6 @@ const Story: React.FC<StoryProps> = ({
         press.current = null;
     };
 
-    const slide = slides[index];
     const stills = slide.stills?.filter(Boolean) ?? [];
     // One reel for the whole deck, fed by each slide in turn. In the bar it
     // runs the slide's stills, or the year's on a slide without its own; on a
@@ -475,6 +528,9 @@ const Story: React.FC<StoryProps> = ({
                     <AnimatePresence initial={false}>
                         <motion.div
                             key={slide.id}
+                            ref={(element: HTMLDivElement | null) => {
+                                if (element) slideElements.current.set(slide.id, element);
+                            }}
                             className="absolute inset-0"
                             initial={still ? false : { opacity: 0 }}
                             animate={{
@@ -489,7 +545,11 @@ const Story: React.FC<StoryProps> = ({
                             }}
                             aria-live="polite"
                         >
-                            {slide.node}
+                            <ArrivalContext.Provider
+                                value={reporterFor(arrivals.current, slideNode)}
+                            >
+                                {slide.node}
+                            </ArrivalContext.Provider>
                         </motion.div>
                     </AnimatePresence>
                 </div>

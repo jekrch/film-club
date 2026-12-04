@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { Film } from '../../../types/film';
 import { prefersReducedMotion } from '../../../utils/motion';
+import { useArrival } from '../slideClock';
 import { beat } from './format';
 import { Poster } from './shared';
 
@@ -108,6 +109,8 @@ const PosterHand: React.FC<PosterHandProps> = ({
     const [arrivedAt] = useState(() => performance.now());
     const dealIn = (i: number): number =>
         Math.max(0, beat(step + i * dealEvery) - (performance.now() - arrivedAt) / 1000);
+    // The hand is in once its last poster has been dealt and come to rest.
+    useArrival(beat(step + Math.max(0, films.length - 1) * dealEvery) + DEAL.visualDuration);
     const still = prefersReducedMotion();
 
     const count = films.length;

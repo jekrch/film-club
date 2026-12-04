@@ -1,6 +1,7 @@
 import { fireEvent, render, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { clubDeck, memberDeck } from './decks';
+import { FEATURED_CLUB_REVIEWS } from '../../config/retrospective';
 import {
     buildClubRetrospective,
     buildMemberRetrospective,
@@ -458,5 +459,72 @@ describe('retrospective decks', () => {
         expect(deck.find((s) => s.id === 'calendar')!.stills).toContain(
             'https://example.com/a1.jpg'
         );
+    });
+    it('puts an award won more than once on one line, whatever its spelling', () => {
+        const report = buildMemberRetrospective(
+            2026,
+            'Jacob',
+            {
+                ...sources,
+                trophies: {
+                    tt0000101: [makeTrophy({ recipient: 'Jacob', award: 'Togetherness Award' })],
+                    tt0000102: [
+                        makeTrophy({ recipient: 'Jacob', award: 'togetherness trophy' }),
+                        makeTrophy({ recipient: 'Jacob', award: 'Alarm Clock' }),
+                    ],
+                },
+            },
+            NOW
+        )!;
+        const shelf = renderSlide(
+            memberDeck(report, [], '#7dd3fc').find((s) => s.id === 'shelf')!.node
+        );
+        expect(shelf).toContain('Togetherness Award×2');
+        expect(shelf).toContain('for First and Second');
+        expect(shelf).not.toContain('togetherness trophy');
+        expect(shelf).toContain('Alarm Clockfor Second');
+    });
+
+    it('says where the popcorn pods went in the picks’ count', () => {
+        const pod = makeFilm({
+            imdbID: 'tt0000105',
+            title: 'A Night Out',
+            popcornPod: true,
+            movieClubInfo: makeClubInfo({ watchDate: '8/6/26', clubRatings: four(6, 6, 6, 6) }),
+        });
+        const picks = (films: typeof sources.films) =>
+            renderSlide(
+                clubDeck(buildClubRetrospective(2026, { ...sources, films }, NOW)).find(
+                    (s) => s.id === 'picks'
+                )!.node
+            );
+        expect(picks(sources.films)).toContain('Two films between us');
+        expect(picks([...sources.films, pod])).toContain(
+            'Two picks between us, and one popcorn pod'
+        );
+    });
+
+    it('quotes a featured review’s hand-picked line while the review still says it', () => {
+        const saved = [...FEATURED_CLUB_REVIEWS];
+        const words = () =>
+            renderSlide(
+                clubDeck(buildClubRetrospective(2026, sources, NOW)).find((s) => s.id === 'words')!
+                    .node
+            );
+        try {
+            FEATURED_CLUB_REVIEWS.splice(0, Infinity, {
+                id: 'log-Gabe-tt0000900',
+                excerpt: 'liked  well enough',
+            });
+            expect(words()).toContain('“liked well enough”');
+            // Edited away since: the review's own opening instead.
+            FEATURED_CLUB_REVIEWS.splice(0, Infinity, {
+                id: 'log-Gabe-tt0000900',
+                excerpt: 'loved every minute',
+            });
+            expect(words()).toContain('“Logged and liked well enough.”');
+        } finally {
+            FEATURED_CLUB_REVIEWS.splice(0, Infinity, ...saved);
+        }
     });
 });

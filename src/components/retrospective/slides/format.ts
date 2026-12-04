@@ -199,6 +199,60 @@ export const retrospectivePath = (year: number, member?: string): string =>
 export const calendarPosterWidth = (densest: number): string =>
     densest >= 4 ? 'max-w-8' : densest === 3 ? 'max-w-9' : 'max-w-11';
 
+/** How long a calendar's year takes to play across, January to December, in seconds. */
+const YEAR_SWEEP_S = 1.4;
+/** The least time between two posters landing, so nights close together still read as two. */
+const LANDING_GAP_S = 0.08;
+
+/**
+ * When each of a calendar's posters lands, by film, in seconds: the year plays
+ * across from `start`, and each poster comes at its own night's place in it, so
+ * the months fill in the order the films were watched rather than all at once.
+ */
+export const calendarLandings = (
+    films: { imdbID: string; parsedWatchDate: Date }[],
+    start: number
+): Map<string, number> => {
+    const sorted = [...films].sort(
+        (a, b) => a.parsedWatchDate.getTime() - b.parsedWatchDate.getTime()
+    );
+    const landings = new Map<string, number>();
+    let previous = -Infinity;
+    for (const film of sorted) {
+        const date = film.parsedWatchDate;
+        const year = date.getUTCFullYear();
+        const yearStart = Date.UTC(year, 0, 1);
+        const through = (date.getTime() - yearStart) / (Date.UTC(year + 1, 0, 1) - yearStart);
+        const at = Math.max(start + through * YEAR_SWEEP_S, previous + LANDING_GAP_S);
+        landings.set(film.imdbID, at);
+        previous = at;
+    }
+    return landings;
+};
+
+/**
+ * A calendar poster landing on its month's stack at `delay`: it drops a little
+ * from above, so it never passes over the poster it lands on, and grows from
+ * its foot to full size, settling with the smallest give. Its fade is quick and
+ * even, so it's there by the time it lands. Reduced motion: just there.
+ */
+export const landOnStack = (delay: number) =>
+    prefersReducedMotion()
+        ? ({ initial: false, animate: { opacity: 1 } } as const)
+        : ({
+              style: { transformOrigin: '50% 100%' },
+              initial: { opacity: 0, transform: 'translateY(-10px) scale(0.86)' },
+              animate: {
+                  opacity: 1,
+                  transform: 'translateY(0px) scale(1)',
+                  transitionEnd: { transform: 'none' },
+              },
+              transition: {
+                  opacity: { duration: 0.3, delay, ease: 'linear' },
+                  transform: { duration: 0.55, delay, ease: [0.3, 1.35, 0.55, 1] },
+              },
+          } as const);
+
 /**
  * This year's club films against the years before, in one sentence: a first
  * year, a most-in-years, a change from last year. A year still running is never
@@ -364,12 +418,66 @@ export const MONTHS = [
     'December',
 ];
 
-/** A review cut to a length a slide can carry, at a word boundary. */
+/**
+ * The end of each sentence: its stop, and any closing quote or bracket after
+ * it, where whitespace or the end of the text follows. A point inside a
+ * number ("7.5") isn't one.
+ */
+const SENTENCE_END = /[.!?…]+[)"'”’\]]*(?=\s|$)/g;
+
+/**
+ * Whole sentences have to make up at least this share of the limit to be
+ * quoted on their own: "Wow." isn't a quote of a long review.
+ */
+const SENTENCES_AT_LEAST = 0.35;
+
+/**
+ * A review cut to a length a slide can carry: as many whole sentences as fit,
+ * so a quote ends where its writer ended a thought. Only when that would leave
+ * too little (a long first sentence, or a short one before a long one) is it
+ * cut at a word, with an ellipsis.
+ */
 export const excerpt = (text: string, limit = 280): string => {
     const flat = text.replace(/\s+/g, ' ').trim();
     if (flat.length <= limit) return flat;
+    const ends = [...flat.matchAll(SENTENCE_END)].map((m) => m.index + m[0].length);
+    const fits = ends.filter((end) => end <= limit).pop();
+    if (fits !== undefined && fits >= limit * SENTENCES_AT_LEAST) return flat.slice(0, fits);
     const cut = flat.slice(0, limit);
     return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:.\-–—]+$/, '')}…`;
+};
+
+/**
+ * The words on a slide that take reading, from its text: anything with two
+ * letters or more. A chart's axis ("J", "’20", "6.5") is taken in at a
+ * glance, and a figure is the headline's job.
+ */
+export const countWords = (text: string): number =>
+    text.split(/\s+/).filter((token) => /\p{L}.*\p{L}/u.test(token)).length;
+
+/** Reading pace on a slide, in words a second: unhurried, for prose on a picture. */
+const READ_WPS = 4;
+/** Once a slide is in and read, a moment with it, and its art, before the next. */
+const LINGER_S = 2;
+/** No slide goes by quicker than this, however little is on it. */
+const HOLD_MIN_S = 6;
+/** Nor slower: past this a reader who wants longer can hold the slide. */
+const HOLD_MAX_S = 30;
+/** When a slide's headline has finished coming in, and reading starts. */
+const HEADLINE_IN_S = beat(0) + ARRIVE_S;
+
+/**
+ * How long the deck holds a slide when it plays itself, in ms: until the last
+ * thing on it has come in or its words have been read, whichever is later,
+ * and then a moment more. Reading starts with the headline, since the reader
+ * reads the first lines while the rest arrive. `arrived` is when the last
+ * line finished coming in, in seconds; `still` (reduced motion) has
+ * everything there at once.
+ */
+export const readingHold = (arrived: number, words: number, still = false): number => {
+    const read = (still ? 0 : HEADLINE_IN_S) + words / READ_WPS;
+    const hold = Math.max(still ? 0 : arrived, read) + LINGER_S;
+    return Math.round(Math.min(HOLD_MAX_S, Math.max(HOLD_MIN_S, hold)) * 1000);
 };
 
 /** "Andy", "Andy and Gabe", "Andy, Gabe and Joey". */

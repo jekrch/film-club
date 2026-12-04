@@ -5,7 +5,16 @@ import { prefersReducedMotion } from '../../../utils/motion';
 import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
 import { Poster } from './shared';
-import { beat, calendarPosterWidth, hoursOf, MONTHS, riseInto, SETTLE, yearOnYear } from './format';
+import {
+    beat,
+    calendarLandings,
+    calendarPosterWidth,
+    hoursOf,
+    landOnStack,
+    MONTHS,
+    SETTLE,
+    yearOnYear,
+} from './format';
 
 interface MemberCountProps {
     year: number;
@@ -47,6 +56,7 @@ const PosterCalendar: React.FC<{
     const own = MONTHS.map((_, m) => films.log.filter((l) => logMonth(l.entry.watchDate) === m));
     const width = calendarPosterWidth(Math.max(0, ...club.map((c) => c.length)));
     const hasOwn = films.log.length > 0;
+    const landings = calendarLandings(films.club, delay);
 
     return (
         <div>
@@ -58,16 +68,11 @@ const PosterCalendar: React.FC<{
                         key={MONTHS[month]}
                         className="flex w-full min-w-0 flex-col-reverse items-center gap-1"
                     >
-                        {screenings.map((film, i) => (
+                        {screenings.map((film) => (
                             <motion.div
                                 key={film.imdbID}
                                 className={`w-full ${width}`}
-                                {...riseInto(12)}
-                                transition={{
-                                    delay: delay + month * 0.09 + i * 0.12,
-                                    duration: 0.9,
-                                    ease: SETTLE,
-                                }}
+                                {...landOnStack(landings.get(film.imdbID)!)}
                             >
                                 <Poster src={film.poster} title={film.title} className="w-full" />
                             </motion.div>

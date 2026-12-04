@@ -850,7 +850,7 @@ describe('the year’s standout', () => {
         buildClubRetrospective(year, { ...sources, films: years.flat(), watched: {} }, NOW)
             .standout;
 
-    it('puts the score first, highest or lowest, against later years too', () => {
+    it('puts a highest score first, against later years too', () => {
         const years = [yearOf(2023, 3, 6), yearOf(2024, 3, 7), yearOf(2025, 5, 5)];
         expect(standoutOf(2024, ...years)).toMatchObject({
             kind: 'highest-score',
@@ -862,7 +862,18 @@ describe('the year’s standout', () => {
             next: { value: 6, years: [2023] },
             share: null,
         });
-        expect(standoutOf(2025, ...years)?.kind).toBe('lowest-score');
+    });
+
+    it('lets a lowest score stand out only when nothing else does', () => {
+        // 2025 scores lowest, but it also has the most films, which wins.
+        const busier = [yearOf(2023, 3, 6), yearOf(2024, 3, 7), yearOf(2025, 5, 5)];
+        expect(standoutOf(2025, ...busier)?.kind).toBe('most-films');
+        // The same year with nothing else to its name.
+        const level = [yearOf(2023, 3, 6), yearOf(2024, 3, 7), yearOf(2025, 3, 5)];
+        expect(standoutOf(2025, ...level)).toMatchObject({
+            kind: 'lowest-score',
+            next: { value: 6, years: [2023] },
+        });
     });
 
     it('falls to how much we watched when the score is no record', () => {

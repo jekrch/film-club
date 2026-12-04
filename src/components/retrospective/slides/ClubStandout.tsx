@@ -21,7 +21,7 @@ const COPY: Record<StandoutKind, StandoutCopy> = {
         scale: SCORE,
     },
     'lowest-score': {
-        headline: 'Our lowest-scoring year',
+        headline: 'Our toughest crowd',
         unit: `our average score, out of ${MAX_SCORE}`,
         next: 'lowest',
         chart: 'Average score by year',
