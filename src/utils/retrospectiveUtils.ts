@@ -1,7 +1,10 @@
 import {
+    CHARACTER_FILMS,
     CLUB_YEARS,
     DEFAULT_WELCOME,
     FEATURED_CLUB_REVIEWS,
+    FILM_AGE,
+    FILM_LEADS,
     PLAYING_THEMSELVES,
     WORDS_NEVER_FIRST,
     WELCOMES,
@@ -127,6 +130,41 @@ export interface WorldFilm {
     stills: string[];
     /** True when it's a club film, so the slide can link to its page. */
     isClubFilm: boolean;
+}
+
+/**
+ * A member's film age (see {@link filmAge}): the year they watched like
+ * someone who came of age in, as an age.
+ */
+export interface FilmAge {
+    age: number;
+    /** The year they watched like someone who came of age in. */
+    peakYear: number;
+    /** The report's year: it came from every film scored in it and the years before. */
+    through: number;
+    /** How many films it came from. */
+    films: number;
+    /** The release years those films ran across. */
+    span: { from: number; to: number };
+    /** Their three highest scored of those films, highest first, with their scores. */
+    shelf: { film: WorldFilm; score: number }[];
+}
+
+/** The lead of a member's favourite film, as their character for the year. */
+export interface FilmCharacter {
+    film: WorldFilm;
+    /** The character's name, as the film has it. */
+    name: string;
+    /** Who played them. */
+    actor: string | null;
+    /** A line of theirs from the film, set by hand, when there is one. */
+    quote: string | null;
+    /** The still that is them, picked by hand; null to use the film's own. */
+    still: string | null;
+    /** Where their face is in that still, as fractions from its top left. */
+    focus: { x: number; y: number } | null;
+    /** True when the film was named for them (`CHARACTER_FILMS`) rather than their favourite. */
+    chosen: boolean;
 }
 
 /** A review, club or personal. */
@@ -576,6 +614,16 @@ export interface MemberRetrospective {
     trophies: { received: MemberTrophy[]; given: MemberTrophy[] } | null;
 
     lists: FilmListDefinition[] | null;
+
+    /**
+     * Their film age and their character: a slide each before the closing
+     * card, and a face each on it. Either is null when there's too little to
+     * go on.
+     */
+    persona: {
+        age: FilmAge | null;
+        character: FilmCharacter | null;
+    };
 
     /** The four figures on the closing card, each present for a club-only member. */
     closing: {
@@ -1976,6 +2024,114 @@ const memberStandoutIn = (
 };
 
 // ---------------------------------------------------------------------------
+// Persona: a film age and a character
+// ---------------------------------------------------------------------------
+
+/** One film toward a {@link filmAge}. */
+export interface AgeInput<T> {
+    item: T;
+    /** Its release year. */
+    released: number;
+    /** Their score on it, or null for an unscored log entry. */
+    score: number | null;
+    /** How many years before the report's year they watched it: 0 for this year's. */
+    ago: number;
+}
+
+/**
+ * The year a member watched like someone who came of age in, and the age that
+ * makes them: Wrapped's "listening age", for films.
+ *
+ * Only the films they liked most count: those they scored
+ * {@link FILM_AGE}`.liked` or more, each once. The peak is the median
+ * release year of those, not the mean, so one film from 1931 doesn't age
+ * anyone fifteen years. The age is the report's year less the peak, plus the
+ * age one comes of age at, kept within reason.
+ *
+ * Every film they'd scored up to the report's year counts, whenever they
+ * watched it; null with fewer than `minAny` of them. The shelf is the three
+ * they scored highest, ties going to the more recently watched.
+ */
+export const filmAge = <T>(
+    inputs: AgeInput<T>[],
+    reportYear: number
+): (Omit<FilmAge, 'shelf'> & { shelf: { item: T; score: number }[] }) | null => {
+    const liked = inputs.filter(
+        (i) =>
+            Number.isFinite(i.released) &&
+            i.released > 1800 &&
+            validScore(i.score) &&
+            i.score >= FILM_AGE.liked
+    );
+    if (liked.length < FILM_AGE.minAny) return null;
+    const used = [...liked].sort((a, b) => a.released - b.released);
+
+    // The median: the middle film's year, or the earlier middle of an even count.
+    const peakYear = used[Math.ceil(used.length / 2) - 1].released;
+
+    // Ties go to the more recently watched, then to the nearer the peak.
+    const shelf = used
+        .map((input) => ({ input, score: input.score ?? 0 }))
+        .sort(
+            (a, b) =>
+                b.score - a.score ||
+                a.input.ago - b.input.ago ||
+                Math.abs(a.input.released - peakYear) - Math.abs(b.input.released - peakYear)
+        )
+        .slice(0, 3)
+        .map(({ input, score }) => ({ item: input.item, score }));
+
+    const released = used.map((i) => i.released);
+    return {
+        age: Math.min(
+            FILM_AGE.max,
+            Math.max(FILM_AGE.min, reportYear - peakYear + FILM_AGE.anchor)
+        ),
+        peakYear,
+        through: reportYear,
+        films: used.length,
+        span: { from: Math.min(...released), to: Math.max(...released) },
+        shelf,
+    };
+};
+
+/** Parts a lead never is: a film's credits for someone playing themselves. */
+const NOT_A_CHARACTER = /^(self|himself|herself|themselves)\b/i;
+
+/**
+ * A film's lead: as set by hand in `FILM_LEADS`, failing that its first
+ * billed part with a character's name, with no quote. Null when the cast list
+ * has none.
+ */
+export const leadOf = (
+    film: Film
+): Pick<FilmCharacter, 'name' | 'actor' | 'quote' | 'still' | 'focus'> | null => {
+    const set = FILM_LEADS[film.imdbID];
+    const billed = film.cast?.find(
+        (c) => c.character?.trim() && !NOT_A_CHARACTER.test(c.character.trim())
+    );
+    const name = set?.character ?? billed?.character?.replace(/\s*\(.*?\)\s*/g, ' ').trim();
+    if (!name) return null;
+    return {
+        name,
+        actor: set?.actor ?? billed?.name ?? null,
+        quote: set?.quote ?? null,
+        still: set?.still ?? null,
+        focus: (set?.still && set.focus) || null,
+    };
+};
+
+/** A club film in the few fields a persona slide shows of it. */
+const worldFilmOf = (film: Film): WorldFilm => ({
+    imdbID: film.imdbID,
+    title: film.title,
+    year: film.year,
+    poster: film.poster,
+    stills: getFilmBackdrops(film),
+    isClubFilm: true,
+});
+
+// ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
 
@@ -2578,6 +2734,64 @@ export const buildMemberRetrospective = (
     const trophies: MemberRetrospective['trophies'] =
         received.length || given.length ? { received, given } : null;
 
+    // Persona
+    // Every film they'd scored by the end of the year, club or logged, once
+    // each: the club's score where they did both, else their latest log's.
+    const ageInputs: AgeInput<WorldFilm>[] = [];
+    const counted = new Set<string>();
+    sources.films.forEach((film) => {
+        const watched = clubYear(film);
+        const score = scoreOf(film);
+        if (watched === null || watched > year || score === null) return;
+        counted.add(film.imdbID);
+        ageInputs.push({
+            item: worldFilmOf(film),
+            released: parseInt(film.year, 10),
+            score,
+            ago: year - watched,
+        });
+    });
+    [...logOf(sources.watched, name)]
+        .sort((a, b) => b.watchDate.localeCompare(a.watchDate))
+        .forEach((entry) => {
+            const watched = logYear(entry);
+            if (watched === null || watched > year || !validScore(entry.score)) return;
+            if (counted.has(entry.imdbID)) return;
+            const logged = resolveLogged(name, entry, sources, clubIndex);
+            if (!logged.title) return;
+            counted.add(entry.imdbID);
+            ageInputs.push({
+                item: {
+                    imdbID: logged.imdbID,
+                    title: logged.title,
+                    year: logged.year,
+                    poster: logged.poster,
+                    stills: logged.stills,
+                    isClubFilm: logged.isClubFilm,
+                },
+                released: parseInt(logged.year ?? '', 10),
+                score: entry.score,
+                ago: year - watched,
+            });
+        });
+    const aged = filmAge(ageInputs, year);
+    const age: FilmAge | null = aged && {
+        ...aged,
+        shelf: aged.shelf.map(({ item, score }) => ({ film: item, score })),
+    };
+
+    const chosenId = CHARACTER_FILMS[name.toLowerCase()]?.[year];
+    const characterFilm = chosenId ? (clubIndex.get(chosenId) ?? null) : (pair?.loved.film ?? null);
+    const lead = characterFilm && leadOf(characterFilm);
+    const character: FilmCharacter | null =
+        characterFilm && lead
+            ? {
+                  film: worldFilmOf(characterFilm),
+                  ...lead,
+                  chosen: !!chosenId,
+              }
+            : null;
+
     // Lists
     const made = sources.lists.filter(
         (list) => sameName(list.owner, name) && instantYear(list.createdAt) === year
@@ -2601,6 +2815,7 @@ export const buildMemberRetrospective = (
         words,
         trophies,
         lists: made.length ? made : null,
+        persona: { age, character },
         closing: {
             films: count.withClub + count.onOwn,
             averageGiven: scores?.average ?? null,

@@ -9,6 +9,8 @@ import {
     placeLine,
     posterFigures,
     posterFilename,
+    ageBasis,
+    ageShelfLabel,
     readingHold,
     YEAR_SWEEP_S,
     yearOnYear,
@@ -79,6 +81,21 @@ describe('posterFigures', () => {
 describe('posterFilename', () => {
     it('names the file for the year and the member', () => {
         expect(posterFilename(2026, 'Jacob')).toMatch(/^criterion-club-2026-[a-z]+\.jpg$/);
+    });
+
+    it('says which face it is, past the one-sheet', () => {
+        expect(posterFilename(2026, 'Jacob', 'sheet')).toBe(posterFilename(2026, 'Jacob'));
+        expect(posterFilename(2026, 'Jacob', 'age')).toMatch(/-film-age\.jpg$/);
+        expect(posterFilename(2026, 'Jacob', 'character')).toMatch(/-character\.jpg$/);
+    });
+});
+
+describe('ageBasis', () => {
+    it('says it came from every year up to the report’s', () => {
+        expect(ageBasis({ films: 45, through: 2026 })).toBe(
+            'From all 45 films you’ve scored 8 or more, in 2026 and every year before'
+        );
+        expect(ageShelfLabel(2025)).toBe('Your highest scores through 2025');
     });
 });
 

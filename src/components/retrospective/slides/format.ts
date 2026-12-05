@@ -3,6 +3,7 @@ import type { Film } from '../../../types/film';
 import { prefersReducedMotion } from '../../../utils/motion';
 import { memberSlug } from '../../../types/watched';
 import type { Standout } from '../../../utils/retrospectiveUtils';
+import { FILM_AGE } from '../../../config/retrospective';
 
 /** The slides' small formatting helpers, kept apart from components for fast refresh. */
 
@@ -715,9 +716,38 @@ export const posterFigures = (closing: {
         : []),
 ];
 
-/** "criterion-club-2026-jacob.jpg": what a saved closing poster is called. */
-export const posterFilename = (year: number, member: string): string =>
-    `criterion-club-${year}-${memberSlug(member)}.jpg`;
+/** The faces of a member's closing card: the one-sheet, their film age, their character. */
+export type PosterFaceKind = 'sheet' | 'age' | 'character';
+
+/** What each face is called on the pills that switch between them. */
+export const FACE_LABELS: Record<PosterFaceKind, string> = {
+    sheet: 'Poster',
+    age: 'Film age',
+    character: 'Character',
+};
+
+/**
+ * "criterion-club-2026-jacob.jpg": what a saved closing poster is called;
+ * its other faces add what they show, "…-jacob-film-age.jpg".
+ */
+export const posterFilename = (
+    year: number,
+    member: string,
+    face: PosterFaceKind = 'sheet'
+): string =>
+    `criterion-club-${year}-${memberSlug(member)}${
+        face === 'sheet' ? '' : face === 'age' ? '-film-age' : '-character'
+    }.jpg`;
+
+/**
+ * Where a film age came from, in a line of small print under it: every film
+ * they'd scored high enough, in the report's year and all the years before.
+ */
+export const ageBasis = (age: { films: number; through: number }): string =>
+    `From all ${age.films} films you’ve scored ${FILM_AGE.liked} or more, in ${age.through} and every year before`;
+
+/** The caption over a film age's shelf of covers. */
+export const ageShelfLabel = (through: number): string => `Your highest scores through ${through}`;
 
 /** The key the deck carries a film's poster between slides by. */
 export const posterHandoff = (title: string): string => `poster:${title}`;

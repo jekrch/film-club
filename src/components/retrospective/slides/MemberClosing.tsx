@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDownTrayIcon, ArrowPathIcon, ArrowUpOnSquareIcon } from '@heroicons/react/24/solid';
 import type { Film } from '../../../types/film';
 import { DEFAULT_MEMBER_IMAGE, type TeamMember } from '../../../types/team';
@@ -7,27 +7,47 @@ import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
 import { prefersReducedMotion } from '../../../utils/motion';
 import CircularImage from '../../common/CircularImage';
 import Slide, { Reveal } from '../Slide';
-import { useArrival, useStill } from '../slideClock';
+import { SettledContext, useArrival, useStill } from '../slideClock';
 import {
     canvasUrl,
     deliverPoster,
+    focusCrop,
+    focusFor,
+    type ArtFocus,
     renderPoster,
     sharesFiles,
     shelfPicks,
     type PosterContent,
+    type PosterFace,
     type RenderedPoster,
+    type ShelfFilm,
 } from '../posterImage';
-import { formatScore, MOTION, posterFigures, posterFilename, riseInto, stepAt } from './format';
+import {
+    ageShelfLabel,
+    FACE_LABELS,
+    formatScore,
+    MOTION,
+    posterFigures,
+    posterFilename,
+    riseInto,
+    stepAt,
+    type PosterFaceKind,
+} from './format';
 
 interface MemberClosingProps {
     year: number;
     member: TeamMember;
     closing: MemberRetrospective['closing'];
     accent: string;
-    /** Stills for the poster's key art, best first: the favourite's, then the year's. */
-    keyArt: string[];
+    /**
+     * Stills for each face's key art, best first: the one-sheet's the
+     * favourite's, then the year's; the others' their own film's first.
+     */
+    keyArt: Record<PosterFaceKind, string[]>;
     /** The films they picked for the club this year, for the poster's shelf. */
     picks: Film[] | null;
+    /** Their film age and character, each a face of its own when there is one. */
+    persona: MemberRetrospective['persona'];
     /** Stills for the reel across the top. */
     reel?: string[];
 }
@@ -45,7 +65,21 @@ const CARD_WIDTH =
     'lg:[--card-w:min(36rem,calc((100dvh_-_var(--bar,0px)_-_env(safe-area-inset-top)_-_5.5rem)*2/3))]';
 
 /** A one-sheet on the card's shelf, sized to match the saved image's (130 of 1080). */
-const ShelfPoster: React.FC<{ film: Film; children?: React.ReactNode }> = ({ film, children }) => {
+/** A score in their colour, on the corner of a one-sheet on the shelf. */
+const ScoreBadge: React.FC<{ score: string; accent: string }> = ({ score, accent }) => (
+    <span
+        className="absolute -bottom-[0.75cqw] -right-[0.75cqw] flex h-[6.3cqw] w-[6.3cqw] items-center justify-center rounded-full font-sans text-[2.9cqw] font-bold text-slate-950 ring-[0.4cqw] ring-slate-950"
+        style={{ backgroundColor: accent }}
+        aria-label={`scored ${score}`}
+    >
+        {score}
+    </span>
+);
+
+const ShelfPoster: React.FC<{ film: ShelfFilm; children?: React.ReactNode }> = ({
+    film,
+    children,
+}) => {
     // Loaded as the saved image will load it, so that's already cached when
     // it's drawn; then plainly, should that fail; then the title on a card.
     const [attempt, setAttempt] = useState(0);
@@ -192,14 +226,304 @@ const Pulse: React.FC<{ at: number; accent: string; children: React.ReactNode }>
     );
 };
 
+/** How far a press must move sideways across the card to turn it to another face. */
+const FACE_SWIPE_PX = 40;
+/** When a face's middle starts printing, once it's switched to. */
+const FACE_PRINT_AT = 0.15;
+/** How long a face's key art takes to dissolve over the last's. */
+const FACE_DISSOLVE_S = 0.8;
+/** How long a key art gets to load before the face counts as ready to draw. */
+const ART_WAIT_MS = 4000;
+
+/** The foot of the masthead's band, as a fraction of the art's height. */
+const MASTHEAD_FOOT = 0.12;
+
+/** A still filling the art's box from its middle. */
+const COVER: React.CSSProperties = { width: '100%', height: '100%', objectFit: 'cover' };
+
+/**
+ * A face's key art, with its slow push in. Each still is loaded as the saved
+ * image will load it, so it's cached by the time that's drawn; should that
+ * fail, plainly; then the next still. `onReady` once one is in, or the stills
+ * have run out, or it has had long enough.
+ */
+const KeyArt: React.FC<{
+    stills: string[];
+    focus?: ArtFocus;
+    onReady: () => void;
+}> = ({ stills, focus, onReady }) => {
+    const still = prefersReducedMotion();
+    const [attempt, setAttempt] = useState(0);
+    /** Where a still with a focus is placed in the box, once it's loaded and measured. */
+    const [placed, setPlaced] = useState<React.CSSProperties | null>(null);
+    const art = stills[Math.floor(attempt / 2)];
+    const plain = attempt % 2 === 1;
+    const ready = useRef(onReady);
+    ready.current = onReady;
+    useEffect(() => {
+        if (!art) {
+            ready.current();
+            return;
+        }
+        const timer = window.setTimeout(() => ready.current(), ART_WAIT_MS);
+        return () => window.clearTimeout(timer);
+    }, [art]);
+    if (!art) return null;
+    const src = plain ? art : canvasUrl(art);
+    const point = focusFor(art, focus);
+    /**
+     * Places a still with a focus so the face sits halfway between the
+     * masthead and the member's own face (see {@link focusCrop}), in
+     * percentages of the box, which hold as the card scales.
+     */
+    const place = (img: HTMLImageElement) => {
+        const box = img.parentElement;
+        const card = img.closest('[data-card]');
+        const avatar = card?.querySelector<HTMLElement>('[data-card-avatar]');
+        if (!point || !box || !avatar || !img.naturalWidth) {
+            setPlaced(COVER);
+            return;
+        }
+        const boxRect = box.getBoundingClientRect();
+        const ring = avatar.getBoundingClientRect();
+        // By its centre and laid-out size, so its print-in scale doesn't count.
+        const scale = boxRect.height / box.offsetHeight;
+        const avatarTop = ring.top + ring.height / 2 - (avatar.offsetHeight / 2) * scale;
+        const top = (avatarTop - boxRect.top) / boxRect.height;
+        const { sx, sy, sw, sh } = focusCrop(
+            img.naturalWidth,
+            img.naturalHeight,
+            box.offsetWidth,
+            box.offsetHeight,
+            point,
+            { x: 0.5, y: (MASTHEAD_FOOT + top) / 2 }
+        );
+        setPlaced({
+            position: 'absolute',
+            maxWidth: 'none',
+            width: `${(img.naturalWidth / sw) * 100}%`,
+            height: `${(img.naturalHeight / sh) * 100}%`,
+            left: `${(-sx / sw) * 100}%`,
+            top: `${(-sy / sh) * 100}%`,
+            // The push in closes on the face, not the middle of the frame.
+            transformOrigin: `${point.x * 100}% ${point.y * 100}%`,
+        });
+    };
+    return (
+        <motion.img
+            key={src}
+            src={src}
+            alt=""
+            crossOrigin={plain ? undefined : 'anonymous'}
+            // Held back until it's placed, so it doesn't jump from the middle to the face.
+            style={placed ?? (point ? { ...COVER, visibility: 'hidden' } : COVER)}
+            initial={still ? false : { transform: 'scale(1.04)' }}
+            animate={still ? undefined : { transform: 'scale(1.14)' }}
+            transition={{ duration: 22, ease: 'linear', repeat: Infinity, repeatType: 'reverse' }}
+            onLoad={(e) => {
+                place(e.currentTarget);
+                ready.current();
+            }}
+            onError={() => {
+                setPlaced(null);
+                setAttempt((n) => n + 1);
+            }}
+        />
+    );
+};
+
+/** The one-sheet's middle: the favourite and their picks on a shelf, over the figures. */
+const SheetBody: React.FC<{
+    face: Extract<PosterFace, { kind: 'sheet' }>;
+    favouriteScore: number | null;
+    accent: string;
+    from: number;
+}> = ({ face, favouriteScore, accent, from }) => {
+    const shelf = shelfPicks(face.picks);
+    const { favourite } = face;
+    /** When the `i`th of their picks goes onto the shelf, after the favourite. */
+    const shelfAt = (i: number): number => from + (i + (favourite ? 1 : 0)) * PRINT.nextPoster;
+    return (
+        <>
+            {(favourite || shelf.shown.length > 0) && (
+                <div className="mt-[3.5cqw] flex items-end justify-center gap-[5.2cqw]">
+                    {favourite && (
+                        <Print at={from} rise={12} className="flex flex-col items-center">
+                            <ShelfLabel>Favourite</ShelfLabel>
+                            <ShelfPoster film={favourite}>
+                                <ScoreBadge
+                                    score={
+                                        favouriteScore === null
+                                            ? favourite.score
+                                            : formatScore(favouriteScore)
+                                    }
+                                    accent={accent}
+                                />
+                            </ShelfPoster>
+                        </Print>
+                    )}
+                    {favourite && shelf.shown.length > 0 && (
+                        <Print at={shelfAt(0)} motionAs="whisper" className="self-end">
+                            <span
+                                className="block h-[18cqw] w-px bg-slate-100/15"
+                                aria-hidden="true"
+                            />
+                        </Print>
+                    )}
+                    {shelf.shown.length > 0 && (
+                        <div className="flex flex-col items-center">
+                            <Print at={shelfAt(0)} motionAs="whisper">
+                                <ShelfLabel>Picks</ShelfLabel>
+                            </Print>
+                            <div className="flex gap-[1.5cqw]">
+                                {shelf.shown.map((film, i) => (
+                                    <Print key={`${film.title}-${i}`} at={shelfAt(i)} rise={12}>
+                                        <ShelfPoster film={film} />
+                                    </Print>
+                                ))}
+                                {shelf.more > 0 && (
+                                    <Print at={shelfAt(shelf.shown.length)} rise={12}>
+                                        <div className="flex aspect-[2/3] w-[12cqw] items-center justify-center bg-slate-100/5 font-sans text-[4.8cqw] font-light text-slate-300">
+                                            +{shelf.more}
+                                        </div>
+                                    </Print>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
+            <Print at={from + (PRINT.billing - PRINT.shelf)} rise={36}>
+                <dl className="mt-[4.5cqw] flex justify-center divide-x divide-slate-100/15">
+                    {face.figures.map((figure) => (
+                        <div
+                            key={figure.label}
+                            className="flex w-[24cqw] flex-col-reverse items-center"
+                        >
+                            <dt className="mt-[0.8cqw] font-sans text-[2cqw] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                                {figure.label}
+                            </dt>
+                            <dd className="font-sans text-[7.4cqw] font-light leading-none tabular-nums text-slate-50">
+                                {figure.value}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+            </Print>
+        </>
+    );
+};
+
+/** The film age's middle: the age in their colour, the year beside it, a shelf of their highest scores. */
+const AgeBody: React.FC<{
+    face: Extract<PosterFace, { kind: 'age' }>;
+    accent: string;
+    from: number;
+}> = ({ face, accent, from }) => (
+    <>
+        <Print at={from} rise={14} className="mt-[3cqw]">
+            <div className="flex items-end justify-center gap-[3.7cqw]">
+                <span
+                    className="font-sans text-[20cqw] font-light leading-[0.78] tabular-nums"
+                    style={{ color: accent }}
+                >
+                    {face.age}
+                </span>
+                <div className="text-left">
+                    <p className="font-sans text-[2cqw] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                        Film age
+                    </p>
+                    <p className="mt-[1.2cqw] font-serif text-[4cqw] leading-[1.35] text-slate-300">
+                        came of age in
+                        <br />
+                        <span className="text-slate-50">{face.peakYear}</span>
+                    </p>
+                </div>
+            </div>
+        </Print>
+        {face.shelf.length > 0 && (
+            <>
+                <div className="mt-[5cqw] flex justify-center gap-[1.5cqw]">
+                    {face.shelf.map((film, i) => (
+                        <Print
+                            key={`${film.title}-${i}`}
+                            at={from + 0.5 + i * PRINT.nextPoster}
+                            rise={12}
+                        >
+                            <ShelfPoster film={film}>
+                                <ScoreBadge score={film.score} accent={accent} />
+                            </ShelfPoster>
+                        </Print>
+                    ))}
+                </div>
+                <Print at={from + 0.9} motionAs="whisper">
+                    <p className="mt-[2.4cqw] font-sans text-[2cqw] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                        {face.shelfLabel}
+                    </p>
+                </Print>
+            </>
+        )}
+    </>
+);
+
+/** Characters past which a quote on the card steps down a size. */
+const LONG_QUOTE = 110;
+
+/**
+ * The character's middle: their name as a title card, the film and who
+ * played them, then a line of theirs from the film, in quotes.
+ */
+const CharacterBody: React.FC<{
+    face: Extract<PosterFace, { kind: 'character' }>;
+    from: number;
+}> = ({ face, from }) => (
+    <div className="flex w-full flex-col items-center">
+        <Print at={from} motionAs="whisper" className="mt-[3cqw]">
+            <ShelfLabel>Character</ShelfLabel>
+        </Print>
+        <Print at={from + 0.1} rise={14} className="w-full">
+            <p className="truncate font-serif text-[13.9cqw] leading-[1.05] text-slate-50">
+                {face.name}
+            </p>
+        </Print>
+        <Print at={from + 0.45} motionAs="whisper" className="w-full">
+            <p className="mt-[1.4cqw] truncate font-sans text-[3cqw] text-slate-300">
+                in <span className="italic">{face.film}</span>
+                {face.released ? ` (${face.released.slice(0, 4)})` : ''}
+                {face.actor ? ` · ${face.actor}` : ''}
+            </p>
+        </Print>
+        {face.quote && (
+            <Print at={from + 0.8} rise={10}>
+                {/* A quote that would run past three lines steps down a size and gets a fourth. */}
+                <p
+                    className={`mt-[3.4cqw] max-w-[80cqw] text-balance font-serif italic leading-snug text-slate-100 ${
+                        face.quote.length > LONG_QUOTE
+                            ? 'line-clamp-4 text-[3.3cqw]'
+                            : 'line-clamp-3 text-[3.9cqw]'
+                    }`}
+                >
+                    “{face.quote}”
+                </p>
+            </Print>
+        )}
+    </div>
+);
+
 /**
  * The year as a one-sheet, printed as the reader watches (see {@link PRINT}):
- * the favourite's still for key art, their face where
- * it fades, their name and the year in their colour, a shelf of the favourite
- * (with its score) and the films they picked, the figures, and a line of
- * billing along the foot. Beside or under it, a button to keep it — the same
- * poster drawn as a story-sized image. The sendoff after it holds the way on
- * to the club's report and everyone else's.
+ * the favourite's still for key art, their face where it fades, their name
+ * and the year in their colour, a shelf of the favourite (with its score) and
+ * the films they picked, the figures, and a line of billing along the foot.
+ * Beside or under it, a button to keep it: the same poster drawn as a
+ * story-sized image. The sendoff after it holds the way on to the club's
+ * report and everyone else's.
+ *
+ * The card has other faces where there's something to put on them, their
+ * film age and their character, each with its own key art and middle in the
+ * same frame. Pills by the button switch between them, as does a swipe across
+ * the card, without moving the deck; a face prints the first time it's shown
+ * and is simply there after that, and the button keeps whichever is showing.
  *
  * Every member has a poster: one with no club scores has no favourite or
  * average, and the art falls back to the year's stills.
@@ -211,100 +535,177 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
     accent,
     keyArt,
     picks,
+    persona,
     reel,
 }) => {
-    const still = prefersReducedMotion();
-    const figures = posterFigures(closing);
     const favourite = closing.favourite;
-    const shelf = shelfPicks(picks ?? []);
-    /** When the `i`th of their picks goes onto the shelf, after the favourite. */
-    const shelfAt = (i: number): number =>
-        PRINT.shelf + (i + (favourite ? 1 : 0)) * PRINT.nextPoster;
+    const { age, character } = persona;
 
-    // Each still is loaded as the saved image will load it, so it's cached by
-    // the time that's drawn; should that fail, plainly; then the next still.
-    const [artAttempt, setArtAttempt] = useState(0);
-    const art = keyArt[Math.floor(artAttempt / 2)];
-    const artPlain = artAttempt % 2 === 1;
-    const artSrc = art && (artPlain ? art : canvasUrl(art));
-    /** The card's key art has loaded, or given up, or had long enough. */
-    const [artSettled, setArtSettled] = useState(false);
-    useEffect(() => {
-        const timer = window.setTimeout(() => setArtSettled(true), 4000);
-        return () => window.clearTimeout(timer);
-    }, []);
-
-    const content = useMemo<PosterContent>(
-        () => ({
+    const contents = useMemo(() => {
+        const frame = {
             year,
             name: member.name,
             avatar: member.image?.trim() || DEFAULT_MEMBER_IMAGE,
             accent,
-            keyArt,
-            favourite: favourite
-                ? {
-                      title: favourite.film.title,
-                      score: formatScore(favourite.score),
-                      poster: favourite.film.poster ?? null,
-                  }
-                : null,
-            picks: (picks ?? []).map((film) => ({
-                title: film.title,
-                poster: film.poster ?? null,
-            })),
-            figures: posterFigures(closing),
-        }),
-        [year, member, accent, keyArt, favourite, picks, closing]
-    );
+        };
+        const shelfFilm = (film: { title: string; poster?: string | null }): ShelfFilm => ({
+            title: film.title,
+            poster: film.poster ?? null,
+        });
+        const faces: Partial<Record<PosterFaceKind, PosterContent>> = {
+            sheet: {
+                ...frame,
+                keyArt: keyArt.sheet,
+                face: {
+                    kind: 'sheet',
+                    favourite: favourite
+                        ? { ...shelfFilm(favourite.film), score: formatScore(favourite.score) }
+                        : null,
+                    picks: (picks ?? []).map(shelfFilm),
+                    figures: posterFigures(closing),
+                },
+            },
+        };
+        if (age) {
+            faces.age = {
+                ...frame,
+                keyArt: keyArt.age,
+                face: {
+                    kind: 'age',
+                    age: age.age,
+                    peakYear: age.peakYear,
+                    shelfLabel: ageShelfLabel(age.through),
+                    shelf: age.shelf.map(({ film, score }) => ({
+                        ...shelfFilm(film),
+                        score: formatScore(score),
+                    })),
+                },
+            };
+        }
+        if (character) {
+            faces.character = {
+                ...frame,
+                keyArt: keyArt.character,
+                artFocus:
+                    character.still && character.focus
+                        ? { still: character.still, ...character.focus }
+                        : undefined,
+                face: {
+                    kind: 'character',
+                    name: character.name,
+                    film: character.film.title,
+                    released: character.film.year,
+                    actor: character.actor,
+                    quote: character.quote,
+                },
+            };
+        }
+        return faces;
+    }, [year, member, accent, keyArt, favourite, picks, closing, age, character]);
+    const kinds = (['sheet', 'age', 'character'] as const).filter((kind) => contents[kind]);
 
-    // A phone's share sheet only opens straight from a tap, so there the image
-    // is drawn ahead of time — once the card's own art is in, so it's drawn
-    // from the cache rather than racing the card for the network. Anywhere
-    // else it's drawn when asked for.
+    const [face, setFace] = useState<PosterFaceKind>('sheet');
+    /** The faces left since the slide came up, which come back simply there. */
+    const [left, setLeft] = useState<ReadonlySet<PosterFaceKind>>(() => new Set());
+    const show = (next: PosterFaceKind) => {
+        if (next === face) return;
+        setLeft((seen) => new Set(seen).add(face));
+        setFace(next);
+    };
+    const turn = (by: number) =>
+        show(kinds[(kinds.indexOf(face) + by + kinds.length) % kinds.length]);
+    const content = contents[face]!;
+
+    // A swipe across the card turns it, rather than the deck's page.
+    const press = useRef<{ x: number; y: number } | null>(null);
+    const swipe =
+        kinds.length > 1
+            ? {
+                  'data-deck-explore': '',
+                  onPointerDown: (event: React.PointerEvent) => {
+                      press.current = { x: event.clientX, y: event.clientY };
+                  },
+                  onPointerUp: (event: React.PointerEvent) => {
+                      const start = press.current;
+                      press.current = null;
+                      if (!start) return;
+                      const dx = event.clientX - start.x;
+                      if (
+                          Math.abs(dx) > FACE_SWIPE_PX &&
+                          Math.abs(dx) > Math.abs(event.clientY - start.y)
+                      ) {
+                          turn(dx < 0 ? 1 : -1);
+                      }
+                  },
+                  onPointerCancel: () => {
+                      press.current = null;
+                  },
+              }
+            : {};
+
+    /** The faces whose key art is in (or given up on), so their image can be drawn from the cache. */
+    const [artReady, setArtReady] = useState<ReadonlySet<PosterFaceKind>>(() => new Set());
+    const markReady = (kind: PosterFaceKind) =>
+        setArtReady((ready) => (ready.has(kind) ? ready : new Set(ready).add(kind)));
+
+    // A phone's share sheet only opens straight from a tap, so there each
+    // face's image is drawn ahead of time, once its card's art is in, so it's
+    // drawn from the cache rather than racing the card for the network.
+    // Anywhere else it's drawn when asked for.
     const [shares] = useState(sharesFiles);
-    const pending = useRef<Promise<RenderedPoster | null> | null>(null);
+    const pending = useRef(new Map<PosterFaceKind, Promise<RenderedPoster | null>>());
     useEffect(() => {
-        pending.current = shares && artSettled ? renderPoster(content) : null;
-    }, [shares, artSettled, content]);
+        pending.current.clear();
+    }, [contents]);
+    useEffect(() => {
+        if (shares && artReady.has(face) && !pending.current.has(face)) {
+            pending.current.set(face, renderPoster(content));
+        }
+    }, [shares, artReady, face, content]);
 
     const [saveState, setSaveState] = useState<SaveState>('idle');
     const save = async () => {
+        const kind = face;
+        const drawn = contents[kind]!;
         setSaveState('working');
         try {
-            pending.current ??= renderPoster(content);
-            let poster = await pending.current;
+            let job = pending.current.get(kind) ?? renderPoster(drawn);
+            pending.current.set(kind, job);
+            let poster = await job;
             // One drawn ahead of time whose key art didn't come in (a slow
             // network, say) is drawn again rather than handed over bare.
             if (poster && !poster.complete) {
-                pending.current = renderPoster(content);
-                poster = await pending.current;
+                job = renderPoster(drawn);
+                pending.current.set(kind, job);
+                poster = await job;
             }
             if (!poster) {
-                pending.current = null;
+                pending.current.delete(kind);
                 setSaveState('failed');
                 return;
             }
             // Never keep one without its art: the next tap tries again.
-            if (!poster.complete) pending.current = null;
+            if (!poster.complete) pending.current.delete(kind);
             await deliverPoster(
                 poster.blob,
-                posterFilename(year, member.name),
+                posterFilename(year, member.name, kind),
                 `${member.name}'s ${year}`
             );
             setSaveState('idle');
         } catch {
-            pending.current = null;
+            pending.current.delete(kind);
             setSaveState('failed');
         }
     };
 
     const SaveIcon = shares ? ArrowUpOnSquareIcon : ArrowDownTrayIcon;
+    const faceName = face === 'sheet' ? 'poster' : FACE_LABELS[face].toLowerCase();
     const saveLabel =
         saveState === 'working'
             ? 'Making the image…'
             : saveState === 'failed'
               ? 'Couldn’t make the image — try again'
-              : `${shares ? 'Share' : 'Save'} ${member.name}'s ${year} poster as an image`;
+              : `${shares ? 'Share' : 'Save'} ${member.name}'s ${year} ${faceName} as an image`;
     // An icon only, so it takes next to no room from the card.
     const saveButton = (
         <button
@@ -327,47 +728,65 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
         </button>
     );
 
+    // The face the slide opens on prints with the rest of the sheet; one
+    // switched to prints its middle from the moment it's shown; one seen
+    // before is simply there.
+    const from = left.size ? FACE_PRINT_AT : PRINT.shelf;
+    const replay = left.has(face);
+    const middle =
+        content.face.kind === 'sheet' ? (
+            <SheetBody
+                face={content.face}
+                favouriteScore={favourite?.score ?? null}
+                accent={accent}
+                from={from}
+            />
+        ) : content.face.kind === 'age' ? (
+            <AgeBody face={content.face} accent={accent} from={from} />
+        ) : (
+            <CharacterBody face={content.face} from={from} />
+        );
+
     return (
         <Slide reel={reel} reelBehind className="text-center">
             <div className="flex flex-col items-center lg:flex-row lg:justify-center lg:gap-12">
                 <Reveal className="w-full lg:w-auto">
                     <figure
-                        className={`@container relative mx-auto mt-3 aspect-[2/3] sm:mt-4 w-[var(--card-w)] overflow-hidden rounded-md bg-[#030614] ${CARD_WIDTH}`}
+                        className={`@container relative mx-auto mt-3 aspect-[2/3] sm:mt-4 w-[var(--card-w)] overflow-hidden rounded-md bg-[#030614] ${CARD_WIDTH} ${
+                            kinds.length > 1 ? 'touch-pan-y select-none' : ''
+                        }`}
                         style={{
                             boxShadow: `0 0 0 1px ${accent}40, 0 30px 80px -24px ${accent}66`,
                         }}
-                        aria-label={`${member.name}'s ${year}, as a poster`}
+                        aria-label={`${member.name}'s ${year}, as a ${faceName}`}
+                        data-card=""
+                        {...swipe}
                     >
                         {/* Clipped to its own box, so the slow push in never
                             spills an unshaded band of the still below the fade.
-                            The push is a whole transform, so it runs on the
-                            compositor rather than repainting the art every
-                            frame for as long as the slide is up. */}
-                        {art && (
-                            <Print
-                                at={PRINT.art}
-                                motionAs="settle"
-                                className="absolute inset-x-0 top-0 h-[58%] overflow-hidden"
-                            >
-                                <motion.img
-                                    key={artSrc}
-                                    src={artSrc}
-                                    alt=""
-                                    crossOrigin={artPlain ? undefined : 'anonymous'}
-                                    className="h-full w-full object-cover"
-                                    initial={still ? false : { transform: 'scale(1.04)' }}
-                                    animate={still ? undefined : { transform: 'scale(1.14)' }}
-                                    transition={{
-                                        duration: 22,
-                                        ease: 'linear',
-                                        repeat: Infinity,
-                                        repeatType: 'reverse',
-                                    }}
-                                    onLoad={() => setArtSettled(true)}
-                                    onError={() => setArtAttempt((n) => n + 1)}
-                                />
-                            </Print>
-                        )}
+                            Each face's art dissolves in over the last's. */}
+                        <Print
+                            at={PRINT.art}
+                            motionAs="settle"
+                            className="absolute inset-x-0 top-0 h-[58%] overflow-hidden"
+                        >
+                            <AnimatePresence initial={false}>
+                                <motion.div
+                                    key={face}
+                                    className="absolute inset-0"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: FACE_DISSOLVE_S, ease: 'easeInOut' }}
+                                >
+                                    <KeyArt
+                                        stills={content.keyArt}
+                                        focus={content.artFocus}
+                                        onReady={() => markReady(face)}
+                                    />
+                                </motion.div>
+                            </AnimatePresence>
+                        </Print>
                         <div
                             className="absolute inset-x-0 top-0"
                             style={{
@@ -399,6 +818,7 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                                 <div
                                     className="rounded-full bg-slate-950 p-[1.1cqw]"
                                     style={{ boxShadow: `0 0 0 0.55cqw ${accent}` }}
+                                    data-card-avatar=""
                                 >
                                     <CircularImage
                                         src={member.image}
@@ -422,91 +842,24 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                                 </p>
                             </Print>
 
-                            {(favourite || shelf.shown.length > 0) && (
-                                <div className="mt-[3.5cqw] flex items-end justify-center gap-[5.2cqw]">
-                                    {favourite && (
-                                        <Print
-                                            at={PRINT.shelf}
-                                            rise={12}
-                                            className="flex flex-col items-center"
-                                        >
-                                            <ShelfLabel>Favourite</ShelfLabel>
-                                            <ShelfPoster film={favourite.film}>
-                                                <span
-                                                    className="absolute -bottom-[0.75cqw] -right-[0.75cqw] flex h-[6.3cqw] w-[6.3cqw] items-center justify-center rounded-full font-sans text-[2.9cqw] font-bold text-slate-950 ring-[0.4cqw] ring-slate-950"
-                                                    style={{ backgroundColor: accent }}
-                                                    aria-label={`scored ${formatScore(favourite.score)}`}
-                                                >
-                                                    {formatScore(favourite.score)}
-                                                </span>
-                                            </ShelfPoster>
-                                        </Print>
+                            {/* The face's own middle: the last fades out, then this prints in. */}
+                            <AnimatePresence mode="wait" initial={false}>
+                                <motion.div
+                                    key={face}
+                                    className="flex w-full flex-col items-center"
+                                    exit={{ opacity: 0, transition: { duration: 0.18 } }}
+                                >
+                                    {replay ? (
+                                        <SettledContext.Provider value>
+                                            {middle}
+                                        </SettledContext.Provider>
+                                    ) : (
+                                        middle
                                     )}
-                                    {favourite && shelf.shown.length > 0 && (
-                                        <Print
-                                            at={shelfAt(0)}
-                                            motionAs="whisper"
-                                            className="self-end"
-                                        >
-                                            <span
-                                                className="block h-[18cqw] w-px bg-slate-100/15"
-                                                aria-hidden="true"
-                                            />
-                                        </Print>
-                                    )}
-                                    {shelf.shown.length > 0 && (
-                                        <div className="flex flex-col items-center">
-                                            <Print at={shelfAt(0)} motionAs="whisper">
-                                                <ShelfLabel>Picks</ShelfLabel>
-                                            </Print>
-                                            <div className="flex gap-[1.5cqw]">
-                                                {shelf.shown.map((film, i) => (
-                                                    <Print
-                                                        key={film.imdbID}
-                                                        at={shelfAt(i)}
-                                                        rise={12}
-                                                    >
-                                                        <ShelfPoster film={film} />
-                                                    </Print>
-                                                ))}
-                                                {shelf.more > 0 && (
-                                                    <Print
-                                                        at={shelfAt(shelf.shown.length)}
-                                                        rise={12}
-                                                    >
-                                                        <div className="flex aspect-[2/3] w-[12cqw] items-center justify-center bg-slate-100/5 font-sans text-[4.8cqw] font-light text-slate-300">
-                                                            +{shelf.more}
-                                                        </div>
-                                                    </Print>
-                                                )}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
+                                </motion.div>
+                            </AnimatePresence>
 
-                            {/* The billing block, up from the foot of the sheet. */}
-                            <Print
-                                at={PRINT.billing}
-                                rise={36}
-                                className="flex w-full flex-col items-center"
-                            >
-                                <dl className="mt-[4.5cqw] flex justify-center divide-x divide-slate-100/15">
-                                    {figures.map((figure) => (
-                                        <div
-                                            key={figure.label}
-                                            className="flex w-[24cqw] flex-col-reverse items-center"
-                                        >
-                                            <dt className="mt-[0.8cqw] font-sans text-[2cqw] font-semibold uppercase tracking-[0.25em] text-slate-400">
-                                                {figure.label}
-                                            </dt>
-                                            <dd className="font-sans text-[7.4cqw] font-light leading-none tabular-nums text-slate-50">
-                                                {figure.value}
-                                            </dd>
-                                        </div>
-                                    ))}
-                                </dl>
-
+                            <Print at={PRINT.billing} rise={36}>
                                 <p className="mt-[3.5cqw] max-w-full truncate font-sans text-[1.9cqw] font-medium uppercase tracking-[0.28em] text-slate-500">
                                     criterionclub.org
                                 </p>
@@ -517,7 +870,34 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                 </Reveal>
 
                 <Reveal step={stepAt(PRINT.save)}>
-                    <div className="mt-5 flex justify-center lg:mt-0">
+                    <div className="mt-4 flex items-center justify-center gap-3 lg:mt-0 lg:flex-col">
+                        {kinds.length > 1 && (
+                            <div
+                                role="tablist"
+                                aria-label="Poster faces"
+                                className="flex rounded-full bg-slate-950/60 p-1 ring-1 ring-slate-100/10 backdrop-blur-sm"
+                            >
+                                {kinds.map((kind) => (
+                                    <button
+                                        key={kind}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={kind === face}
+                                        onClick={() => show(kind)}
+                                        className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                                            kind === face
+                                                ? 'text-slate-950'
+                                                : 'text-slate-300 hover:text-slate-50'
+                                        }`}
+                                        style={
+                                            kind === face ? { backgroundColor: accent } : undefined
+                                        }
+                                    >
+                                        {FACE_LABELS[kind]}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                         <Pulse at={PRINT.pulse} accent={accent}>
                             {saveButton}
                         </Pulse>
