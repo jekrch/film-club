@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { prefersReducedMotion } from '../../../utils/motion';
+import { useStill } from '../slideClock';
 
 /**
  * Popcorn popping around a headline as it comes in: kernels puff open at
@@ -128,7 +128,7 @@ interface PopcornPopsProps {
 
 const PopcornPops: React.FC<PopcornPopsProps> = ({ headline }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const still = prefersReducedMotion();
+    const still = useStill();
 
     useEffect(() => {
         const canvas = canvasRef.current;

@@ -7,9 +7,11 @@
  * begins, where a hitch shows most. Where `decode` isn't available (older
  * browsers, the test environment) it resolves at once.
  */
-export const decodeImage = (url: string): Promise<void> => {
+export const decodeImage = (url: string, crossOrigin?: 'anonymous'): Promise<void> => {
     const img = new Image();
     img.decoding = 'async';
+    // Asked for as it will be shown, or the browser fetches it a second time.
+    if (crossOrigin) img.crossOrigin = crossOrigin;
     img.src = url;
     return typeof img.decode === 'function'
         ? img.decode().then(

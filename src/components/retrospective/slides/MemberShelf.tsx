@@ -6,6 +6,7 @@ import Slide, { Eyebrow, Reveal } from '../Slide';
 import { give } from '../../../hooks/useSqueeze';
 import { Poster } from './shared';
 import { Emblem, PalmFrond, WreathedCount } from './festivalArt';
+import PosterHand from './PosterHand';
 
 interface MemberShelfProps {
     trophies: MemberRetrospective['trophies'];
@@ -13,23 +14,11 @@ interface MemberShelfProps {
     accent: string;
 }
 
-/** "Irma Vep", "Irma Vep and Z", "Irma Vep, Z and Nadja", each title set in italics. */
-const FilmTitles: React.FC<{ titles: string[] }> = ({ titles }) => (
-    <>
-        {titles.map((title, i) => (
-            <React.Fragment key={`${title}-${i}`}>
-                {i === 0 ? '' : i === titles.length - 1 ? ' and ' : ', '}
-                <em>{title}</em>
-            </React.Fragment>
-        ))}
-    </>
-);
-
 /**
  * What they took home, and the lists they started. An award won more than
  * once takes one line, under whichever spelling it was first given ("Togetherness
- * trophy" and "Togetherness Award" are the same award), with how many and
- * every film it was for.
+ * trophy" and "Togetherness Award" are the same award), with how many, every
+ * film it was for named under it, and their posters fanned out beside it.
  */
 const MemberShelf: React.FC<MemberShelfProps> = ({ trophies, lists, accent }) => {
     // Only what they won: who gave a trophy isn't something the slide makes anything of.
@@ -49,53 +38,76 @@ const MemberShelf: React.FC<MemberShelfProps> = ({ trophies, lists, accent }) =>
                     </Reveal>
                     {/* Each trophy on its own ruled line, two columns where there's room. */}
                     <div
-                        className="grid sm:grid-cols-2 sm:gap-x-10"
+                        className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-10"
                         style={{ marginTop: give('1.25rem', '0.5rem') }}
                     >
-                        {shelf.slice(0, 6).map(({ award, trophies: times }, i) => (
-                            <Reveal
-                                key={award}
-                                step={1 + i * 0.8}
-                                // Four fit a phone; the rest wait for a wider screen.
-                                className={i >= 4 ? 'hidden sm:block' : undefined}
-                            >
-                                <div
-                                    className="flex items-center gap-4 border-t border-slate-100/10"
-                                    style={{
-                                        paddingTop: give('0.875rem', '0.5rem'),
-                                        paddingBottom: give('0.875rem', '0.5rem'),
-                                    }}
+                        {shelf.slice(0, 6).map(({ award, trophies: times }, i) => {
+                            // Once each, should one film have won it twice over.
+                            const films = [
+                                ...new Map(times.map((t) => [t.film.imdbID, t.film])).values(),
+                            ];
+                            return (
+                                <Reveal
+                                    key={award}
+                                    step={1 + i * 0.8}
+                                    // Four fit a phone; the rest wait for a wider screen.
+                                    className={i >= 4 ? 'hidden sm:block' : undefined}
                                 >
-                                    <Emblem award={award} />
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate font-serif text-lg leading-snug text-slate-50">
-                                            {award}
-                                            {times.length > 1 && (
-                                                <span className="ml-1.5 font-sans text-sm text-slate-400">
-                                                    ×{times.length}
-                                                </span>
+                                    <div
+                                        className="flex items-center gap-4 border-t border-slate-100/10"
+                                        style={{
+                                            paddingTop: give('0.875rem', '0.5rem'),
+                                            paddingBottom: give('0.875rem', '0.5rem'),
+                                        }}
+                                    >
+                                        <Emblem award={award} />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="font-serif text-lg leading-snug text-slate-50">
+                                                {award}
+                                                {times.length > 1 && (
+                                                    <span className="ml-1.5 font-sans text-sm text-slate-400">
+                                                        ×{times.length}
+                                                    </span>
+                                                )}
+                                            </p>
+                                            {films.length > 1 ? (
+                                                <ul className="text-sm text-slate-400">
+                                                    {films.map((film) => (
+                                                        <li key={film.imdbID}>
+                                                            <em>{film.title}</em>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            ) : (
+                                                <p className="truncate text-sm text-slate-400">
+                                                    for <em>{films[0].title}</em>
+                                                    {times.length === 1 && times[0].note
+                                                        ? ` — ${times[0].note}`
+                                                        : ''}
+                                                </p>
                                             )}
-                                        </p>
-                                        <p className="truncate text-sm text-slate-400">
-                                            for{' '}
-                                            <FilmTitles
-                                                titles={[
-                                                    ...new Set(times.map((t) => t.film.title)),
-                                                ]}
+                                        </div>
+                                        {films.length > 1 ? (
+                                            // Dealt once its line is in, and spread wide.
+                                            <PosterHand
+                                                films={films}
+                                                sizeClass="[--card:2.25rem] sm:[--card:2.5rem]"
+                                                step={1 + i * 0.8 + 1}
+                                                dealEvery={0.2}
+                                                open
+                                                className="shrink-0"
                                             />
-                                            {times.length === 1 && times[0].note
-                                                ? ` — ${times[0].note}`
-                                                : ''}
-                                        </p>
+                                        ) : (
+                                            <Poster
+                                                src={films[0].poster}
+                                                title={films[0].title}
+                                                className="w-9 sm:w-10"
+                                            />
+                                        )}
                                     </div>
-                                    <Poster
-                                        src={times[0].film.poster}
-                                        title={times[0].film.title}
-                                        className="w-9 sm:w-10"
-                                    />
-                                </div>
-                            </Reveal>
-                        ))}
+                                </Reveal>
+                            );
+                        })}
                     </div>
                 </div>
             )}

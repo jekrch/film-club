@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom';
 import type { PopcornPodFact } from '../../../config/retrospective';
 import { give } from '../../../hooks/useSqueeze';
 import Slide, { Eyebrow } from '../Slide';
-import { useArrival } from '../slideClock';
-import { riseInto, SETTLE } from './format';
+import { useArrival, useStill } from '../slideClock';
+import { leaveMotion, MOTION, riseInto } from './format';
 import { Headshot } from './shared';
 
 interface ClubPodFactProps {
@@ -21,12 +21,14 @@ const Arrive: React.FC<{ at: number; className?: string; children: React.ReactNo
     className,
     children,
 }) => {
-    useArrival(at + 1);
+    const still = useStill();
+    useArrival(at + MOTION.settle.duration);
     return (
         <motion.div
             className={className}
-            {...riseInto(14)}
-            transition={{ duration: 1, delay: at, ease: SETTLE }}
+            {...riseInto(14, still)}
+            {...leaveMotion(at > 1 ? 2 : 0)}
+            transition={{ ...MOTION.settle, delay: at }}
         >
             {children}
         </motion.div>

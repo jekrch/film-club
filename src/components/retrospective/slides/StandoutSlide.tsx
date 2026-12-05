@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { Standout, StandoutFilm } from '../../../utils/retrospectiveUtils';
-import Slide, { Eyebrow, Reveal } from '../Slide';
+import Slide, { Eyebrow, Masked, Reveal } from '../Slide';
 import { Poster, YearColumns } from './shared';
 import { beat, listNames } from './format';
+import AnimatedHeight from '../../common/AnimatedHeight';
+import { prefersReducedMotion } from '../../../utils/motion';
 import type { StandoutCopy } from './standoutScales';
 
 interface StandoutSlideProps {
@@ -22,25 +24,82 @@ interface StandoutSlideProps {
     explore?: (film: StandoutFilm) => string;
 }
 
+/** Where an opened year's films come in from: the side of the year they're
+ * replacing (-1 earlier, 1 later), or from below (0) when the drawer opens. */
+type Heading = -1 | 0 | 1;
+
+/** Coming in: quick off the mark, a long soft landing. */
+const ARRIVE = { duration: 0.5, ease: [0.22, 1, 0.36, 1] } as const;
+/** Going: brisk, so the next year is never waiting on the last. */
+const DEPART = { duration: 0.18, ease: [0.4, 0, 1, 1] } as const;
+
+/**
+ * The drawer's panels — the hint, or a year's films. Written as whole
+ * `transform`s so they glide on the compositor (see `riseInto`). A year swapped
+ * for another slides out the way it came and the new one in from the side it
+ * sits on in the chart; opening and closing rise and lift.
+ */
+const panel = (still: boolean) =>
+    still
+        ? {
+              enter: { opacity: 0 },
+              center: { opacity: 1, transition: { duration: 0 } },
+              exit: { opacity: 0, transition: { duration: 0 } },
+          }
+        : {
+              enter: (d: Heading) => ({
+                  opacity: 0,
+                  transform: `translate3d(${d * 32}px, ${d ? 0 : 10}px, 0)`,
+              }),
+              center: {
+                  opacity: 1,
+                  transform: 'translate3d(0px, 0px, 0)',
+                  transition: ARRIVE,
+              },
+              exit: (d: Heading) => ({
+                  opacity: 0,
+                  transform: `translate3d(${d * -24}px, ${d ? 0 : -6}px, 0)`,
+                  transition: DEPART,
+              }),
+          };
+
+/**
+ * Each cover in an opened year, dealt up into the row one after another: a
+ * rise, a touch of scale and a fade, cascading left to right. Capped, so a
+ * long year doesn't keep the reader waiting at its far end.
+ */
+const cover = (i: number, still: boolean) =>
+    still
+        ? {}
+        : {
+              initial: { opacity: 0, transform: 'translate3d(0px, 14px, 0) scale(0.92)' },
+              animate: {
+                  opacity: 1,
+                  transform: 'translate3d(0px, 0px, 0) scale(1)',
+                  transitionEnd: { transform: 'none' },
+              },
+              transition: { ...ARRIVE, duration: 0.55, delay: 0.06 + Math.min(i, 8) * 0.04 },
+          };
+
 /** One year's films, opened from the chart: a row of posters, each with its line. */
 const YearFilms: React.FC<{
     year: number;
     films: StandoutFilm[];
     describe: (film: StandoutFilm) => string;
-}> = ({ year, films, describe }) => (
-    <motion.div
-        key={year}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-    >
+    still: boolean;
+}> = ({ year, films, describe, still }) => (
+    <>
         <p className="text-xs font-medium text-slate-400 sm:text-sm">
             {year} · {films.length === 1 ? 'one film' : `${films.length} films`}
         </p>
         {films.length ? (
             <ul className="retro-scrollbar mt-2 flex gap-3 overflow-x-auto pb-2">
-                {films.map((f) => (
-                    <li key={f.film.imdbID} className="flex w-36 shrink-0 gap-2 sm:w-40">
+                {films.map((f, i) => (
+                    <motion.li
+                        key={f.film.imdbID}
+                        className="flex w-36 shrink-0 gap-2 sm:w-40"
+                        {...cover(i, still)}
+                    >
                         <Poster
                             src={f.film.poster}
                             title={f.film.title}
@@ -55,13 +114,13 @@ const YearFilms: React.FC<{
                                 {describe(f)}
                             </p>
                         </div>
-                    </li>
+                    </motion.li>
                 ))}
             </ul>
         ) : (
             <p className="mt-2 text-sm text-slate-500">None that year.</p>
         )}
-    </motion.div>
+    </>
 );
 
 /**
@@ -82,7 +141,17 @@ const StandoutSlide: React.FC<StandoutSlideProps> = ({
     footnote,
     explore,
 }) => {
-    const [open, setOpen] = useState<number | null>(null);
+    const [{ open, heading }, setOpen] = useState<{ open: number | null; heading: Heading }>({
+        open: null,
+        heading: 0,
+    });
+    const still = prefersReducedMotion();
+    const toggle = (y: number) =>
+        setOpen(({ open: was }) =>
+            was === y
+                ? { open: null, heading: 0 }
+                : { open: y, heading: was === null ? 0 : y > was ? 1 : -1 }
+        );
     const { format, scale } = copy.scale;
     const value = standout.years.find((y) => y.year === year)!.value;
     const { next } = standout;
@@ -98,11 +167,10 @@ const StandoutSlide: React.FC<StandoutSlideProps> = ({
         <Slide>
             <Reveal>
                 <Eyebrow color={accent}>{eyebrow}</Eyebrow>
-                <h2 className="mt-3 font-serif text-3xl leading-tight text-balance text-slate-50 sm:text-5xl">
-                    {copy.headline}
-                    {inProgress ? ', so far' : ''}
-                </h2>
             </Reveal>
+            <h2 className="mt-3 font-serif text-3xl leading-tight text-balance text-slate-50 sm:text-5xl">
+                <Masked>{`${copy.headline}${inProgress ? ', so far' : ''}`}</Masked>
+            </h2>
 
             <Reveal step={1}>
                 <p
@@ -138,11 +206,7 @@ const StandoutSlide: React.FC<StandoutSlideProps> = ({
                             delay={beat(5) + 0.4}
                             tall
                             selected={open}
-                            onSelect={
-                                explore
-                                    ? (y) => setOpen((was) => (was === y ? null : y))
-                                    : undefined
-                            }
+                            onSelect={explore ? toggle : undefined}
                         />
                         {footnote && (
                             <p className="mt-4 text-xs text-slate-500 sm:text-sm">* {footnote}</p>
@@ -150,17 +214,41 @@ const StandoutSlide: React.FC<StandoutSlideProps> = ({
                         {explore && (
                             // Swipes along the row scroll it rather than turn the slide.
                             <div data-deck-explore="" className="mt-4">
-                                {opened ? (
-                                    <YearFilms
-                                        year={opened.year}
-                                        films={opened.films}
-                                        describe={explore}
-                                    />
-                                ) : (
-                                    <p className="text-xs text-slate-500 sm:text-sm">
-                                        Tap a year to see its films.
-                                    </p>
-                                )}
+                                {/* The drawer eases to whatever it holds, so the
+                                slide below never jumps; the panel leaving is
+                                popped out of flow so the new one sets the height. */}
+                                <AnimatedHeight className="[transition-duration:480ms]">
+                                    <div className="relative">
+                                        <AnimatePresence
+                                            initial={false}
+                                            mode="popLayout"
+                                            custom={heading}
+                                        >
+                                            <motion.div
+                                                key={opened?.year ?? 'hint'}
+                                                custom={heading}
+                                                variants={panel(still)}
+                                                initial="enter"
+                                                animate="center"
+                                                exit="exit"
+                                                className="w-full"
+                                            >
+                                                {opened ? (
+                                                    <YearFilms
+                                                        year={opened.year}
+                                                        films={opened.films}
+                                                        describe={explore}
+                                                        still={still}
+                                                    />
+                                                ) : (
+                                                    <p className="text-xs text-slate-500 sm:text-sm">
+                                                        Tap a year to see its films.
+                                                    </p>
+                                                )}
+                                            </motion.div>
+                                        </AnimatePresence>
+                                    </div>
+                                </AnimatedHeight>
                             </div>
                         )}
                     </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import CircularImage from '../../common/CircularImage';
-import Slide, { Eyebrow, Reveal } from '../Slide';
+import Slide, { Eyebrow, Masked, Reveal } from '../Slide';
+import { faceHandoff } from './format';
 
 interface TitleCardProps {
     eyebrow: string;
@@ -15,7 +16,9 @@ interface TitleCardProps {
 
 /**
  * The deck's first slide. The deck shows the year's art strongest behind it.
- * The title comes first; a member's face, above it, follows with the subtitle.
+ * The title comes first, rising in a word at a time. A member's face, above it,
+ * follows with the subtitle; when they leave the title it flies up to their
+ * face in the progress bar (see `handoff` in Story).
  */
 const TitleCard: React.FC<TitleCardProps> = ({
     eyebrow,
@@ -31,6 +34,7 @@ const TitleCard: React.FC<TitleCardProps> = ({
                 <div
                     className="mx-auto mb-6 w-fit rounded-full p-1"
                     style={{ boxShadow: `0 0 0 2px ${accent}` }}
+                    data-handoff={faceHandoff(avatar.name)}
                 >
                     <CircularImage
                         src={avatar.src}
@@ -42,10 +46,10 @@ const TitleCard: React.FC<TitleCardProps> = ({
         )}
         <Reveal>
             <Eyebrow color={accent}>{eyebrow}</Eyebrow>
-            <h1 className="mt-4 font-serif text-6xl leading-none text-slate-50 sm:text-8xl">
-                {title}
-            </h1>
         </Reveal>
+        <h1 className="mt-4 font-serif text-6xl leading-none text-slate-50 sm:text-8xl">
+            <Masked>{title}</Masked>
+        </h1>
         {subtitle && (
             <Reveal step={avatar ? 1.5 : 1}>
                 <p className="mt-6 font-serif text-xl italic text-slate-300 sm:text-2xl">

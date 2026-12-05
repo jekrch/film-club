@@ -3,10 +3,20 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import type { Film } from '../../../types/film';
 import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
-import Slide, { Eyebrow, Reveal } from '../Slide';
-import { useArrival } from '../slideClock';
+import Slide, { Eyebrow, Masked, Reveal } from '../Slide';
+import { useArrival, useSettled } from '../slideClock';
 import { give } from '../../../hooks/useSqueeze';
-import { ARRIVE_S, beat, formatScore, MONTHS, numberWord, revealMotion } from './format';
+import {
+    ARRIVE_S,
+    dealtBy,
+    formatScore,
+    MONTHS,
+    numberWord,
+    revealMotion,
+    stepAt,
+    TURN_S,
+    turnTimes,
+} from './format';
 import PosterHand from './PosterHand';
 
 interface MemberPicksProps {
@@ -22,6 +32,9 @@ const screenedOn = (watchDate: string | null | undefined): string | null => {
     return month ? `screened ${month} ${Number(match![2])}` : null;
 };
 
+/** Steps between one card being dealt and the next, still wrapped: a quick deal. */
+const DEAL_EVERY = 0.25;
+
 /** The first director named, for a line that has room for one. */
 const directorOf = (film: Film): string | null => {
     const name = film.director?.split(',')[0]?.trim();
@@ -29,8 +42,8 @@ const directorOf = (film: Film): string | null => {
 };
 
 /**
- * The films they brought to the club, dealt out as a fanned hand of posters
- * with a programme note for each beside it. Pointing at a note lifts its
+ * The films they brought to the club, dealt in their candy wrappers as a
+ * fanned hand and unwrapped one at a time, with a programme note for each beside it. Pointing at a note lifts its
  * poster out of the hand. No scores, save the one line under a pick that drew
  * the highest average of any they've made in all their years, whose poster
  * is lit in the accent.
@@ -39,12 +52,18 @@ const MemberPicks: React.FC<MemberPicksProps> = ({ picks, bestPick, accent }) =>
     const best = new Set(bestPick?.films.map((f) => f.imdbID));
     const [lifted, setLifted] = useState<number | null>(null);
     const count = picks.length;
-    // A poster dealt a half-second apart, each with its note as it lands, so
-    // the hand reads a film at a time; a big hand is dealt quicker, to finish
-    // in about the same time.
-    const dealEvery = Math.min(1, 6 / count);
-    // The programme's last note, which comes in with the last poster.
-    useArrival(beat(1.5 + (count - 1) * dealEvery) + ARRIVE_S);
+    const settled = useSettled();
+    // The hand is dealt wrapped, quickly, then unwrapped a card at a time, each
+    // with its note as it shows, the best saved for last; a big hand is turned
+    // quicker, to finish in about the same time.
+    const turns = turnTimes(
+        picks.map((film) => best.has(film.imdbID)),
+        dealtBy(count, 1, DEAL_EVERY) - 0.2,
+        Math.min(0.65, 2.6 / count)
+    );
+    const noteAt = (i: number): number => turns[i] + TURN_S * 0.6;
+    // The programme's last note, which comes in as the last card turns.
+    useArrival(Math.max(...turns.map((_, i) => noteAt(i))) + ARRIVE_S);
     // A lone pick stands larger, with no hand to fan.
     const sizes =
         count === 1
@@ -55,14 +74,16 @@ const MemberPicks: React.FC<MemberPicksProps> = ({ picks, bestPick, accent }) =>
         <Slide>
             <Reveal>
                 <Eyebrow color={accent}>Your picks</Eyebrow>
-                <h2 className="mt-2 font-serif text-3xl leading-tight text-balance text-slate-50 sm:text-5xl">
+            </Reveal>
+            <h2 className="mt-2 font-serif text-3xl leading-tight text-balance text-slate-50 sm:text-5xl">
+                <Masked>
                     You picked{' '}
                     <em className="not-italic" style={{ color: accent }}>
                         {numberWord(count)}
                     </em>{' '}
-                    film{count === 1 ? '' : 's'} at the candy shop
-                </h2>
-            </Reveal>
+                    {`film${count === 1 ? '' : 's'} at the candy shop`}
+                </Masked>
+            </h2>
 
             <div
                 className="flex flex-col items-center lg:flex-row lg:items-center lg:gap-12"
@@ -75,7 +96,9 @@ const MemberPicks: React.FC<MemberPicksProps> = ({ picks, bestPick, accent }) =>
                     onLift={setLifted}
                     lit={(film) => !!bestPick && best.has(film.imdbID)}
                     accent={accent}
-                    dealEvery={dealEvery}
+                    dealEvery={DEAL_EVERY}
+                    turns={turns}
+                    crown={count > 1 && bestPick ? (film) => best.has(film.imdbID) : undefined}
                     className="shrink-0 pb-4"
                 />
 
@@ -96,7 +119,7 @@ const MemberPicks: React.FC<MemberPicksProps> = ({ picks, bestPick, accent }) =>
                                     paddingTop: give('0.75rem', '0.4rem'),
                                     paddingBottom: give('0.75rem', '0.4rem'),
                                 }}
-                                {...revealMotion(1.5 + i * dealEvery)}
+                                {...revealMotion(stepAt(noteAt(i)), settled)}
                                 onMouseEnter={() => setLifted(i)}
                                 onMouseLeave={() => setLifted(null)}
                             >

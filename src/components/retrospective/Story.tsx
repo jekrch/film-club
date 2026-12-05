@@ -18,7 +18,9 @@ import LeaveDialog from './LeaveDialog';
 import Mosaic from './Mosaic';
 import StillsBackdrop from './StillsBackdrop';
 import StoryProgress from './StoryProgress';
-import { ArrivalContext } from './slideClock';
+import { depart, land, type Departures } from './handoff';
+import { preloadSlide, type SlideImage } from './preload';
+import { ArrivalContext, SettledContext } from './slideClock';
 import { countWords, readingHold } from './slides/format';
 import { FaceStack } from './slides/shared';
 
@@ -45,6 +47,11 @@ export interface StorySlide {
      * draws the reel itself, at its top.)
      */
     reel?: string[];
+    /**
+     * The posters and faces the slide shows, to be decoded while the slide
+     * before it is up, along with its stills and reel (see `preloadSlide`).
+     */
+    images?: SlideImage[];
     /**
      * The least the slide holds when the deck is playing itself, for one that
      * plays out on a timeline of its own. The deck otherwise times each slide
@@ -178,6 +185,56 @@ const SETTLE: Variants = {
     },
 };
 
+/** How far a slide drifts as it comes and goes, in px, the way the reader is moving. */
+const DRIFT_PX = 24;
+
+/**
+ * A slide coming and going. Coming, it fades up a beat behind the one leaving,
+ * drifting in from the side the reader is heading toward; leaving, it drifts
+ * off the other way, its lines going first and its headline last (see
+ * `leaveMotion`), the slide itself fading only once they've begun. The two
+ * never sit at full strength together. `custom` is the direction: 1 forward,
+ * -1 back, 0 for none (the first slide).
+ *
+ * Opacity and a translate, both of which the compositor runs; scaling the
+ * slide as well drew its type and posters soft and shimmering until it
+ * settled. The translate is dropped once in, so the slide isn't a containing
+ * block for anything fixed inside it.
+ */
+const SLIDE: Variants = {
+    enter: (direction: number) => ({
+        opacity: 0,
+        transform: `translateX(${direction * DRIFT_PX}px)`,
+    }),
+    shown: {
+        opacity: 1,
+        transform: 'translateX(0px)',
+        transition: { duration: 0.7, delay: 0.25, ease: [0.22, 1, 0.36, 1] },
+        transitionEnd: { transform: 'none' },
+    },
+    gone: (direction: number) => ({
+        opacity: 0,
+        transform: ['translateX(0px)', `translateX(${-direction * DRIFT_PX}px)`],
+        transition: {
+            opacity: { duration: 0.2, delay: 0.14, ease: 'easeIn' },
+            transform: { duration: 0.34, ease: [0.4, 0, 1, 1] },
+        },
+    }),
+};
+
+/** Reduced motion: cuts. */
+const CUT: Variants = {
+    enter: { opacity: 1 },
+    shown: { opacity: 1, transition: { duration: 0 } },
+    gone: { opacity: 0, transition: { duration: 0 } },
+};
+
+/**
+ * A tap this close to a slide's last line arriving, in seconds, moves on
+ * rather than finishing the slide: there's nothing left worth landing early.
+ */
+const FINISH_GRACE_S = 0.3;
+
 /** The art behind a slide that doesn't ask for more: there, but under the words. */
 const QUIET_ART = 0.14;
 
@@ -284,6 +341,11 @@ const SWIPE_PX = 50;
  * deck going by itself, a slide every few seconds, and pauses it again; holding
  * a slide pauses it too. Moving by hand while it plays restarts the slide's
  * clock rather than fighting it. Reduced motion makes the transitions cuts.
+ *
+ * A slide plays its lines in the first time it's shown. A tap (or the arrow
+ * key, or the next control) while it's still playing lands the rest at once
+ * instead of moving on, so an eager reader never skips a slide's payoff; the
+ * next tap moves on. A slide the reader comes back to is simply there, played.
  */
 const Story: React.FC<StoryProps> = ({
     slides,
@@ -311,6 +373,28 @@ const Story: React.FC<StoryProps> = ({
     const [leaving, setLeaving] = useState<string | null>(null);
     const navigate = useNavigate();
 
+    // Which slides have been seen, and which way the reader last moved: kept
+    // up as the index changes, however it changes (a tap, the address, the
+    // browser's back), and started over for a new deck.
+    const [shown, setShown] = useState(() => ({
+        slides,
+        index,
+        seen: new Set<unknown>(),
+        direction: 0,
+    }));
+    let view = shown;
+    if (shown.slides !== slides) {
+        view = { slides, index, seen: new Set(), direction: 0 };
+    } else if (shown.index !== index) {
+        view = {
+            slides,
+            index,
+            seen: new Set(shown.seen).add(slides[shown.index]?.node),
+            direction: Math.sign(index - shown.index),
+        };
+    }
+    if (view !== shown) setShown(view);
+
     // A link in a slide that leaves the retrospective asks first; the
     // closing slides' links to other retrospectives just go.
     const onClickCapture = (event: React.MouseEvent) => {
@@ -327,15 +411,91 @@ const Story: React.FC<StoryProps> = ({
         else window.location.assign(leaving);
     };
 
+    /** Anything carried from the slide being left, waiting for the next to be laid out. */
+    const departures = useRef<{ from: Departures; returning: boolean } | null>(null);
+    /** Calls off whatever is mid-flight. */
+    const grounded = useRef<(() => void) | null>(null);
+    const deckRef = useRef<HTMLDivElement>(null);
+    const barRef = useRef<HTMLDivElement>(null);
+    const layerRef = useRef<HTMLDivElement>(null);
+    const slideElements = useRef(new Map<string, HTMLElement>());
+
     const go = useCallback(
         (next: number) => {
             if (next < 0 || next >= slides.length || next === index) return;
+            grounded.current?.();
+            grounded.current = null;
+            departures.current = still
+                ? null
+                : {
+                      from: depart(slideElements.current.get(slides[index].id), barRef.current),
+                      returning: view.seen.has(slides[next].node),
+                  };
             onIndexChange(next);
         },
-        [index, slides.length, onIndexChange]
+        [index, slides, onIndexChange, still, view.seen]
     );
 
     const touched = useCallback(() => setLastTouch(Date.now()), []);
+
+    const slide = slides[index];
+    // A slide is held for as long as it takes to read: measured once it's
+    // mounted, from when its lines said they'd be in and the words it shows.
+    // A settled slide's lines are all in from the start.
+    const arrivals = useRef<Arrivals>({ latest: new WeakMap(), reporters: new WeakMap() });
+    const [measured, setMeasured] = useState<{ node: unknown; ms: number } | null>(null);
+    const slideNode = slide.node as object;
+    /** Played before, or landed early by a tap: everything on it simply there. */
+    const settled = view.seen.has(slideNode);
+    useLayoutEffect(() => {
+        const element = slideElements.current.get(slide.id);
+        if (!element) return;
+        setMeasured({
+            node: slideNode,
+            ms: readingHold(
+                settled ? 0 : (arrivals.current.latest.get(slideNode) ?? 0),
+                countWords(visibleText(element)),
+                still || settled
+            ),
+        });
+    }, [slide.id, slideNode, still, settled]);
+    const readMs = measured?.node === slideNode ? measured.ms : SLIDE_MS;
+
+    // When the slide began playing in, to tell a tap that should land the
+    // rest of it from one that should move on.
+    const playingSince = useRef(0);
+    useLayoutEffect(() => {
+        playingSince.current = performance.now();
+    }, [slideNode]);
+
+    // Once this slide has landed, and so has nothing left to stutter, the next
+    // one's images are fetched and decoded, so none of them pops in partway
+    // through its own entrance.
+    const next = slides[index + 1];
+    useEffect(() => {
+        if (!next) return;
+        const landsIn = settled || still ? 0 : (arrivals.current.latest.get(slideNode) ?? 0);
+        const timer = window.setTimeout(() => preloadSlide(next), landsIn * 1000);
+        return () => window.clearTimeout(timer);
+    }, [next, slideNode, settled, still]);
+
+    /** Lands everything still to come on this slide. */
+    const finish = useCallback(
+        () => setShown((s) => ({ ...s, seen: new Set(s.seen).add(slideNode) })),
+        [slideNode]
+    );
+
+    /** On, by the reader's hand: lands the slide first if it's still coming in. */
+    const forward = useCallback(() => {
+        if (!settled && !still) {
+            const due = arrivals.current.latest.get(slideNode) ?? 0;
+            if (performance.now() - playingSince.current < (due - FINISH_GRACE_S) * 1000) {
+                finish();
+                return;
+            }
+        }
+        go(index + 1);
+    }, [settled, still, slideNode, finish, go, index]);
 
     // Keyboard.
     useEffect(() => {
@@ -344,7 +504,7 @@ const Story: React.FC<StoryProps> = ({
             if (event.key === 'ArrowRight' || event.key === ' ') {
                 event.preventDefault();
                 touched();
-                go(index + 1);
+                forward();
             } else if (event.key === 'ArrowLeft') {
                 event.preventDefault();
                 touched();
@@ -357,32 +517,36 @@ const Story: React.FC<StoryProps> = ({
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [go, index, onClose, touched, leaving, present]);
+    }, [go, forward, index, onClose, touched, leaving, present]);
 
-    const slide = slides[index];
-    // A slide is held for as long as it takes to read: measured once it's
-    // mounted, from when its lines said they'd be in and the words it shows.
-    const arrivals = useRef<Arrivals>({ latest: new WeakMap(), reporters: new WeakMap() });
-    const slideElements = useRef(new Map<string, HTMLElement>());
-    const [measured, setMeasured] = useState<{ node: unknown; ms: number } | null>(null);
-    const slideNode = slide.node as object;
+    // Once the next slide is in the page, carry over anything it shares with
+    // the last. A frame later, so it has laid itself out (squeezed to fit,
+    // say) before anything is measured.
     useLayoutEffect(() => {
-        const element = slideElements.current.get(slide.id);
-        if (!element) return;
-        setMeasured({
-            node: slideNode,
-            ms: readingHold(
-                arrivals.current.latest.get(slideNode) ?? 0,
-                countWords(visibleText(element)),
-                still
-            ),
+        const pending = departures.current;
+        departures.current = null;
+        if (!pending?.from.size) return;
+        const frame = requestAnimationFrame(() => {
+            const layer = layerRef.current;
+            const deck = deckRef.current;
+            if (!layer || !deck) return;
+            grounded.current = land(
+                pending.from,
+                slideElements.current.get(slide.id),
+                barRef.current,
+                layer,
+                deck,
+                pending.returning
+            );
         });
-    }, [slide.id, slideNode, still]);
-    const readMs = measured?.node === slideNode ? measured.ms : SLIDE_MS;
+        return () => cancelAnimationFrame(frame);
+    }, [slide.id, slideNode]);
+    useEffect(() => () => grounded.current?.(), []);
 
-    // Moving on by itself, when asked to. It stops at the last slide.
+    // Moving on by itself, when asked to. It stops at the last slide. A
+    // settled slide is held only as long as it takes to read.
     const running = autoplay && !held && leaving === null && present && index < slides.length - 1;
-    const holdMs = Math.max(readMs, slide.holdMs ?? 0);
+    const holdMs = settled ? readMs : Math.max(readMs, slide.holdMs ?? 0);
     useEffect(() => {
         if (!running) return;
         const timer = window.setTimeout(() => go(index + 1), holdMs);
@@ -425,7 +589,7 @@ const Story: React.FC<StoryProps> = ({
             go(dx < 0 ? index + 1 : index - 1);
             return;
         }
-        go(index + 1);
+        forward();
     };
 
     const onPointerCancel = () => {
@@ -460,6 +624,7 @@ const Story: React.FC<StoryProps> = ({
             role="region"
             aria-roledescription="slideshow"
             aria-label="Retrospective"
+            ref={deckRef}
             custom={origin}
             variants={still ? FADE : IRIS}
             initial="shut"
@@ -518,47 +683,49 @@ const Story: React.FC<StoryProps> = ({
                     </motion.div>
                 </div>
 
-                {/* A crossfade: the outgoing slide fades quickly while the next
-                comes up a beat behind it, so the two never sit at full
-                strength together. Opacity alone, which the compositor runs:
-                scaling the slide as well drew its type and posters soft and
-                shimmering until it settled, and each line has its own rise. */}
-                {/* The slides end where the bar begins. */}
+                {/* The slides, one coming as the last goes (see SLIDE), ending
+                where the bar begins. A slide that settles while it's up (a tap
+                landing the rest of it) is put in afresh, settled. */}
                 <div className="absolute inset-x-0 top-0 bottom-[var(--bar)]">
-                    <AnimatePresence initial={false}>
+                    {/* Not `initial={false}` here: Motion hands that down to
+                    everything inside, and the first slide's lines would never
+                    play in. Only its own fade is skipped, under the iris. */}
+                    <AnimatePresence custom={view.direction}>
                         <motion.div
                             key={slide.id}
                             ref={(element: HTMLDivElement | null) => {
                                 if (element) slideElements.current.set(slide.id, element);
                             }}
                             className="absolute inset-0"
-                            initial={still ? false : { opacity: 0 }}
-                            animate={{
-                                opacity: 1,
-                                transition: still
-                                    ? { duration: 0 }
-                                    : { duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] },
-                            }}
-                            exit={{
-                                opacity: 0,
-                                transition: { duration: still ? 0 : 0.3, ease: 'easeIn' },
-                            }}
+                            custom={view.direction}
+                            variants={still ? CUT : SLIDE}
+                            initial={still || view.direction === 0 ? false : 'enter'}
+                            animate="shown"
+                            exit="gone"
                             aria-live="polite"
                         >
                             <ArrivalContext.Provider
                                 value={reporterFor(arrivals.current, slideNode)}
                             >
-                                {slide.node}
+                                <SettledContext.Provider value={settled}>
+                                    <React.Fragment key={settled ? 'settled' : 'playing'}>
+                                        {slide.node}
+                                    </React.Fragment>
+                                </SettledContext.Provider>
                             </ArrivalContext.Provider>
                         </motion.div>
                     </AnimatePresence>
                 </div>
 
-                <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.25rem)] sm:gap-3 sm:px-6">
+                <div
+                    ref={barRef}
+                    className="absolute inset-x-0 top-0 z-10 flex items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.25rem)] sm:gap-3 sm:px-6"
+                >
                     {faces && faces.length > 0 && (
                         <FaceStack
                             faces={faces}
                             size="h-4 w-4 sm:h-5 sm:w-5"
+                            handoff
                             className="!-space-x-1"
                         />
                     )}
@@ -652,7 +819,7 @@ const Story: React.FC<StoryProps> = ({
                                 type="button"
                                 onClick={() => {
                                     touched();
-                                    go(index + 1);
+                                    forward();
                                 }}
                                 disabled={index === slides.length - 1}
                                 className={CONTROL}
@@ -696,6 +863,14 @@ const Story: React.FC<StoryProps> = ({
                     {player && <div className="w-[72px] shrink-0 sm:w-[80px]" aria-hidden="true" />}
                 </div>
             </motion.div>
+
+            {/* What's carried from one slide to the next flies here, over
+            everything (see handoff). */}
+            <div
+                ref={layerRef}
+                className="pointer-events-none absolute inset-0 z-30"
+                aria-hidden="true"
+            />
 
             <LeaveDialog
                 open={leaving !== null}

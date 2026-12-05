@@ -1,5 +1,8 @@
 import React, { useId } from 'react';
+import { motion } from 'framer-motion';
 import { resolveTrophyIcon } from '../../common/trophyIcons';
+import { useStill } from '../slideClock';
+import { beat, MOTION, SETTLE } from './format';
 
 /**
  * Film-festival dressing for the trophy slides: the laurel branches that frame
@@ -184,13 +187,25 @@ const FROND_LEAFLETS: string[] = (() => {
     return leaflets;
 })();
 
+/** Leaflets come off the rib two at a time, one each side. */
+const FROND_PAIRS: string[][] = Array.from({ length: FROND_LEAFLETS.length / 2 }, (_, i) =>
+    FROND_LEAFLETS.slice(i * 2, i * 2 + 2)
+);
+
+/** When the frond starts to grow, and how long its rib takes to draw, in seconds. */
+const GROW_AT = beat(0);
+const GROW_S = 1.8;
+
 /**
  * A gilded palm frond, large and faint, for lying behind a slide. The host
  * positions it with `className`; it fades off at its stalk so it never ends
- * in a hard edge.
+ * in a hard edge. It grows in: the rib draws itself up from the stalk, and the
+ * leaflets open off it in turn as it passes. On a settled slide, or for reduced
+ * motion, it's simply there.
  */
 export const PalmFrond: React.FC<{ className?: string }> = ({ className = '' }) => {
     const gradient = useId();
+    const still = useStill();
     return (
         <svg
             viewBox="0 0 200 200"
@@ -200,16 +215,31 @@ export const PalmFrond: React.FC<{ className?: string }> = ({ className = '' }) 
             <defs>
                 <GoldGradient id={gradient} x1="170" y1="10" x2="20" y2="190" />
             </defs>
-            <path
+            <motion.path
                 d={FROND_RIB}
                 fill="none"
                 stroke={`url(#${gradient})`}
                 strokeWidth="1.6"
                 strokeLinecap="round"
+                initial={still ? false : { pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: GROW_S, delay: GROW_AT, ease: SETTLE }}
             />
             <g fill={`url(#${gradient})`}>
-                {FROND_LEAFLETS.map((d) => (
-                    <path key={d} d={d} />
+                {FROND_PAIRS.map((pair, i) => (
+                    <motion.g
+                        key={pair[0]}
+                        initial={still ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{
+                            ...MOTION.whisper,
+                            delay: GROW_AT + 0.25 + (i / FROND_PAIRS.length) * GROW_S,
+                        }}
+                    >
+                        {pair.map((d) => (
+                            <path key={d} d={d} />
+                        ))}
+                    </motion.g>
                 ))}
             </g>
         </svg>
@@ -222,6 +252,7 @@ export const GILT = '#e3c172';
 /**
  * An award's emblem, engraved rather than struck: a hairline gilt ring with the
  * emblem drawn in the same gold, nothing filled, so it sits with the laurels.
+ * It comes in with whatever line it sits on.
  */
 export const Emblem: React.FC<{ award: string }> = ({ award }) => {
     const Icon = resolveTrophyIcon(award);

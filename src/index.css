@@ -350,6 +350,24 @@ body {
     background: rgba(242, 245, 248, 0.4);
 }
 
+/* A scrolling slide's headline, held at the top while the rest passes under
+   it (see usePin), and the soft band it sits on: a dimmed, blurred wash of
+   the art that fades away below the headline rather than ending at a line,
+   coming up only as something scrolls under (usePin sets its opacity). */
+[data-pinned] {
+    position: sticky;
+    z-index: 10;
+}
+.retro-pin-band {
+    z-index: 5;
+    background: color-mix(in srgb, var(--color-page) 80%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent);
+    opacity: 0;
+}
+
 .swiper-scrollbar {
     /* Make the scrollbar track slightly thicker */
     height: 10px !important; /* Default is often 4px or 6px. Adjust as needed. */

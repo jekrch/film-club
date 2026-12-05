@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
+import { useSettled } from '../slideClock';
 import { give } from '../../../hooks/useSqueeze';
 import { Headshot, Poster } from './shared';
 import { faceSteps, formatCredit, headshotFor, numberWord, revealMotion } from './format';
@@ -20,6 +21,7 @@ interface ClubFacesProps {
  */
 const ClubFaces: React.FC<ClubFacesProps> = ({ faces, reel, accent }) => {
     const { people } = faceSteps(faces.map((face) => face.credits.length));
+    const settled = useSettled();
     return (
         <Slide reel={reel}>
             <Reveal>
@@ -59,7 +61,7 @@ const ClubFaces: React.FC<ClubFacesProps> = ({ faces, reel, accent }) => {
                                             <motion.li
                                                 key={film.imdbID}
                                                 className="flex items-center gap-2"
-                                                {...revealMotion(people[i].things[j])}
+                                                {...revealMotion(people[i].things[j], settled)}
                                             >
                                                 <Poster
                                                     src={film.poster}

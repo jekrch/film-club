@@ -1,19 +1,20 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { give } from '../../../hooks/useSqueeze';
-import { prefersReducedMotion } from '../../../utils/motion';
 import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
-import { Poster } from './shared';
+import { useStill } from '../slideClock';
+import { MonthLetter, Poster, YearColumns } from './shared';
 import {
     beat,
     calendarLandings,
     calendarPosterWidth,
+    dropTilt,
     hoursOf,
     landOnStack,
     MONTHS,
-    SETTLE,
     yearOnYear,
+    MOTION,
 } from './format';
 
 interface MemberCountProps {
@@ -49,7 +50,7 @@ const PosterCalendar: React.FC<{
     accent: string;
     delay: number;
 }> = ({ films, accent, delay }) => {
-    const still = prefersReducedMotion();
+    const still = useStill();
     const club = MONTHS.map((_, m) =>
         films.club.filter((f) => f.parsedWatchDate.getUTCMonth() === m)
     );
@@ -62,36 +63,46 @@ const PosterCalendar: React.FC<{
         <div>
             {/* Three rows on one twelve-column grid, so every month's posters,
                 letter and dots share a column and every letter one baseline. */}
-            <div className="grid grid-cols-12 items-end gap-1 sm:gap-2">
-                {club.map((screenings, month) => (
-                    <div
-                        key={MONTHS[month]}
-                        className="flex w-full min-w-0 flex-col-reverse items-center gap-1"
-                    >
-                        {screenings.map((film) => (
-                            <motion.div
-                                key={film.imdbID}
-                                className={`w-full ${width}`}
-                                {...landOnStack(landings.get(film.imdbID)!)}
-                            >
-                                <Poster src={film.poster} title={film.title} className="w-full" />
-                            </motion.div>
-                        ))}
-                    </div>
-                ))}
-            </div>
-            <div
-                className="mt-1.5 grid grid-cols-12 gap-1 border-t border-slate-100/10 pt-1.5 sm:gap-2"
-                aria-hidden="true"
-            >
-                {MONTHS.map((month) => (
-                    <span
-                        key={month}
-                        className="text-center font-sans text-[10px] font-semibold tracking-wider text-slate-500 uppercase sm:text-xs"
-                    >
-                        {month[0]}
-                    </span>
-                ))}
+            <div>
+                <div className="grid grid-cols-12 items-end gap-1 sm:gap-2">
+                    {club.map((screenings, month) => (
+                        <div
+                            key={MONTHS[month]}
+                            className="flex w-full min-w-0 flex-col-reverse items-center gap-1"
+                        >
+                            {screenings.map((film, i) => (
+                                <motion.div
+                                    key={film.imdbID}
+                                    className={`w-full ${width}`}
+                                    {...landOnStack(
+                                        landings.get(film.imdbID)!,
+                                        still,
+                                        dropTilt(month + i)
+                                    )}
+                                >
+                                    <Poster
+                                        src={film.poster}
+                                        title={film.title}
+                                        className="w-full"
+                                    />
+                                </motion.div>
+                            ))}
+                        </div>
+                    ))}
+                </div>
+                <div
+                    className="mt-1.5 grid grid-cols-12 gap-1 border-t border-slate-100/10 pt-1.5 sm:gap-2"
+                    aria-hidden="true"
+                >
+                    {MONTHS.map((month, m) => (
+                        <MonthLetter
+                            key={month}
+                            month={m}
+                            start={delay}
+                            className="text-center font-sans text-[10px] font-semibold tracking-wider text-slate-500 uppercase sm:text-xs"
+                        />
+                    ))}
+                </div>
             </div>
             {hasOwn && (
                 <div className="mt-1.5 grid grid-cols-12 items-start gap-1 sm:gap-2">
@@ -101,11 +112,7 @@ const PosterCalendar: React.FC<{
                             className="flex flex-wrap justify-center gap-[3px]"
                             initial={still ? false : { opacity: 0 }}
                             animate={{ opacity: 1 }}
-                            transition={{
-                                duration: 0.9,
-                                delay: delay + 0.6 + month * 0.09,
-                                ease: 'easeInOut',
-                            }}
+                            transition={{ ...MOTION.whisper, delay: delay + 0.6 + month * 0.09 }}
                         >
                             {logged.map((l) => (
                                 <LogDot
@@ -122,72 +129,12 @@ const PosterCalendar: React.FC<{
     );
 };
 
-/**
- * Their club films in each year since their first, a column a year with this
- * one in their colour. Club films only, so a year is measured the same way
- * whether or not they kept a log in it.
- */
-const YearsRow: React.FC<{
-    history: MemberRetrospective['count']['history'];
-    accent: string;
-    delay: number;
-}> = ({ history, accent, delay }) => {
-    const still = prefersReducedMotion();
-    const peak = Math.max(1, ...history.map((h) => h.withClub));
-    const current = history[history.length - 1].year;
-    const summary = history.map((h) => `${h.year}: ${h.withClub}`).join(', ');
-
-    return (
-        <div role="img" aria-label={`Club films by year — ${summary}`}>
-            <p className="font-sans text-xs font-medium text-slate-500 sm:text-sm">
-                Your years with the club
-            </p>
-            <div className="mt-2 flex items-end gap-2 sm:gap-3">
-                {history.map((h, i) => {
-                    const isNow = h.year === current;
-                    return (
-                        <div key={h.year} className="flex w-6 flex-col items-center sm:w-7">
-                            <span
-                                className="font-serif text-xs text-slate-500 tabular-nums sm:text-sm"
-                                style={isNow ? { color: accent } : undefined}
-                            >
-                                {h.withClub}
-                            </span>
-                            <motion.div
-                                className={`mt-1 w-full rounded-t-[2px] ${isNow ? '' : 'bg-slate-500/40'}`}
-                                style={{
-                                    height: `max(2px, calc(${h.withClub / peak} * ${give('2.75rem', '1.5rem')}))`,
-                                    transformOrigin: 'bottom',
-                                    ...(isNow ? { backgroundColor: accent } : {}),
-                                }}
-                                initial={still ? false : { scaleY: 0 }}
-                                animate={{ scaleY: 1 }}
-                                transition={{
-                                    duration: 1,
-                                    delay: delay + i * 0.09,
-                                    ease: SETTLE,
-                                }}
-                            />
-                            <span
-                                className="mt-1 text-[10px] text-slate-500 tabular-nums sm:text-xs"
-                                style={isNow ? { color: accent } : undefined}
-                            >
-                                ’{String(h.year).slice(2)}
-                            </span>
-                        </div>
-                    );
-                })}
-            </div>
-        </div>
-    );
-};
-
 /** One figure of the split, with the mark that keys it to the calendar. */
-const KeyedFigure: React.FC<{ label: string; value: number; mark: React.ReactNode }> = ({
-    label,
-    value,
-    mark,
-}) => (
+const KeyedFigure: React.FC<{
+    label: string;
+    value: number;
+    mark: React.ReactNode;
+}> = ({ label, value, mark }) => (
     <div>
         <dt className="flex items-center gap-2 text-sm text-slate-400">
             <span aria-hidden="true">{mark}</span>
@@ -268,8 +215,17 @@ const MemberCount: React.FC<MemberCountProps> = ({
                         style={{ marginTop: give('2rem', '1rem') }}
                     >
                         {count.history.length > 1 && (
-                            <YearsRow
-                                history={count.history}
+                            <YearColumns
+                                label="Your years with the club"
+                                columns={count.history.map((h) => ({
+                                    year: h.year,
+                                    value: h.withClub,
+                                }))}
+                                year={count.history[count.history.length - 1].year}
+                                format={String}
+                                scale={(v) =>
+                                    v / Math.max(1, ...count.history.map((h) => h.withClub))
+                                }
                                 accent={accent}
                                 delay={beat(closingStep) + 0.4}
                             />

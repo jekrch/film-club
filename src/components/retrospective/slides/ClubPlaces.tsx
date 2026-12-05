@@ -1,10 +1,10 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { prefersReducedMotion } from '../../../utils/motion';
 import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
-import Slide, { Eyebrow, Reveal } from '../Slide';
+import Slide, { Eyebrow, Masked, Reveal } from '../Slide';
+import { useArrival, useStill } from '../slideClock';
 import { Poster } from './shared';
-import { beat, inTurn, numberWord, SETTLE } from './format';
+import { beat, columnBuild, growColumn, inTurn, numberWord } from './format';
 
 interface ClubPlacesProps {
     places: NonNullable<ClubRetrospective['places']>;
@@ -51,7 +51,7 @@ const End: React.FC<{ label: string; film: ClubPlacesProps['places']['oldest'] }
  * counts are set against the year before when there was one.
  */
 const ClubPlaces: React.FC<ClubPlacesProps> = ({ places, accent }) => {
-    const still = prefersReducedMotion();
+    const still = useStill();
     const { countries, decades, averageYear, oldest, newest, previousYear } = places;
     const most = Math.max(...countries.map((c) => c.y));
     const tallest = Math.max(...decades.map((d) => d.y));
@@ -62,17 +62,27 @@ const ClubPlaces: React.FC<ClubPlacesProps> = ({ places, accent }) => {
         { shown: true, after: 2 },
         { shown: true, after: 0 },
     ]);
+    // Through the decades in order, then the one most of our films came from.
+    const busiest = decades.findIndex((d) => d.y === tallest);
+    const build = columnBuild(
+        decades.length,
+        busiest < 0 ? null : busiest,
+        beat(decadesStep) + 0.4
+    );
+    useArrival(build.end);
 
     return (
         <Slide>
             <Reveal>
                 <Eyebrow color={accent}>Our illustrious breadth</Eyebrow>
-                <h2 className="mt-3 font-serif text-3xl leading-tight text-slate-50 sm:text-5xl">
-                    {capitalised(numberWord(countries.length))}{' '}
-                    {countries.length === 1 ? 'country' : 'countries'}, {numberWord(decades.length)}{' '}
-                    {decades.length === 1 ? 'decade' : 'decades'}
-                </h2>
             </Reveal>
+            <h2 className="mt-3 font-serif text-3xl leading-tight text-slate-50 sm:text-5xl">
+                <Masked>
+                    {`${capitalised(numberWord(countries.length))} ${
+                        countries.length === 1 ? 'country' : 'countries'
+                    }, ${numberWord(decades.length)} ${decades.length === 1 ? 'decade' : 'decades'}`}
+                </Masked>
+            </h2>
             {previousYear && (
                 <Reveal step={changeStep}>
                     <p className="mt-2 text-base text-slate-400 sm:text-lg">
@@ -107,19 +117,14 @@ const ClubPlaces: React.FC<ClubPlacesProps> = ({ places, accent }) => {
                                 className="flex flex-1 flex-col items-center gap-1"
                             >
                                 <motion.div
-                                    className="w-full max-w-10 origin-bottom rounded-t-sm"
+                                    className="w-full max-w-10 rounded-t-sm"
                                     style={{
                                         height: `${(decade.y / tallest) * 72}px`,
                                         backgroundColor: accent,
                                         opacity: 0.4 + (decade.y / tallest) * 0.6,
+                                        transformOrigin: '50% 100%',
                                     }}
-                                    initial={still ? false : { scaleY: 0 }}
-                                    animate={{ scaleY: 1 }}
-                                    transition={{
-                                        delay: beat(decadesStep) + 0.4 + i * 0.1,
-                                        duration: 1,
-                                        ease: SETTLE,
-                                    }}
+                                    {...growColumn(build.columns[i], still)}
                                 />
                                 <span className="text-[10px] text-slate-400 sm:text-xs">
                                     {decade.name.replace(/^\d\d/, "'")}

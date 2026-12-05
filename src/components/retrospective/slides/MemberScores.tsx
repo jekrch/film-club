@@ -1,28 +1,35 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { prefersReducedMotion } from '../../../utils/motion';
 import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
-import { beat, SETTLE } from './format';
+import { useArrival, useStill } from '../slideClock';
+import { beat, columnBuild, columnLabel, growColumn } from './format';
 
 interface MemberScoresProps {
     scores: NonNullable<MemberRetrospective['scores']>;
     accent: string;
 }
 
+const tenths = (n: number): string => n.toFixed(1);
+
 /**
- * How they scored the club's films this year: the average, and the shape of it.
- * Only club scores count here; their own log gets one line of its own.
+ * How they scored the club's films this year: the average and the shape of
+ * it. The columns rise along the scale, each figure
+ * there as its column lands, and the score they gave most rises last, on its
+ * own. Only club scores count here; their own log gets one line of its own.
  */
 const MemberScores: React.FC<MemberScoresProps> = ({ scores, accent }) => {
-    const still = prefersReducedMotion();
+    const still = useStill();
     const tallest = Math.max(1, ...scores.distribution.map((d) => d.count));
+    const most = scores.distribution.findIndex((d) => d.count === tallest);
+    const build = columnBuild(scores.distribution.length, most < 0 ? null : most, beat(1) + 0.4);
+    useArrival(build.end);
     return (
         <Slide>
             <Reveal>
                 <Eyebrow color={accent}>Your club scores</Eyebrow>
                 <p className="mt-4 font-figures figures-trim lining-nums text-[5.5rem] leading-none text-slate-50 sm:text-[8rem]">
-                    {scores.average.toFixed(1)}
+                    {tenths(scores.average)}
                 </p>
                 <p className="font-serif text-2xl text-slate-200 sm:text-3xl">
                     your average score across the {scores.count} club film
@@ -34,28 +41,28 @@ const MemberScores: React.FC<MemberScoresProps> = ({ scores, accent }) => {
                     How many club films you gave each score
                 </p>
                 <div className="mt-3 flex max-w-lg items-end gap-1.5 sm:gap-2">
-                    {scores.distribution.map(({ score, count }) => (
+                    {scores.distribution.map(({ score, count }, i) => (
                         <div
                             key={score}
                             className="flex flex-1 flex-col items-center gap-1"
                             aria-label={`Score ${score}: ${count} film${count === 1 ? '' : 's'}`}
                         >
                             {count > 0 && (
-                                <span className="font-serif text-xs text-slate-400">{count}</span>
+                                <motion.span
+                                    className="font-serif text-xs text-slate-400"
+                                    {...columnLabel(build.columns[i], still)}
+                                >
+                                    {count}
+                                </motion.span>
                             )}
                             <motion.div
-                                className="w-full origin-bottom rounded-t-sm"
+                                className="w-full rounded-t-sm"
                                 style={{
                                     height: `${Math.max(2, (count / tallest) * 96)}px`,
                                     backgroundColor: count ? accent : 'rgba(242,245,248,0.12)',
+                                    transformOrigin: '50% 100%',
                                 }}
-                                initial={still ? false : { scaleY: 0 }}
-                                animate={{ scaleY: 1 }}
-                                transition={{
-                                    delay: beat(1) + 0.4 + score * 0.08,
-                                    duration: 1,
-                                    ease: SETTLE,
-                                }}
+                                {...growColumn(build.columns[i], still)}
                             />
                             {/* The x axis is the popcorn scale: a bucket over each score, empty at 0. */}
                             <img

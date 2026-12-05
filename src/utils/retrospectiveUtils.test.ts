@@ -432,9 +432,30 @@ describe('buildClubRetrospective', () => {
             // Andy's 7s are a three-way tie; the earliest screening wins it.
             ['Andy', irma.imdbID, 7, nadja.imdbID, 3.5],
             ['Gabe', fisher.imdbID, 8, nadja.imdbID, 3],
-            ['Jacob', z.imdbID, 8, odyssey.imdbID, 3],
+            // Jacob's 3 is for the popcorn pod, which doesn't count toward either.
+            ['Jacob', z.imdbID, 8, narcissus.imdbID, 4.5],
             ['Joey', irma.imdbID, 7, nadja.imdbID, 2],
         ]);
+    });
+
+    it('never makes a popcorn pod anyone\'s favourite', () => {
+        const pod = film('tt2600010', 'Another Pod', '11/06/2026', '', four(9, 9, 9, 9), {
+            popcornPod: true,
+        });
+        const { favourites } = buildClubRetrospective(
+            2026,
+            { ...sources, films: [...films, pod] },
+            NOW
+        );
+        expect(favourites!.map((f) => f.loved.film.imdbID)).not.toContain(pod.imdbID);
+        const jacob = buildMemberRetrospective(
+            2026,
+            'jacob',
+            { ...sources, films: [...films, pod] },
+            NOW
+        )!;
+        expect(jacob.scores!.highest.film.imdbID).toBe(z.imdbID);
+        expect(jacob.closing.favourite!.film.imdbID).toBe(z.imdbID);
     });
 
     it('finds what the members loved most and least together, guests aside', () => {
@@ -1336,7 +1357,8 @@ describe('buildMemberRetrospective', () => {
         expect(scores!.average).toBeCloseTo(40.5 / 7);
         expect(scores!.count).toBe(7);
         expect(scores!.highest).toMatchObject({ film: { imdbID: z.imdbID }, score: 8 });
-        expect(scores!.lowest).toMatchObject({ film: { imdbID: odyssey.imdbID }, score: 3 });
+        // The popcorn pod's 3 is lower, but a pod is never a least favourite.
+        expect(scores!.lowest).toMatchObject({ film: { imdbID: narcissus.imdbID }, score: 4.5 });
         expect(
             Object.fromEntries(
                 scores!.distribution.filter((d) => d.count).map((d) => [d.score, d.count])
@@ -1435,17 +1457,17 @@ describe('buildMemberRetrospective', () => {
             ]);
 
         it('places it among every year they scored, ties included', () => {
-            // Z's 8 tops his nine scores, 2025's two among them.
-            expect(placeOf(2026)).toEqual({ place: 1, tied: 0, of: 9 });
+            // Z's 8 tops his eight scores, 2025's two among them; the pod's isn't one.
+            expect(placeOf(2026)).toEqual({ place: 1, tied: 0, of: 8 });
             expect(placeOf(2026, [earlier('tt2400001', 8)])).toEqual({
                 place: 1,
                 tied: 1,
-                of: 10,
+                of: 9,
             });
             expect(placeOf(2026, [earlier('tt2400001', 9)])).toEqual({
                 place: 2,
                 tied: 0,
-                of: 10,
+                of: 9,
             });
         });
 

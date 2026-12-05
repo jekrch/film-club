@@ -1,12 +1,12 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { prefersReducedMotion } from '../../../utils/motion';
 import type { Film } from '../../../types/film';
 import type { TeamMember } from '../../../types/team';
 import CircularImage from '../../common/CircularImage';
-import Slide, { Eyebrow, Reveal } from '../Slide';
-import { beat, FACE_RING, numberWord, retrospectivePath, riseInto } from './format';
+import Slide, { Eyebrow, Masked, Reveal } from '../Slide';
+import { useStill } from '../slideClock';
+import { beat, FACE_RING, MOTION, numberWord, retrospectivePath, riseInto } from './format';
 
 interface ClubClosingProps {
     year: number;
@@ -55,7 +55,7 @@ const TUCK = '14%';
  * shave the face as it turns.
  */
 const GuestPeek: React.FC<{ guest: Guest; at: number }> = ({ guest, at }) => {
-    const still = prefersReducedMotion();
+    const still = useStill();
     return (
         <div className="flex flex-col items-center">
             <div style={{ clipPath: 'inset(-100% -100% 0 -100%)' }} aria-hidden="true">
@@ -93,10 +93,7 @@ const GuestPeek: React.FC<{ guest: Guest; at: number }> = ({ guest, at }) => {
                     background: `linear-gradient(to right, transparent, ${FACE_RING}, transparent)`,
                 }}
             />
-            <motion.div
-                {...riseInto(6)}
-                transition={{ duration: 0.9, delay: at + 0.6, ease: 'easeInOut' }}
-            >
+            <motion.div {...riseInto(6, still)} transition={{ ...MOTION.settle, delay: at + 0.6 }}>
                 <p className="mt-3 font-serif text-lg text-slate-200 sm:text-xl">
                     {guestName(guest)}
                 </p>
@@ -126,9 +123,11 @@ const ClubClosing: React.FC<ClubClosingProps> = ({
     <Slide reel={reel} className="text-center">
         <Reveal>
             <Eyebrow color={accent}>The Criterion Club</Eyebrow>
-            <h2 className="mt-4 font-serif text-5xl text-slate-50 sm:text-7xl">
-                {inProgress ? `See you in ${year + 1}` : `That was ${year}`}
-            </h2>
+        </Reveal>
+        <h2 className="mt-4 font-serif text-5xl text-slate-50 sm:text-7xl">
+            <Masked>{inProgress ? `See you in ${year + 1}` : `That was ${year}`}</Masked>
+        </h2>
+        <Reveal step={0.5}>
             {!inProgress && following !== null && (
                 <Link
                     to={retrospectivePath(following)}

@@ -2,9 +2,19 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { give } from '../../../hooks/useSqueeze';
-import { prefersReducedMotion } from '../../../utils/motion';
 import CircularImage from '../../common/CircularImage';
-import { revealMotion, SETTLE } from './format';
+import { useArrival, useSettled, useStill } from '../slideClock';
+import {
+    columnBuild,
+    columnLabel,
+    faceHandoff,
+    growColumn,
+    MONTHS,
+    MOTION,
+    posterHandoff,
+    revealMotion,
+    YEAR_SWEEP_S,
+} from './format';
 
 interface PosterProps {
     src: string | null | undefined;
@@ -13,6 +23,12 @@ interface PosterProps {
     to?: string;
     /** No grow on hover, for a poster that moves some other way when pointed at. */
     steady?: boolean;
+    /**
+     * Whether the deck may carry this poster over from, or on to, the same
+     * film's poster on the slide before or after (see `handoff` in Story).
+     * Off for a poster that rests at an angle, as in a hand of them.
+     */
+    handoff?: boolean;
     className?: string;
 }
 
@@ -31,6 +47,7 @@ export const Poster: React.FC<PosterProps> = ({
     title,
     to,
     steady = false,
+    handoff = true,
     className = 'w-24',
 }) => {
     const image =
@@ -46,7 +63,10 @@ export const Poster: React.FC<PosterProps> = ({
             </div>
         );
     return (
-        <div className={`shrink-0 ${className}`}>
+        <div
+            className={`shrink-0 ${className}`}
+            data-handoff={handoff ? posterHandoff(title) : undefined}
+        >
             {to ? (
                 <Link to={to} className={steady ? 'block' : `block ${HOVER_GROW}`}>
                     {image}
@@ -130,6 +150,7 @@ const stackMarks = (centres: number[], widths: number[], gap: number): number[] 
  * staying on the line.
  */
 export const ScoreLine: React.FC<ScoreLineProps> = ({ marks, max = 9 }) => {
+    const settled = useSettled();
     const frame = useRef<HTMLDivElement>(null);
     const columns = useRef<(HTMLDivElement | null)[]>([]);
     // The line's width and each mark's, once laid out. Until then (first
@@ -191,7 +212,7 @@ export const ScoreLine: React.FC<ScoreLineProps> = ({ marks, max = 9 }) => {
             {marks.map((mark, i) => (
                 <motion.div
                     key={mark.label}
-                    {...(mark.step !== undefined ? revealMotion(mark.step) : {})}
+                    {...(mark.step !== undefined ? revealMotion(mark.step, settled) : {})}
                     ref={(el) => {
                         columns.current[i] = el;
                     }}
@@ -272,12 +293,15 @@ export const MemberFace: React.FC<{
     color?: string;
     /** The photo's size; the ring sits outside it. */
     size: string;
+    /** Whether the deck may carry this face to or from the same face elsewhere (see {@link faceHandoff}). */
+    handoff?: boolean;
     className?: string;
-}> = ({ name, color, size, className = '' }) => (
+}> = ({ name, color, size, handoff = false, className = '' }) => (
     <span
         className={`block shrink-0 rounded-full p-0.5 ${className}`}
         style={color ? { boxShadow: `0 0 0 2px ${color}` } : undefined}
         title={name}
+        data-handoff={handoff ? faceHandoff(name) : undefined}
     >
         <CircularImage alt={name} size={size} className="!border-0" />
     </span>
@@ -287,8 +311,10 @@ export const MemberFace: React.FC<{
 export const FaceStack: React.FC<{
     faces: { name: string; color?: string }[];
     size: string;
+    /** Faces the deck may carry to and from the slides (see {@link MemberFace}). */
+    handoff?: boolean;
     className?: string;
-}> = ({ faces, size, className = '' }) => (
+}> = ({ faces, size, handoff = false, className = '' }) => (
     <span className={`flex -space-x-2 ${className}`}>
         {faces.map((face) => (
             <MemberFace
@@ -296,6 +322,7 @@ export const FaceStack: React.FC<{
                 name={face.name}
                 color={face.color}
                 size={size}
+                handoff={handoff}
                 className="bg-page"
             />
         ))}
@@ -305,8 +332,13 @@ export const FaceStack: React.FC<{
 /**
  * A figure in each year, a column a year, with one year in the accent. Each
  * column's height is its `scale`d value, 0 to 1; its label is `format`ted.
- * Given `onSelect`, each column is a button that opens its year, and the open
+ * Given `onSelect`, each column is a button that opens its year's films, and the open
  * one, `selected`, is marked under its label.
+ *
+ * The chart builds to its point: the other years rise quickly, one after
+ * another, each figure appearing as its column lands; then, after a pause,
+ * this year's rises on its own, its figure appearing as it lands, and
+ * settles just past its mark and back. From `delay`, in seconds.
  */
 export const YearColumns: React.FC<{
     label: string;
@@ -321,9 +353,12 @@ export const YearColumns: React.FC<{
     selected?: number | null;
     onSelect?: (year: number) => void;
 }> = ({ label, columns, year, format, scale, accent, delay, tall = false, selected, onSelect }) => {
-    const still = prefersReducedMotion();
+    const still = useStill();
     const summary = columns.map((c) => `${c.year}: ${format(c.value)}`).join(', ');
     const height = tall ? give('6rem', '3rem') : give('3rem', '1.5rem');
+    const lead = columns.findIndex((c) => c.year === year);
+    const build = columnBuild(columns.length, lead < 0 ? null : lead, delay);
+    useArrival(build.end);
 
     return (
         <div
@@ -335,14 +370,16 @@ export const YearColumns: React.FC<{
                 {columns.map((c, i) => {
                     const isNow = c.year === year;
                     const isOpen = c.year === selected;
+                    const timing = build.columns[i];
                     const inner = (
                         <>
-                            <span
+                            <motion.span
                                 className="font-serif text-xs text-slate-500 tabular-nums sm:text-sm"
                                 style={isNow ? { color: accent } : undefined}
+                                {...columnLabel(timing, still)}
                             >
                                 {format(c.value)}
-                            </span>
+                            </motion.span>
                             <motion.div
                                 className={`mt-1 w-full rounded-t-[2px] transition-colors ${
                                     isNow
@@ -353,16 +390,10 @@ export const YearColumns: React.FC<{
                                 }`}
                                 style={{
                                     height: `max(2px, calc(${Math.max(0, Math.min(1, scale(c.value)))} * ${height}))`,
-                                    transformOrigin: 'bottom',
+                                    transformOrigin: '50% 100%',
                                     ...(isNow ? { backgroundColor: accent } : {}),
                                 }}
-                                initial={still ? false : { scaleY: 0 }}
-                                animate={{ scaleY: 1 }}
-                                transition={{
-                                    duration: 1,
-                                    delay: delay + i * 0.09,
-                                    ease: SETTLE,
-                                }}
+                                {...growColumn(timing, still)}
                             />
                             <span
                                 className={`mt-1 text-[10px] tabular-nums sm:text-xs ${
@@ -396,5 +427,39 @@ export const YearColumns: React.FC<{
                 })}
             </div>
         </div>
+    );
+};
+
+/**
+ * A month's letter on a calendar, which lights as the year plays past it and
+ * dims again: a lit copy laid over it, faded up and down, so the letter keeps
+ * whatever colour it's given.
+ */
+export const MonthLetter: React.FC<{
+    month: number;
+    start: number;
+    className?: string;
+    style?: React.CSSProperties;
+}> = ({ month, start, className = '', style }) => {
+    const still = useStill();
+    const letter = MONTHS[month][0];
+    return (
+        <span className={`relative ${className}`} style={style}>
+            {letter}
+            {!still && (
+                <motion.span
+                    aria-hidden="true"
+                    className="absolute inset-0 text-slate-50"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: [0, 1, 0] }}
+                    transition={{
+                        ...MOTION.whisper,
+                        delay: start + ((month + 0.5) / 12) * YEAR_SWEEP_S - 0.25,
+                    }}
+                >
+                    {letter}
+                </motion.span>
+            )}
+        </span>
     );
 };
