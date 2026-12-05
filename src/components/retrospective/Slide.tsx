@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useSqueeze } from '../../hooks/useSqueeze';
-import { useArrival } from './slideClock';
-import { ARRIVE_S, beat, revealMotion } from './slides/format';
+import { useArrival, useSettled, useStill } from './slideClock';
+import { useFollow } from './useFollow';
+import { usePin } from './usePin';
+import { ARRIVE_S, beat, MOTION, revealMotion } from './slides/format';
 
 interface SlideProps {
     children: React.ReactNode;
@@ -22,6 +24,8 @@ interface SlideProps {
      * frame, for a slide that lets the film's stills fill the screen.
      */
     align?: 'center' | 'bottom';
+    /** Something to lay over the art behind the slide, under its words. */
+    backdrop?: React.ReactNode;
     className?: string;
 }
 
@@ -36,22 +40,36 @@ interface SlideProps {
  *
  * A slide that is only a little too tall for the room is squeezed to fit: the
  * dimensions it has marked as able to give way (see `give` and
- * {@link useSqueeze}) give just as much as it takes. One that is too tall for
- * that scrolls at full size.
+ * {@link useSqueeze}) give just as much as it takes, and if that isn't quite
+ * enough the whole slide is shrunk a touch. One that is too tall for that
+ * scrolls at full size, holding its headline at the top (see {@link usePin})
+ * and following its lines down as they come in (see {@link useFollow}).
  */
 const Slide: React.FC<SlideProps> = ({
     children,
     reel,
     reelBehind = false,
     align = 'center',
+    backdrop,
     className = '',
 }) => {
     const fit = useSqueeze();
+    const band = useRef<HTMLDivElement>(null);
     const hasReel = !!reel?.length;
     /** The reel takes room at the top: on a phone, unless it runs behind. */
     const reelAbove = hasReel && !reelBehind;
+    usePin(fit.frameRef, fit.contentRef, band, reelAbove);
+    useFollow(fit.frameRef, fit.contentRef, useSettled());
     return (
         <div className="absolute inset-0 flex flex-col overflow-hidden pt-8 sm:pt-9">
+            {backdrop}
+            {/* Behind a held headline on a slide that scrolls (see usePin). */}
+            <div
+                ref={band}
+                aria-hidden="true"
+                className="retro-pin-band pointer-events-none absolute inset-x-0"
+                style={{ display: 'none' }}
+            />
             {/* On a phone the deck's reel runs right under the progress bar, and
             this is its room: the reel's height, h-14 of frames between two
             h-2.5 margins (see PhoneReel in Story). Wider, it runs through the
@@ -62,7 +80,7 @@ const Slide: React.FC<SlideProps> = ({
             <div
                 ref={fit.frameRef}
                 data-clear-close={reelAbove ? undefined : ''}
-                className={`group/slide retro-scrollbar relative flex min-h-0 w-full flex-1 flex-col overflow-y-auto px-6 pb-6 sm:px-12 sm:pt-1 sm:pb-6 lg:px-20 ${
+                className={`group/slide retro-scrollbar relative flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto px-6 pb-6 sm:px-12 sm:pt-1 sm:pb-6 lg:px-20 ${
                     reelAbove ? 'pt-6' : 'pt-2'
                 } ${className}`}
             >
@@ -85,19 +103,154 @@ const Slide: React.FC<SlideProps> = ({
 /**
  * A line of a slide that comes in at `step` (see {@link beat}): step 0 is the
  * headline, which arrives alone and holds a moment before the rest follows,
- * so the slide reads as being told rather than assembled.
+ * so the slide reads as being told rather than assembled. On a settled slide
+ * it's simply there.
  */
 export const Reveal: React.FC<{
     step?: number;
     children: React.ReactNode;
     className?: string;
 }> = ({ step = 0, children, className }) => {
+    const settled = useSettled();
     useArrival(beat(step) + ARRIVE_S);
     return (
-        <motion.div className={className} {...revealMotion(step)}>
+        <motion.div className={className} {...revealMotion(step, settled)}>
             {children}
         </motion.div>
     );
+};
+
+/** Between one word starting to rise and the next. */
+const MASK_EVERY_S = 0.045;
+/** A masked line starts this long after its step's beat, behind the eyebrow above it. */
+const MASK_AFTER_S = 0.2;
+/**
+ * Each word's window: generous on every side but the bottom edge's, so
+ * ascenders, accents and italic overhangs are never shaved, and deep enough
+ * below for descenders. A word starts far enough down to be wholly under it.
+ */
+const MASK_WINDOW = 'inset(-0.45em -0.3em -0.28em -0.3em)';
+const MASK_FROM = 'translateY(2.1em)';
+
+/** One word of a {@link Masked} line, rising into its window on its own beat. */
+const MaskedWord: React.FC<{
+    at: number;
+    className?: string;
+    children: React.ReactNode;
+}> = ({ at, className = '', children }) => (
+    <span className="inline-block" style={{ clipPath: MASK_WINDOW }}>
+        <motion.span
+            className={`inline-block ${className}`}
+            initial={{ transform: MASK_FROM }}
+            animate={{ transform: 'translateY(0em)', transitionEnd: { transform: 'none' } }}
+            exit={{
+                opacity: 0,
+                transform: ['translateY(0em)', 'translateY(-0.12em)'],
+                transition: { ...MOTION.leave, delay: 0.12 },
+            }}
+            transition={{ ...MOTION.land, delay: at }}
+        >
+            {children}
+        </motion.span>
+    </span>
+);
+
+/**
+ * A line's pieces with each run of text joined up, so "December" and ", so
+ * far" written as two expressions are split as the words a reader sees, and
+ * a comma never becomes a box of its own that the line could break before.
+ */
+const joinText = (nodes: React.ReactNode[]): React.ReactNode[] =>
+    nodes.reduce<React.ReactNode[]>((joined, node) => {
+        const last = joined[joined.length - 1];
+        const text = typeof node === 'string' || typeof node === 'number';
+        if (text && (typeof last === 'string' || typeof last === 'number')) {
+            joined[joined.length - 1] = `${last}${node}`;
+        } else if (node !== null && node !== undefined && typeof node !== 'boolean') {
+            joined.push(text ? String(node) : node);
+        }
+        return joined;
+    }, []);
+
+/**
+ * Splits a line into its words, each to rise on its own, keeping the spaces
+ * between them as text so the line wraps (and balances) as it always did.
+ * An element with words inside, such as an <em> or a link, is split through,
+ * its words given `wordClassName`; one without (a year that flips) rises whole.
+ */
+const splitWords = (
+    node: React.ReactNode,
+    next: () => number,
+    wordClassName: string | undefined
+): React.ReactNode => {
+    if (typeof node === 'string' || typeof node === 'number') {
+        return String(node)
+            .split(/(\s+)/)
+            .map((part, i) =>
+                !part || /^\s+$/.test(part) ? (
+                    part
+                ) : (
+                    <MaskedWord key={i} at={next()} className={wordClassName}>
+                        {part}
+                    </MaskedWord>
+                )
+            );
+    }
+    if (Array.isArray(node)) {
+        return joinText(node).map((child, i) => (
+            <React.Fragment key={i}>{splitWords(child, next, wordClassName)}</React.Fragment>
+        ));
+    }
+    if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+        if (node.type === React.Fragment || node.props.children !== undefined) {
+            return React.cloneElement(
+                node,
+                undefined,
+                splitWords(node.props.children, next, wordClassName)
+            );
+        }
+        return <MaskedWord at={next()}>{node}</MaskedWord>;
+    }
+    return node;
+};
+
+/** How many words {@link splitWords} will make of a line. */
+const countWords = (node: React.ReactNode): number => {
+    if (typeof node === 'string' || typeof node === 'number') {
+        return String(node).split(/\s+/).filter(Boolean).length;
+    }
+    if (Array.isArray(node)) {
+        return joinText(node).reduce((n: number, child) => n + countWords(child), 0);
+    }
+    if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+        return node.type === React.Fragment || node.props.children !== undefined
+            ? countWords(node.props.children)
+            : 1;
+    }
+    return 0;
+};
+
+/**
+ * A headline that rises into place a word at a time, each word from behind
+ * its own edge, the way a title is set in a title sequence: one line of type
+ * appearing, not a block fading up. Place it inside the headline's element,
+ * outside any {@link Reveal}, so nothing fades it as it rises; it comes in
+ * just after the eyebrow above it, at `step`. On a settled slide, or for
+ * reduced motion, it's simply there.
+ */
+export const Masked: React.FC<{
+    step?: number;
+    /** For each word, as a link's words need its hover underline (words are boxes of their own). */
+    wordClassName?: string;
+    children: React.ReactNode;
+}> = ({ step = 0, wordClassName, children }) => {
+    const still = useStill();
+    const start = beat(step) + MASK_AFTER_S;
+    const words = countWords(children);
+    useArrival(start + Math.max(0, words - 1) * MASK_EVERY_S + MOTION.land.duration);
+    if (still) return <>{children}</>;
+    let n = 0;
+    return <>{splitWords(children, () => start + n++ * MASK_EVERY_S, wordClassName)}</>;
 };
 
 /** The line that names a slide: set like a heading in a printed programme. */
@@ -106,6 +259,7 @@ export const Eyebrow: React.FC<{ children: React.ReactNode; color?: string }> = 
     color,
 }) => (
     <p
+        data-eyebrow=""
         className="font-serif text-xl italic leading-snug text-slate-300 group-data-[clear-close]/slide:pr-12 sm:text-2xl sm:group-data-[clear-close]/slide:pr-0"
         style={color ? { color } : undefined}
     >

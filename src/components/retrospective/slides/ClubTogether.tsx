@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Film } from '../../../types/film';
 import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
-import Slide, { Eyebrow, Reveal } from '../Slide';
+import Slide, { Eyebrow, Masked, Reveal } from '../Slide';
 import { HOVER_GROW, Poster } from './shared';
 import { formatScore } from './format';
 
@@ -28,11 +28,18 @@ const ClubTogether: React.FC<ClubTogetherProps> = ({ together, stillsOf, accent 
         <Slide align="bottom">
             <Reveal>
                 <Eyebrow color={accent}>Our collective fav</Eyebrow>
-                <h2 className="mt-2 font-serif text-5xl leading-[0.95] text-balance text-slate-50 sm:text-7xl">
-                    <Link to={`/films/${loved.film.imdbID}`} className="hover:underline">
+            </Reveal>
+            <h2 className="mt-2 font-serif text-5xl leading-[0.95] text-balance text-slate-50 sm:text-7xl">
+                <Masked wordClassName="group-hover/title:underline">
+                    <Link
+                        to={`/films/${loved.film.imdbID}`}
+                        className="group/title hover:underline"
+                    >
                         {loved.film.title}
                     </Link>
-                </h2>
+                </Masked>
+            </h2>
+            <Reveal step={0.5}>
                 <p className="mt-3 text-lg text-slate-300 sm:text-xl">
                     {loved.film.year.slice(0, 4)} ·{' '}
                     <span style={{ color: accent }}>{oneDecimal(loved.average)}</span> on average

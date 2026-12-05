@@ -7,17 +7,9 @@ import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
 import { give } from '../../../hooks/useSqueeze';
 import FeatureStill from '../FeatureStill';
+import { useSettled, useStill } from '../slideClock';
 import { FaceStack, MemberFace, Poster } from './shared';
-import { prefersReducedMotion } from '../../../utils/motion';
-import {
-    ARRIVE_S,
-    beat,
-    FACE_RING,
-    listNames,
-    offDocketSteps,
-    revealMotion,
-    SETTLE,
-} from './format';
+import { beat, FACE_RING, listNames, offDocketSteps, MOTION, revealMotion } from './format';
 
 interface ClubOffDocketProps {
     offDocket: NonNullable<ClubRetrospective['offDocket']>;
@@ -30,7 +22,9 @@ interface ClubOffDocketProps {
  * never as club films. Each member's count stands on its own; then the films
  * more than one of us saw, the one the most of us saw featured with its stills
  * and the rest in a row beneath it. Each part comes in after the one before
- * (see offDocketSteps), so the slide is gone through rather than shown whole.
+ * (see offDocketSteps), so the slide is gone through rather than shown whole:
+ * the members are called like a roll, each count ticking up as its name comes
+ * in, and the total above climbs with them.
  */
 const ClubOffDocket: React.FC<ClubOffDocketProps> = ({ offDocket, sharedStills, accent }) => {
     const { entries, byMember, sharedFilms } = offDocket;
@@ -60,7 +54,8 @@ const ClubOffDocket: React.FC<ClubOffDocketProps> = ({ offDocket, sharedStills, 
         ]),
     ].filter((url) => isImageSource(url) && !url.includes('N/A'));
     const steps = offDocketSteps(byMember.length, !!lead, others.length);
-    const still = prefersReducedMotion();
+    const still = useStill();
+    const settled = useSettled();
     return (
         <Slide>
             <Reveal>
@@ -86,7 +81,7 @@ const ClubOffDocket: React.FC<ClubOffDocketProps> = ({ offDocket, sharedStills, 
                         <motion.div
                             key={name}
                             className="flex items-center gap-2"
-                            {...revealMotion(steps.tally[i])}
+                            {...revealMotion(steps.tally[i], settled)}
                         >
                             <MemberFace name={name} color={color} size="h-7 w-7 sm:h-8 sm:w-8" />
                             <div className="flex items-baseline gap-2">
@@ -107,11 +102,7 @@ const ClubOffDocket: React.FC<ClubOffDocketProps> = ({ offDocket, sharedStills, 
                         className="h-px origin-left bg-slate-100/10"
                         initial={still ? false : { scaleX: 0 }}
                         animate={{ scaleX: 1 }}
-                        transition={{
-                            duration: ARRIVE_S,
-                            delay: beat(steps.lead.at),
-                            ease: SETTLE,
-                        }}
+                        transition={{ ...MOTION.settle, delay: beat(steps.lead.at) }}
                     />
                     <div
                         className="grid items-center gap-4 sm:grid-cols-[1fr_1.2fr]"
@@ -156,7 +147,7 @@ const ClubOffDocket: React.FC<ClubOffDocketProps> = ({ offDocket, sharedStills, 
                         <motion.li
                             key={film.imdbID}
                             className="flex items-center gap-3"
-                            {...revealMotion(steps.others[i])}
+                            {...revealMotion(steps.others[i], settled)}
                         >
                             <Poster src={film.poster} title={film.title} className="w-10 sm:w-12" />
                             <p className="min-w-0 text-sm leading-snug">

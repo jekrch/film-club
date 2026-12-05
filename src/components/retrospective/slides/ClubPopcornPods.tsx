@@ -8,14 +8,14 @@ import {
 } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import type { Film } from '../../../types/film';
-import { prefersReducedMotion } from '../../../utils/motion';
 import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
 import { parseRuntime } from '../../../utils/statUtils';
 import { POPCORN_POD_POSTER_FILTER, PopcornPodStamp } from '../../films/PopcornPod';
 import { give } from '../../../hooks/useSqueeze';
 import Slide from '../Slide';
+import { useStill } from '../slideClock';
 import PopcornPops from './PopcornPops';
-import { MONTHS, numberWord, riseInto, SETTLE } from './format';
+import { leaveMotion, MONTHS, MOTION, numberWord, riseInto } from './format';
 
 interface ClubPopcornPodsProps {
     pods: NonNullable<ClubRetrospective['popcornPods']>;
@@ -97,16 +97,20 @@ const Arrive: React.FC<{
     className?: string;
     style?: React.CSSProperties;
     children: React.ReactNode;
-}> = ({ at, className, style, children }) => (
-    <motion.div
-        className={className}
-        style={style}
-        {...riseInto(10)}
-        transition={{ duration: 1, delay: at, ease: SETTLE }}
-    >
-        {children}
-    </motion.div>
-);
+}> = ({ at, className, style, children }) => {
+    const still = useStill();
+    return (
+        <motion.div
+            className={className}
+            style={style}
+            {...riseInto(10, still)}
+            {...leaveMotion(at > 1 ? 2 : 0)}
+            transition={{ ...MOTION.settle, delay: at }}
+        >
+            {children}
+        </motion.div>
+    );
+};
 
 /**
  * A difference of only a few minutes is ticked off with a small spring, the
@@ -125,7 +129,7 @@ const COLUMN = 'w-28 sm:w-44';
  * shortest of them, and only then on to its own.
  */
 const RuntimeClock: React.FC<{ minutes: number; shared: number }> = ({ minutes, shared }) => {
-    const still = prefersReducedMotion();
+    const still = useStill();
     const elapsed = useMotionValue(still ? minutes : 0);
     const minuteHand = useTransform(elapsed, (m) => (m / 60) * 360);
     const hourHand = useTransform(elapsed, (m) => (m / 720) * 360);

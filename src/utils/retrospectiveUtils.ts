@@ -725,10 +725,14 @@ const scoresBy = (films: Film[], name: string): MemberScore[] =>
         })
         .sort((a, b) => b.score - a.score);
 
-/** Their favourite, and their least favourite when it is actually lower. */
+/**
+ * Their favourite, and their least favourite when it is actually lower.
+ * Popcorn pods are outside the rotation and never count toward either.
+ */
 const lovedAndLeast = (
-    scores: MemberScore[]
+    all: MemberScore[]
 ): { loved: MemberScore; leastLoved: MemberScore | null } | null => {
+    const scores = all.filter(({ film }) => !isPodFilm(film));
     if (!scores.length) return null;
     const last = scores[scores.length - 1];
     return { loved: scores[0], leastLoved: last.score < scores[0].score ? last : null };
@@ -1652,7 +1656,7 @@ const HIGHEST_PLACE_MAX = 10;
 
 /**
  * Where a score of `best` sits among every club score they've given, any
- * year: null unless it's in their top {@link HIGHEST_PLACE_MAX} and top
+ * year, popcorn pods aside: null unless it's in their top {@link HIGHEST_PLACE_MAX} and top
  * quarter, and some of those scores are from another year than `year`.
  */
 const placeAmong = (
@@ -1662,6 +1666,7 @@ const placeAmong = (
     films: Film[]
 ): NonNullable<MemberRetrospective['scores']>['highestPlace'] => {
     const ever = films.flatMap((film) => {
+        if (isPodFilm(film)) return [];
         const watched = clubYear(film);
         const rating = film.movieClubInfo?.clubRatings.find((r) => sameName(r.user, name));
         return watched !== null && validScore(rating?.score)

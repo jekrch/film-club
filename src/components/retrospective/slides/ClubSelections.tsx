@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import type { Film } from '../../../types/film';
 import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
-import Slide, { Eyebrow, Reveal } from '../Slide';
+import Slide, { Eyebrow, Masked, Reveal } from '../Slide';
 import { give } from '../../../hooks/useSqueeze';
 import { MemberFace } from './shared';
-import { FACE_RING, numberWord } from './format';
+import { dealtBy, FACE_RING, numberWord, turnTimes } from './format';
 import PosterHand from './PosterHand';
 
 interface ClubSelectionsProps {
@@ -63,10 +63,10 @@ const ClubSelections: React.FC<ClubSelectionsProps> = ({ selections, accent, ree
         <Slide reel={reel}>
             <Reveal>
                 <Eyebrow color={accent}>What we picked at the candy shop</Eyebrow>
-                <h2 className="mt-2 font-serif text-3xl leading-tight text-balance text-slate-50 sm:text-5xl">
-                    {filmsBetweenUs(total, pods)}
-                </h2>
             </Reveal>
+            <h2 className="mt-2 font-serif text-3xl leading-tight text-balance text-slate-50 sm:text-5xl">
+                <Masked>{filmsBetweenUs(total, pods)}</Masked>
+            </h2>
             <div
                 className={`grid grid-cols-2 ${COLUMNS[selections.length] ?? 'lg:grid-cols-4'}`}
                 style={{
@@ -92,11 +92,20 @@ const ClubSelections: React.FC<ClubSelectionsProps> = ({ selections, accent, ree
                                     }}
                                     aria-hidden="true"
                                 />
+                                {/* Dealt still wrapped, then unwrapped a
+                                card at a time, seat by seat. */}
                                 <PosterHand
                                     films={films}
                                     sizeClass="[--card:3.5rem] sm:[--card:4.5rem]"
                                     open={open === selector}
                                     step={1.5 + i}
+                                    dealEvery={0.2}
+                                    turns={turnTimes(
+                                        films.map(() => false),
+                                        dealtBy(films.length, 1.5 + i, 0.2) - 0.2,
+                                        Math.min(0.25, 0.75 / films.length)
+                                    )}
+                                    accent={accent}
                                 />
                                 {/* The face sits just over the bottom of the hand, as if holding it. */}
                                 <MemberFace

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { Film } from '../../../types/film';
-import { prefersReducedMotion } from '../../../utils/motion';
-import { useArrival } from '../slideClock';
-import { beat } from './format';
+import { useArrival, useStill } from '../slideClock';
+import { beat, DEAL_S, MOTION, SPRING, TURN_S } from './format';
+import { Unwrapping } from './CandyWrapper';
 import { Poster } from './shared';
 
 /**
@@ -28,8 +28,11 @@ const fanReach = (count: number, open: number): number => {
     return (REACH + 0.75) * Math.sin(outer);
 };
 
+/** What a hand needs of a film to draw it. */
+type HandFilm = Pick<Film, 'imdbID' | 'title' | 'poster'>;
+
 interface PosterHandProps {
-    films: Film[];
+    films: HandFilm[];
     /**
      * Sets `--card`, a poster's width, at each breakpoint: e.g.
      * `[--card:7rem] sm:[--card:9rem]`. The hand keeps room either side for
@@ -42,14 +45,32 @@ interface PosterHandProps {
     /** Fan it out further, as a hand is spread to show it. */
     open?: boolean;
     /** A poster to light in the accent. */
-    lit?: (film: Film) => boolean;
+    lit?: (film: HandFilm) => boolean;
     accent?: string;
     /** The beat the first poster is dealt on. */
     step?: number;
     /** Steps between one poster being dealt and the next. */
     dealEvery?: number;
+    /**
+     * Deal the hand still in its candy wrappers and unwrap each card at its
+     * own moment, in seconds from the slide's start (see `turnTimes`). Each
+     * card in the hand comes in a different flavour of wrapper.
+     */
+    turns?: number[];
+    /** A card to raise a little out of the hand once it's unwrapped: the best of them. */
+    crown?: (film: HandFilm) => boolean;
     className?: string;
 }
+
+/**
+ * Which jar a hand's wrappers start from, so not every hand opens on the same
+ * flavour. The rest follow on in order, so neighbours never match.
+ */
+const firstJar = (seed = ''): number => {
+    let jar = 0;
+    for (let i = 0; i < seed.length; i++) jar = (jar * 31 + seed.charCodeAt(i)) % 997;
+    return jar;
+};
 
 /** How much further an open hand fans. */
 const OPENED = 1.35;
@@ -65,12 +86,15 @@ const OPENED = 1.35;
 const REST = { restDelta: 0.01, restSpeed: 0.1 } as const;
 
 /** The hand fanning out: unhurried, settling with only a breath of overshoot. */
-const DEAL = { type: 'spring', visualDuration: 0.85, bounce: 0.08, ...REST } as const;
+const DEAL = { type: 'spring', visualDuration: DEAL_S, bounce: 0.08, ...REST } as const;
 
 /** A poster lifting or easing aside: quick, and without any bounce to jitter. */
-const LIFT = { type: 'spring', visualDuration: 0.32, bounce: 0, ...REST } as const;
+const LIFT = { ...SPRING, ...REST } as const;
 
 const pivot = `50% ${PIVOT * 100}%`;
+
+/** How far a crowned card stands out of the hand, along its own length. */
+const CROWNED = '-11%';
 
 /**
  * Posters held as a hand of cards: every one turns about one pivot well below
@@ -96,6 +120,8 @@ const PosterHand: React.FC<PosterHandProps> = ({
     accent,
     step = 1,
     dealEvery = 0.5,
+    turns,
+    crown,
     className = '',
 }) => {
     const [liftedOwn, setLiftedOwn] = useState<number | null>(null);
@@ -109,9 +135,16 @@ const PosterHand: React.FC<PosterHandProps> = ({
     const [arrivedAt] = useState(() => performance.now());
     const dealIn = (i: number): number =>
         Math.max(0, beat(step + i * dealEvery) - (performance.now() - arrivedAt) / 1000);
-    // The hand is in once its last poster has been dealt and come to rest.
-    useArrival(beat(step + Math.max(0, films.length - 1) * dealEvery) + DEAL.visualDuration);
-    const still = prefersReducedMotion();
+    const still = useStill();
+    // The hand is in once its last poster has been dealt and come to rest, or,
+    // dealt wrapped, once the last card is unwrapped (and been raised).
+    useArrival(
+        turns?.length
+            ? Math.max(...turns) + TURN_S + (crown ? MOTION.settle.duration : 0)
+            : beat(step + Math.max(0, films.length - 1) * dealEvery) + DEAL.visualDuration
+    );
+    // Each unwrapping is timed from the hand's arrival, as its deal is.
+    const faceDown = !!turns && !still;
 
     const count = films.length;
     const middle = (count - 1) / 2;
@@ -132,7 +165,31 @@ const PosterHand: React.FC<PosterHandProps> = ({
                 const up = lifted === i;
                 // The others ease apart a little to make room for it.
                 const aside = lifted === null || up ? 0 : i < lifted ? -2 : 2;
-                const ring = accent && lit?.(film) ? `0 0 0 2px ${accent}, ` : '';
+                const lights = !!accent && !!lit?.(film);
+                // A card still wrapped mustn't give away that it's the best.
+                const ring = lights && !faceDown ? `0 0 0 2px ${accent}, ` : '';
+                const turnAt = turns?.[i] ?? 0;
+                const raised = !!crown?.(film);
+                const face = (
+                    <>
+                        {/* Opaque while its poster loads, as card stock is. */}
+                        <div className="relative rounded-sm bg-slate-800">
+                            <Poster
+                                src={film.poster}
+                                title={film.title}
+                                to={`/films/${film.imdbID}`}
+                                steady
+                                handoff={false}
+                                className="w-(--card)"
+                            />
+                        </div>
+                        {/* A sheen, as a light above catches a printed sheet. */}
+                        <div
+                            className="pointer-events-none absolute inset-0 rounded-sm bg-linear-to-br from-white/10 via-transparent to-black/25"
+                            aria-hidden="true"
+                        />
+                    </>
+                );
                 return (
                     <motion.div
                         key={film.imdbID}
@@ -160,35 +217,56 @@ const PosterHand: React.FC<PosterHandProps> = ({
                         >
                             {/* Inside the turn, so "up" is along the poster. */}
                             <motion.div
-                                className="relative rounded-sm will-change-transform"
-                                style={{ boxShadow: `${ring}0 6px 12px -4px rgba(0,0,0,0.7)` }}
-                                animate={{ y: up ? '-16%' : '0%' }}
-                                transition={still ? { duration: 0 } : LIFT}
+                                className="will-change-transform"
+                                initial={still || !raised ? false : { y: '0%' }}
+                                animate={{ y: raised ? CROWNED : '0%' }}
+                                transition={
+                                    still
+                                        ? { duration: 0 }
+                                        : { ...MOTION.settle, delay: turnAt + TURN_S }
+                                }
                             >
-                                {/* The deeper shadow of a poster held up off the
-                                rest, faded in rather than redrawn each frame. */}
                                 <motion.div
-                                    className="pointer-events-none absolute inset-0 rounded-sm shadow-[0_26px_34px_-12px_rgba(0,0,0,0.85)]"
-                                    initial={false}
-                                    animate={{ opacity: up ? 1 : 0 }}
+                                    className="relative rounded-sm will-change-transform"
+                                    style={{ boxShadow: `${ring}0 6px 12px -4px rgba(0,0,0,0.7)` }}
+                                    animate={{ y: up ? '-16%' : '0%' }}
                                     transition={still ? { duration: 0 } : LIFT}
-                                    aria-hidden="true"
-                                />
-                                {/* Opaque while its poster loads, as card stock is. */}
-                                <div className="relative rounded-sm bg-slate-800">
-                                    <Poster
-                                        src={film.poster}
-                                        title={film.title}
-                                        to={`/films/${film.imdbID}`}
-                                        steady
-                                        className="w-(--card)"
+                                >
+                                    {/* The deeper shadow of a poster held up off
+                                    the rest, faded in rather than redrawn each
+                                    frame. */}
+                                    <motion.div
+                                        className="pointer-events-none absolute inset-0 rounded-sm shadow-[0_26px_34px_-12px_rgba(0,0,0,0.85)]"
+                                        initial={false}
+                                        animate={{ opacity: up ? 1 : 0 }}
+                                        transition={still ? { duration: 0 } : LIFT}
+                                        aria-hidden="true"
                                     />
-                                </div>
-                                {/* A sheen, as a light above catches a printed sheet. */}
-                                <div
-                                    className="pointer-events-none absolute inset-0 rounded-sm bg-linear-to-br from-white/10 via-transparent to-black/25"
-                                    aria-hidden="true"
-                                />
+                                    {faceDown ? (
+                                        <Unwrapping
+                                            at={turnAt}
+                                            flavour={firstJar(films[0]?.imdbID) + i}
+                                            flip={i % 2 === 1}
+                                        >
+                                            {face}
+                                        </Unwrapping>
+                                    ) : (
+                                        face
+                                    )}
+                                    {lights && faceDown && (
+                                        <motion.div
+                                            className="pointer-events-none absolute inset-0 rounded-sm"
+                                            style={{ boxShadow: `0 0 0 2px ${accent}` }}
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            transition={{
+                                                ...MOTION.whisper,
+                                                delay: turnAt + TURN_S * 0.8,
+                                            }}
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                </motion.div>
                             </motion.div>
                         </motion.div>
                     </motion.div>

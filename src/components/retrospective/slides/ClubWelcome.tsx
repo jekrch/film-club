@@ -1,12 +1,11 @@
 import React from 'react';
 import { motion, type Easing } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { prefersReducedMotion } from '../../../utils/motion';
 import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
 import CircularImage from '../../common/CircularImage';
-import Slide, { Eyebrow } from '../Slide';
-import { useArrival } from '../slideClock';
-import { MONTHS, riseInto, SETTLE } from './format';
+import Slide, { Eyebrow, Masked } from '../Slide';
+import { useArrival, useStill } from '../slideClock';
+import { faceHandoff, leaveMotion, MONTHS, MOTION, riseInto } from './format';
 
 interface ClubWelcomeProps {
     year: number;
@@ -21,7 +20,6 @@ interface ClubWelcomeProps {
  */
 const AT = {
     eyebrow: 0.3,
-    line: 0.6,
     face: 2.0,
     name: 4.7,
     film: 5.2,
@@ -61,13 +59,17 @@ const ROLL_FRAMES = ROLL_X.map((x, i) => rollAt(x, ROLL_ROTATE[i]));
 /** Fades up into place at `at` seconds, or simply is there for reduced motion. */
 const Arrive: React.FC<{
     at: number;
-    duration?: number;
     rise?: number;
     children: React.ReactNode;
-}> = ({ at, duration = 0.8, rise = 10, children }) => {
-    useArrival(at + duration);
+}> = ({ at, rise = 10, children }) => {
+    const still = useStill();
+    useArrival(at + MOTION.settle.duration);
     return (
-        <motion.div {...riseInto(rise)} transition={{ duration, delay: at, ease: SETTLE }}>
+        <motion.div
+            {...riseInto(rise, still)}
+            {...leaveMotion(at > 1 ? 2 : 0)}
+            transition={{ ...MOTION.settle, delay: at }}
+        >
             {children}
         </motion.div>
     );
@@ -81,17 +83,15 @@ const Arrive: React.FC<{
 const ClubWelcome: React.FC<ClubWelcomeProps> = ({ year, welcome, accent }) => {
     const { member, line, first } = welcome;
     const date = first?.parsedWatchDate;
-    const still = prefersReducedMotion();
+    const still = useStill();
     return (
         <Slide className="text-center">
             <Arrive at={AT.eyebrow} rise={0}>
                 <Eyebrow color={accent}>New in {year}</Eyebrow>
             </Arrive>
-            <Arrive at={AT.line} duration={0.9} rise={14}>
-                <h2 className="mt-4 font-serif text-4xl leading-tight text-balance text-slate-50 sm:text-6xl">
-                    {line}
-                </h2>
-            </Arrive>
+            <h2 className="mt-4 font-serif text-4xl leading-tight text-balance text-slate-50 sm:text-6xl">
+                <Masked>{line}</Masked>
+            </h2>
             {/* Clipped across, so the slide doesn't scroll sideways while the
             face is still off to the left; the ring's edge stays clear above
             and below. */}
@@ -99,6 +99,7 @@ const ClubWelcome: React.FC<ClubWelcomeProps> = ({ year, welcome, accent }) => {
                 <motion.div
                     className="mx-auto w-fit rounded-full p-1"
                     style={{ boxShadow: `0 0 0 2px ${accent}` }}
+                    data-handoff={faceHandoff(member.name)}
                     initial={still ? false : { transform: ROLL_FRAMES[0], opacity: 0 }}
                     animate={
                         still
@@ -111,7 +112,7 @@ const ClubWelcome: React.FC<ClubWelcomeProps> = ({ year, welcome, accent }) => {
                     }
                     transition={{
                         transform: ROLL,
-                        opacity: { duration: 0.4, delay: AT.face },
+                        opacity: { ...MOTION.whisper, delay: AT.face },
                     }}
                 >
                     <CircularImage

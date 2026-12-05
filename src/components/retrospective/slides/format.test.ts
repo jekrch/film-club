@@ -1,5 +1,6 @@
 import {
     calendarLandings,
+    columnBuild,
     countWords,
     excerpt,
     filmFrom,
@@ -9,6 +10,7 @@ import {
     posterFigures,
     posterFilename,
     readingHold,
+    YEAR_SWEEP_S,
     yearOnYear,
 } from './format';
 
@@ -208,7 +210,7 @@ describe('calendarLandings', () => {
         expect(landings.get('jan')).toBe(2);
         expect(landings.get('jun')!).toBeGreaterThan(2.5);
         expect(landings.get('dec')!).toBeGreaterThan(landings.get('jun')!);
-        expect(landings.get('dec')!).toBeLessThan(3.5);
+        expect(landings.get('dec')!).toBeLessThan(2 + YEAR_SWEEP_S);
     });
 
     it('keeps nights close together a beat apart', () => {
@@ -218,5 +220,33 @@ describe('calendarLandings', () => {
         );
         expect(landings.get('b')! - landings.get('a')!).toBeCloseTo(0.08);
         expect(landings.get('c')! - landings.get('b')!).toBeCloseTo(0.08);
+    });
+});
+
+describe('columnBuild', () => {
+    it('raises the others in order, then the lead on its own after a pause', () => {
+        const { columns, end } = columnBuild(4, 3, 1);
+        expect(columns.map((c) => c.lead)).toEqual([false, false, false, true]);
+        expect(columns[1].at).toBeGreaterThan(columns[0].at);
+        expect(columns[2].at).toBeGreaterThan(columns[1].at);
+        // The lead waits for the last of the others to land, and then some.
+        expect(columns[3].at).toBeGreaterThan(columns[2].at + columns[2].duration);
+        expect(columns[3].duration).toBeGreaterThan(columns[0].duration);
+        expect(end).toBeCloseTo(columns[3].at + columns[3].duration);
+    });
+
+    it('raises a lead in the middle last', () => {
+        const { columns } = columnBuild(3, 1, 0);
+        expect(columns[1].at).toBeGreaterThan(columns[2].at);
+    });
+
+    it('raises a lone lead at once', () => {
+        expect(columnBuild(1, 0, 2).columns[0].at).toBe(2);
+    });
+
+    it('raises everything in order without a lead', () => {
+        const { columns, end } = columnBuild(3, null, 0);
+        expect(columns.every((c) => !c.lead)).toBe(true);
+        expect(end).toBeCloseTo(columns[2].at + columns[2].duration);
     });
 });

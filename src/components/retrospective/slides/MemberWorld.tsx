@@ -14,7 +14,7 @@ const onOurScale = (imdb: number): number => Math.round(imdb * 9) / 10;
 
 /**
  * The film they were most out of step with IMDb's voters on, liking it more
- * or less than the IMDb cats did, with both scores on the club's line.
+ * or less than the IMDb rabble did, with both scores on the club's line.
  */
 const MemberWorld: React.FC<MemberWorldProps> = ({ world, accent }) => {
     const { film, score, imdb, warmer, source } = world;
@@ -22,7 +22,7 @@ const MemberWorld: React.FC<MemberWorldProps> = ({ world, accent }) => {
     return (
         <Slide>
             <Reveal>
-                <Eyebrow color={accent}>You and the IMDb cats</Eyebrow>
+                <Eyebrow color={accent}>You and the IMDb rabble</Eyebrow>
                 <div className="mt-4 flex items-end gap-5">
                     <Poster
                         src={film.poster}
@@ -36,8 +36,8 @@ const MemberWorld: React.FC<MemberWorldProps> = ({ world, accent }) => {
                         </h2>
                         <p className="mt-2 text-lg text-slate-300">
                             {warmer
-                                ? 'You liked it more than the IMDb cats did.'
-                                : 'The IMDb cats liked it more than you did.'}
+                                ? 'You liked it more than the IMDb rabble did.'
+                                : 'The IMDb rabble liked it more than you did.'}
                         </p>
                     </div>
                 </div>

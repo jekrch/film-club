@@ -1,6 +1,7 @@
 import React from 'react';
 import type { LoggedFilm, MemberRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Reveal } from '../Slide';
+import { useSettled } from '../slideClock';
 import { give } from '../../../hooks/useSqueeze';
 import { Poster } from './shared';
 import { motion } from 'framer-motion';
@@ -31,7 +32,7 @@ const Stat: React.FC<{ value: number; step: number; children: React.ReactNode }>
     step,
     children,
 }) => (
-    <motion.li className="flex items-baseline gap-4 sm:block" {...revealMotion(step)}>
+    <motion.li className="flex items-baseline gap-4 sm:block" {...revealMotion(step, useSettled())}>
         <span className="w-12 shrink-0 text-right font-serif text-3xl leading-none text-slate-50 tabular-nums sm:block sm:w-auto sm:text-left sm:text-4xl">
             {value}
         </span>

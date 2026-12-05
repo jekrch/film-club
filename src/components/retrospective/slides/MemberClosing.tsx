@@ -7,6 +7,7 @@ import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
 import { prefersReducedMotion } from '../../../utils/motion';
 import CircularImage from '../../common/CircularImage';
 import Slide, { Reveal } from '../Slide';
+import { useArrival, useStill } from '../slideClock';
 import {
     canvasUrl,
     deliverPoster,
@@ -16,7 +17,7 @@ import {
     type PosterContent,
     type RenderedPoster,
 } from '../posterImage';
-import { formatScore, posterFigures, posterFilename } from './format';
+import { formatScore, MOTION, posterFigures, posterFilename, riseInto, stepAt } from './format';
 
 interface MemberClosingProps {
     year: number;
@@ -71,14 +72,129 @@ const ShelfPoster: React.FC<{ film: Film; children?: React.ReactNode }> = ({ fil
     );
 };
 
+/**
+ * How far the shade's solid foot runs past the key art's box. The art is a
+ * scaling compositor layer clipped at a fractional pixel, and it and the shade
+ * round that edge differently; without the overlap a sliver of the still shows
+ * under the shade there and flickers as the art moves.
+ */
+const SHADE_BLEED = '4px';
+
 /** The key art's top darkened for the line over it, and its foot faded into the card. */
-const ART_SHADE =
-    'linear-gradient(to bottom, rgba(3,6,20,0.8) 0%, rgba(3,6,20,0) 24%, rgba(3,6,20,0) 48%, rgba(3,6,20,0.85) 82%, #030614 100%)';
+const ART_SHADE = `linear-gradient(to bottom, rgba(3,6,20,0.8) 0%, rgba(3,6,20,0) 24%, rgba(3,6,20,0) 48%, rgba(3,6,20,0.85) 82%, #030614 calc(100% - ${SHADE_BLEED}))`;
 
 type SaveState = 'idle' | 'working' | 'failed';
 
 /**
- * The year as a one-sheet: the favourite's still for key art, their face where
+ * The order the one-sheet is printed in, in seconds from the slide's start: the
+ * key art, the face over it, the name and the year, the shelf a poster at a
+ * time, the billing up from the foot; then a light across the finished sheet,
+ * the way to keep it, and one pulse to say so.
+ */
+const PRINT = {
+    masthead: 0.45,
+    art: 0.5,
+    face: 1.4,
+    name: 2.1,
+    year: 2.3,
+    shelf: 2.9,
+    nextPoster: 0.12,
+    billing: 3.8,
+    sheen: 4.7,
+    save: 4.7,
+    pulse: 5.6,
+} as const;
+
+/** How long the light takes to cross the sheet, in seconds. */
+const SHEEN_S = 1.1;
+/** How long the save button's pulse lasts. */
+const PULSE_S = 0.9;
+
+/** One impression on the sheet: it comes up at `at`, rising `rise` px, or from a touch large. */
+const Print: React.FC<{
+    at: number;
+    motionAs?: keyof typeof MOTION;
+    rise?: number;
+    /** Resolving onto the sheet from this much larger, rather than rising. */
+    from?: number;
+    className?: string;
+    children?: React.ReactNode;
+}> = ({ at, motionAs = 'land', rise = 0, from, className, children }) => {
+    const still = useStill();
+    const timing = MOTION[motionAs];
+    useArrival(at + timing.duration);
+    const entrance =
+        from && !still
+            ? {
+                  initial: { opacity: 0, transform: `scale(${from})` },
+                  animate: {
+                      opacity: 1,
+                      transform: 'scale(1)',
+                      transitionEnd: { transform: 'none' },
+                  },
+              }
+            : riseInto(rise, still);
+    return (
+        <motion.div className={className} {...entrance} transition={{ ...timing, delay: at }}>
+            {children}
+        </motion.div>
+    );
+};
+
+/** A light catching the finished sheet: one soft diagonal band, crossing once. */
+const Sheen: React.FC<{ at: number }> = ({ at }) => {
+    const still = useStill();
+    useArrival(still ? 0 : at + SHEEN_S);
+    if (still) return null;
+    return (
+        <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+                background:
+                    'linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.05) 43%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.05) 57%, transparent 65%)',
+            }}
+            initial={{ transform: 'translateX(-100%)' }}
+            animate={{ transform: 'translateX(100%)' }}
+            transition={{ duration: SHEEN_S, delay: at, ease: 'easeInOut' }}
+        />
+    );
+};
+
+/** One gentle swell of its child, with a ring going out from it, at `at`. */
+const Pulse: React.FC<{ at: number; accent: string; children: React.ReactNode }> = ({
+    at,
+    accent,
+    children,
+}) => {
+    const still = useStill();
+    useArrival(still ? 0 : at + PULSE_S);
+    return (
+        <div className="relative">
+            {!still && (
+                <motion.span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-full border"
+                    style={{ borderColor: accent }}
+                    initial={{ opacity: 0, transform: 'scale(1)' }}
+                    animate={{ opacity: [0, 0.9, 0], transform: 'scale(2.2)' }}
+                    transition={{ duration: PULSE_S, delay: at, ease: 'easeOut' }}
+                />
+            )}
+            <motion.div
+                initial={false}
+                animate={{ scale: still ? 1 : [1, 1.15, 1] }}
+                transition={{ duration: still ? 0 : PULSE_S * 0.7, delay: still ? 0 : at }}
+            >
+                {children}
+            </motion.div>
+        </div>
+    );
+};
+
+/**
+ * The year as a one-sheet, printed as the reader watches (see {@link PRINT}):
+ * the favourite's still for key art, their face where
  * it fades, their name and the year in their colour, a shelf of the favourite
  * (with its score) and the films they picked, the figures, and a line of
  * billing along the foot. Beside or under it, a button to keep it — the same
@@ -101,6 +217,9 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
     const figures = posterFigures(closing);
     const favourite = closing.favourite;
     const shelf = shelfPicks(picks ?? []);
+    /** When the `i`th of their picks goes onto the shelf, after the favourite. */
+    const shelfAt = (i: number): number =>
+        PRINT.shelf + (i + (favourite ? 1 : 0)) * PRINT.nextPoster;
 
     // Each still is loaded as the saved image will load it, so it's cached by
     // the time that's drawn; should that fail, plainly; then the next still.
@@ -213,7 +332,7 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
             <div className="flex flex-col items-center lg:flex-row lg:justify-center lg:gap-12">
                 <Reveal className="w-full lg:w-auto">
                     <figure
-                        className={`@container relative mx-auto mt-3 aspect-[2/3] sm:mt-4 w-[var(--card-w)] overflow-hidden rounded-md bg-slate-950 ${CARD_WIDTH}`}
+                        className={`@container relative mx-auto mt-3 aspect-[2/3] sm:mt-4 w-[var(--card-w)] overflow-hidden rounded-md bg-[#030614] ${CARD_WIDTH}`}
                         style={{
                             boxShadow: `0 0 0 1px ${accent}40, 0 30px 80px -24px ${accent}66`,
                         }}
@@ -225,7 +344,11 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                             compositor rather than repainting the art every
                             frame for as long as the slide is up. */}
                         {art && (
-                            <div className="absolute inset-x-0 top-0 h-[58%] overflow-hidden">
+                            <Print
+                                at={PRINT.art}
+                                motionAs="settle"
+                                className="absolute inset-x-0 top-0 h-[58%] overflow-hidden"
+                            >
                                 <motion.img
                                     key={artSrc}
                                     src={artSrc}
@@ -243,11 +366,14 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                                     onLoad={() => setArtSettled(true)}
                                     onError={() => setArtAttempt((n) => n + 1)}
                                 />
-                            </div>
+                            </Print>
                         )}
                         <div
-                            className="absolute inset-x-0 top-0 h-[58%]"
-                            style={{ backgroundImage: ART_SHADE }}
+                            className="absolute inset-x-0 top-0"
+                            style={{
+                                height: `calc(58% + ${SHADE_BLEED})`,
+                                backgroundImage: ART_SHADE,
+                            }}
                             aria-hidden="true"
                         />
                         <div
@@ -258,36 +384,52 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                             aria-hidden="true"
                         />
 
-                        <p className="absolute inset-x-0 top-[6.5cqw] font-sans text-[2.6cqw] font-semibold uppercase tracking-[0.35em] text-slate-100">
-                            The Criterion Club
-                        </p>
+                        <Print
+                            at={PRINT.masthead}
+                            motionAs="whisper"
+                            className="absolute inset-x-0 top-[6.5cqw]"
+                        >
+                            <p className="font-sans text-[2.6cqw] font-semibold uppercase tracking-[0.35em] text-slate-100">
+                                The Criterion Club
+                            </p>
+                        </Print>
 
                         <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-[6cqw] pb-[5cqw]">
-                            <div
-                                className="rounded-full bg-slate-950 p-[1.1cqw]"
-                                style={{ boxShadow: `0 0 0 0.55cqw ${accent}` }}
-                            >
-                                <CircularImage
-                                    src={member.image}
-                                    alt={member.name}
-                                    size="w-[18cqw] h-[18cqw]"
-                                    className="!border-0"
-                                />
-                            </div>
-                            <p className="mt-[3cqw] max-w-full truncate font-serif text-[8cqw] leading-none text-slate-50">
-                                {member.name}'s
-                            </p>
-                            <p
-                                className="font-serif text-[25cqw] leading-[0.9] tracking-[-0.03em]"
-                                style={{ color: accent }}
-                            >
-                                {year}
-                            </p>
+                            <Print at={PRINT.face} from={1.18}>
+                                <div
+                                    className="rounded-full bg-slate-950 p-[1.1cqw]"
+                                    style={{ boxShadow: `0 0 0 0.55cqw ${accent}` }}
+                                >
+                                    <CircularImage
+                                        src={member.image}
+                                        alt={member.name}
+                                        size="w-[18cqw] h-[18cqw]"
+                                        className="!border-0"
+                                    />
+                                </div>
+                            </Print>
+                            <Print at={PRINT.name} rise={14} className="mt-[3cqw] w-full">
+                                <p className="truncate font-serif text-[8cqw] leading-none text-slate-50">
+                                    {member.name}'s
+                                </p>
+                            </Print>
+                            <Print at={PRINT.year} rise={18}>
+                                <p
+                                    className="font-serif text-[25cqw] leading-[0.9] tracking-[-0.03em]"
+                                    style={{ color: accent }}
+                                >
+                                    {year}
+                                </p>
+                            </Print>
 
                             {(favourite || shelf.shown.length > 0) && (
                                 <div className="mt-[3.5cqw] flex items-end justify-center gap-[5.2cqw]">
                                     {favourite && (
-                                        <div className="flex flex-col items-center">
+                                        <Print
+                                            at={PRINT.shelf}
+                                            rise={12}
+                                            className="flex flex-col items-center"
+                                        >
                                             <ShelfLabel>Favourite</ShelfLabel>
                                             <ShelfPoster film={favourite.film}>
                                                 <span
@@ -298,25 +440,44 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                                                     {formatScore(favourite.score)}
                                                 </span>
                                             </ShelfPoster>
-                                        </div>
+                                        </Print>
                                     )}
                                     {favourite && shelf.shown.length > 0 && (
-                                        <span
-                                            className="h-[18cqw] w-px self-end bg-slate-100/15"
-                                            aria-hidden="true"
-                                        />
+                                        <Print
+                                            at={shelfAt(0)}
+                                            motionAs="whisper"
+                                            className="self-end"
+                                        >
+                                            <span
+                                                className="block h-[18cqw] w-px bg-slate-100/15"
+                                                aria-hidden="true"
+                                            />
+                                        </Print>
                                     )}
                                     {shelf.shown.length > 0 && (
                                         <div className="flex flex-col items-center">
-                                            <ShelfLabel>Picks</ShelfLabel>
+                                            <Print at={shelfAt(0)} motionAs="whisper">
+                                                <ShelfLabel>Picks</ShelfLabel>
+                                            </Print>
                                             <div className="flex gap-[1.5cqw]">
-                                                {shelf.shown.map((film) => (
-                                                    <ShelfPoster key={film.imdbID} film={film} />
+                                                {shelf.shown.map((film, i) => (
+                                                    <Print
+                                                        key={film.imdbID}
+                                                        at={shelfAt(i)}
+                                                        rise={12}
+                                                    >
+                                                        <ShelfPoster film={film} />
+                                                    </Print>
                                                 ))}
                                                 {shelf.more > 0 && (
-                                                    <div className="flex aspect-[2/3] w-[12cqw] items-center justify-center bg-slate-100/5 font-sans text-[4.8cqw] font-light text-slate-300">
-                                                        +{shelf.more}
-                                                    </div>
+                                                    <Print
+                                                        at={shelfAt(shelf.shown.length)}
+                                                        rise={12}
+                                                    >
+                                                        <div className="flex aspect-[2/3] w-[12cqw] items-center justify-center bg-slate-100/5 font-sans text-[4.8cqw] font-light text-slate-300">
+                                                            +{shelf.more}
+                                                        </div>
+                                                    </Print>
                                                 )}
                                             </div>
                                         </div>
@@ -324,31 +485,43 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                                 </div>
                             )}
 
-                            <dl className="mt-[4.5cqw] flex justify-center divide-x divide-slate-100/15">
-                                {figures.map((figure) => (
-                                    <div
-                                        key={figure.label}
-                                        className="flex w-[24cqw] flex-col-reverse items-center"
-                                    >
-                                        <dt className="mt-[0.8cqw] font-sans text-[2cqw] font-semibold uppercase tracking-[0.25em] text-slate-400">
-                                            {figure.label}
-                                        </dt>
-                                        <dd className="font-sans text-[7.4cqw] font-light leading-none tabular-nums text-slate-50">
-                                            {figure.value}
-                                        </dd>
-                                    </div>
-                                ))}
-                            </dl>
+                            {/* The billing block, up from the foot of the sheet. */}
+                            <Print
+                                at={PRINT.billing}
+                                rise={36}
+                                className="flex w-full flex-col items-center"
+                            >
+                                <dl className="mt-[4.5cqw] flex justify-center divide-x divide-slate-100/15">
+                                    {figures.map((figure) => (
+                                        <div
+                                            key={figure.label}
+                                            className="flex w-[24cqw] flex-col-reverse items-center"
+                                        >
+                                            <dt className="mt-[0.8cqw] font-sans text-[2cqw] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                                                {figure.label}
+                                            </dt>
+                                            <dd className="font-sans text-[7.4cqw] font-light leading-none tabular-nums text-slate-50">
+                                                {figure.value}
+                                            </dd>
+                                        </div>
+                                    ))}
+                                </dl>
 
-                            <p className="mt-[3.5cqw] max-w-full truncate font-sans text-[1.9cqw] font-medium uppercase tracking-[0.28em] text-slate-500">
-                                criterionclub.org
-                            </p>
+                                <p className="mt-[3.5cqw] max-w-full truncate font-sans text-[1.9cqw] font-medium uppercase tracking-[0.28em] text-slate-500">
+                                    criterionclub.org
+                                </p>
+                            </Print>
                         </div>
+                        <Sheen at={PRINT.sheen} />
                     </figure>
                 </Reveal>
 
-                <Reveal step={2}>
-                    <div className="mt-5 flex justify-center lg:mt-0">{saveButton}</div>
+                <Reveal step={stepAt(PRINT.save)}>
+                    <div className="mt-5 flex justify-center lg:mt-0">
+                        <Pulse at={PRINT.pulse} accent={accent}>
+                            {saveButton}
+                        </Pulse>
+                    </div>
                 </Reveal>
             </div>
         </Slide>

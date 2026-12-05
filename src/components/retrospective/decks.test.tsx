@@ -278,10 +278,10 @@ describe('retrospective decks', () => {
         expect(renderSlide(deck.find((s) => s.id === 'favourites')!.node)).toContain(
             'Your highest of the 10 scores you’ve given the club.'
         );
-        // The 8 is his breakaway, so the IMDb cats get the 4.
+        // The 8 is his breakaway, so the IMDb rabble get the 4.
         const world = renderSlide(deck.find((s) => s.id === 'world')!.node);
         expect(world).toContain('2024 film 2');
-        expect(world).toContain('The IMDb cats liked it more than you did.');
+        expect(world).toContain('The IMDb rabble liked it more than you did.');
         expect(world).toContain('You gave it 4. IMDb’s voters give it 8 out of 10, which is 7.2');
     });
 
@@ -480,7 +480,8 @@ describe('retrospective decks', () => {
             memberDeck(report, [], '#7dd3fc').find((s) => s.id === 'shelf')!.node
         );
         expect(shelf).toContain('Togetherness Award×2');
-        expect(shelf).toContain('for First and Second');
+        // Each film named under the award.
+        expect(shelf).toContain('FirstSecond');
         expect(shelf).not.toContain('togetherness trophy');
         expect(shelf).toContain('Alarm Clockfor Second');
     });

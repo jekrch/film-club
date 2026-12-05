@@ -3,6 +3,7 @@ import { AnimatePresence, motion, type TargetAndTransition } from 'framer-motion
 import { decodeImage } from '../../utils/decodeImage';
 import { imageAtWidth } from '../../utils/imageUrl';
 import { prefersReducedMotion } from '../../utils/motion';
+import { SPRING } from './slides/format';
 
 interface FeatureStillProps {
     stills: string[];
@@ -27,8 +28,6 @@ const HOLD_MS = 4200;
 const REVEAL_S = 1.4;
 /** A long, even ease in and out: no frame snaps in or stops dead. */
 const DISSOLVE: [number, number, number, number] = [0.45, 0, 0.25, 1];
-/** How the rail's thumbnails and highlight glide when the frame moves on. */
-const GLIDE = { type: 'spring', stiffness: 260, damping: 32, mass: 0.9 } as const;
 /** Thumbnails under the frame, at most. */
 const RAIL = 6;
 /** Thumbnails in a compact rail, which are small enough to fit more. */
@@ -191,7 +190,7 @@ const FeatureStill: React.FC<FeatureStillProps> = ({
                                     initial={still ? false : { opacity: 0, scale: 0.92 }}
                                     animate={{ opacity: 1, scale: 1 }}
                                     exit={{ opacity: 0, scale: 0.92 }}
-                                    transition={still ? { duration: 0 } : GLIDE}
+                                    transition={still ? { duration: 0 } : SPRING}
                                     type="button"
                                     onClick={() => !active && cutTo(at)}
                                     className={`group relative aspect-video min-w-0 overflow-hidden rounded-[2px] ${
@@ -215,7 +214,7 @@ const FeatureStill: React.FC<FeatureStillProps> = ({
                                     {active && (
                                         <motion.span
                                             layoutId={still ? undefined : `${railId}-current`}
-                                            transition={GLIDE}
+                                            transition={SPRING}
                                             className="pointer-events-none absolute inset-0 rounded-[2px]"
                                             style={{ boxShadow: `inset 0 0 0 1.5px ${accent}` }}
                                         />

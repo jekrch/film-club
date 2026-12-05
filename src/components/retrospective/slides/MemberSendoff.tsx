@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { TeamMember } from '../../../types/team';
 import CircularImage from '../../common/CircularImage';
-import Slide, { Eyebrow, Reveal } from '../Slide';
+import Slide, { Eyebrow, Masked, Reveal } from '../Slide';
 import { FACE_RING, retrospectivePath } from './format';
 
 interface MemberSendoffProps {
@@ -47,9 +47,11 @@ const MemberSendoff: React.FC<MemberSendoffProps> = ({
                 />
             </div>
             <Eyebrow color={accent}>The Criterion Club</Eyebrow>
-            <h2 className="mt-4 font-serif text-5xl text-slate-50 sm:text-7xl">
-                {inProgress ? `See you in ${year + 1}` : `That was ${year}`}
-            </h2>
+        </Reveal>
+        <h2 className="mt-4 font-serif text-5xl text-slate-50 sm:text-7xl">
+            <Masked>{inProgress ? `See you in ${year + 1}` : `That was ${year}`}</Masked>
+        </h2>
+        <Reveal step={0.5}>
             {!inProgress && following !== null && (
                 <Link
                     to={retrospectivePath(following, member.name)}

@@ -1,3 +1,4 @@
+import type { TargetAndTransition } from 'framer-motion';
 import type { Film } from '../../../types/film';
 import { prefersReducedMotion } from '../../../utils/motion';
 import { memberSlug } from '../../../types/watched';
@@ -50,6 +51,40 @@ export const beat = (step: number): number =>
     step <= 1
         ? HEADLINE_AT + Math.max(0, step) * (FOLLOW_AT - HEADLINE_AT)
         : FOLLOW_AT + (step - 1) * STEP_S;
+
+/**
+ * The step whose {@link beat} falls at `seconds`, for a line timed to something
+ * on a clock of its own. Only for moments after the first line's beat.
+ */
+export const stepAt = (seconds: number): number => 1 + (seconds - FOLLOW_AT) / STEP_S;
+
+/** How long a poster dealt into a hand takes to come to rest, in seconds. */
+export const DEAL_S = 0.85;
+/** How long a card dealt in its candy wrapper takes to unwrap: wobble, tear, and drop. */
+export const TURN_S = 0.85;
+/** The extra wait before the best card turns. */
+const BEST_PAUSE_S = 0.4;
+
+/** When the last of a hand of `count` posters, dealt from `step`, has come to rest. */
+export const dealtBy = (count: number, step: number, dealEvery: number): number =>
+    beat(step + Math.max(0, count - 1) * dealEvery) + DEAL_S;
+
+/**
+ * When each card of a hand dealt wrapped is unwrapped, in the hand's order, in
+ * seconds: one every `every` from `from`, left to right, but the best of them
+ * (`best`, one flag a card) saved to the end, after a pause of their own.
+ */
+export const turnTimes = (best: boolean[], from: number, every: number): number[] => {
+    const times = best.map(() => from);
+    const order = best.map((_, i) => i).sort((a, b) => Number(best[a]) - Number(best[b]));
+    let at = from;
+    order.forEach((card, n) => {
+        if (best[card] && n > 0 && !best[order[n - 1]]) at += BEST_PAUSE_S;
+        times[card] = at;
+        at += every;
+    });
+    return times;
+};
 
 /**
  * Steps for a slide's lines in order, starting at `from`: each comes `after`
@@ -137,16 +172,37 @@ export const SETTLE = [0.33, 1, 0.68, 1] as const;
 export const ARRIVE_S = 1.1;
 
 /**
+ * The deck's motions, by what they're for. A slide takes its durations and
+ * eases from here rather than making up its own, so the whole deck moves as one
+ * thing. Set pieces with a timeline of their own (the welcome face's roll, a
+ * guest peeking over a ledge, the pod clocks) keep theirs.
+ */
+export const MOTION = {
+    /** Captions, labels and small marks coming up where they are: quick and even. */
+    whisper: { duration: 0.6, ease: 'easeInOut' },
+    /** A line, or anything that reads like one, settling into place. */
+    settle: { duration: ARRIVE_S, ease: SETTLE },
+    /** Headlines, posters and faces: fast off the mark, with a long soft landing. */
+    land: { duration: 0.95, ease: [0.22, 1, 0.36, 1] },
+    /** On the way out. */
+    leave: { duration: 0.22, ease: [0.4, 0, 1, 1] },
+} as const;
+
+/** For anything that answers the reader's hand: quick, and without bounce. */
+export const SPRING = { type: 'spring', visualDuration: 0.32, bounce: 0 } as const;
+
+/**
  * Rising `px` pixels into place over `duration` seconds from `delay`, written as
  * a whole `transform` rather than Motion's `y` so the browser runs it on the
  * compositor: what's rising (a line of type, a row of posters) is drawn once
  * and glides, rather than being repainted every frame on the main thread,
  * where posters went coarse and jittery on the way up and everything stalled
  * while a slide was being built. Ends at `none`, so nothing is left a
- * containing block or a layer of its own once it's in. Reduced motion: just there.
+ * containing block or a layer of its own once it's in. Still (a settled slide,
+ * or reduced motion; see `useStill`): just there.
  */
-export const riseInto = (px: number) =>
-    prefersReducedMotion()
+export const riseInto = (px: number, still = prefersReducedMotion()) =>
+    still
         ? ({ initial: false, animate: { opacity: 1 } } as const)
         : ({
               initial: { opacity: 0, transform: `translateY(${px}px)` },
@@ -157,22 +213,137 @@ export const riseInto = (px: number) =>
               },
           } as const);
 
+/** How much later the headline leaves than the lines under it, in seconds. */
+const HEADLINE_LEAVES_AFTER_S = 0.12;
+
+/**
+ * How a slide's line leaves when the deck moves on: the lines go in reverse
+ * of how they came, the last in first out and the headline last of all, each
+ * lifting a few pixels as it fades, so a slide is put away rather than wiped.
+ * The whole of it is over in about a third of a second. Keyframed from a
+ * stated start, since a line that has come in has no transform to leave from.
+ * Reduced motion: none, and the deck cuts.
+ */
+export const leaveMotion = (step: number): { exit?: TargetAndTransition } =>
+    prefersReducedMotion()
+        ? {}
+        : {
+              exit: {
+                  opacity: 0,
+                  transform: ['translateY(0px)', 'translateY(-6px)'],
+                  transition: {
+                      ...MOTION.leave,
+                      delay: Math.max(0, HEADLINE_LEAVES_AFTER_S - Math.max(0, step) * 0.05),
+                  },
+              },
+          };
+
 /**
  * How a slide's line comes in at `step`: it fades up from just below where it
  * sits, a small drift rather than a flourish. The fade runs evenly from start
  * to finish so nothing pops; the drift settles under it. For a motion element
  * of any kind, so a list's own items can come in one by one; {@link Reveal}
- * wraps the rest.
+ * wraps the rest. On a settled slide it's simply there; it leaves the same
+ * way either way (see {@link leaveMotion}).
  */
-export const revealMotion = (step: number) =>
+export const revealMotion = (step: number, settled = false) =>
     ({
-        ...riseInto(14),
+        ...riseInto(14, settled || prefersReducedMotion()),
+        ...leaveMotion(step),
         transition: {
             delay: beat(step),
             opacity: { duration: ARRIVE_S - 0.1, delay: beat(step), ease: [0.4, 0, 0.2, 1] },
-            transform: { duration: ARRIVE_S, delay: beat(step), ease: SETTLE },
+            transform: { ...MOTION.settle, delay: beat(step) },
         },
     }) as const;
+
+/**
+ * How long a column takes to grow, in seconds: the supporting ones quickly,
+ * the one the chart is about slowly enough to watch.
+ */
+const COLUMN_S = 0.55;
+const LEAD_COLUMN_S = 0.95;
+/** Between one supporting column and the next, in seconds. */
+const COLUMN_EVERY_S = 0.07;
+/** The pause before the lead column, once the others are up. */
+const LEAD_PAUSE_S = 0.3;
+
+/** When a column grows and for how long, in seconds, and whether it leads. */
+export interface ColumnTiming {
+    at: number;
+    duration: number;
+    lead: boolean;
+}
+
+/**
+ * The order a row of columns builds in, from `start`: the others first, quickly
+ * and in order, then, after a pause, the one the chart is about (`lead`,
+ * by index), on its own. Without a lead they simply come in order. `end` is
+ * when the last has landed.
+ */
+export const columnBuild = (
+    count: number,
+    lead: number | null,
+    start: number
+): { columns: ColumnTiming[]; end: number } => {
+    let at = start;
+    const columns: ColumnTiming[] = Array.from({ length: count }, () => ({
+        at: 0,
+        duration: COLUMN_S,
+        lead: false,
+    }));
+    columns.forEach((column, i) => {
+        if (i === lead) return;
+        column.at = at;
+        at += COLUMN_EVERY_S;
+    });
+    let end = count > 0 ? at - COLUMN_EVERY_S + COLUMN_S : start;
+    if (lead !== null && lead >= 0 && lead < count) {
+        const leadAt = count > 1 ? end + LEAD_PAUSE_S : start;
+        columns[lead] = { at: leadAt, duration: LEAD_COLUMN_S, lead: true };
+        end = leadAt + LEAD_COLUMN_S;
+    }
+    return { columns, end };
+};
+
+/**
+ * A column growing up from its foot at its {@link ColumnTiming}: the lead one
+ * overshoots a touch and settles back, as if it had been pushed up past its
+ * mark. A whole `transform`, for the compositor; the column's own style sets
+ * its origin at its foot. Still: just there.
+ */
+export const growColumn = (
+    { at, duration, lead }: ColumnTiming,
+    still: boolean
+): { initial: false } | { initial: TargetAndTransition; animate: TargetAndTransition } =>
+    still
+        ? { initial: false }
+        : {
+              initial: { transform: 'scaleY(0)' },
+              animate: {
+                  transform: lead
+                      ? ['scaleY(0)', 'scaleY(1.07)', 'scaleY(1)']
+                      : ['scaleY(0)', 'scaleY(1)'],
+                  transitionEnd: { transform: 'none' },
+                  transition: lead
+                      ? { duration, delay: at, times: [0, 0.72, 1], ease: [SETTLE, 'easeInOut'] }
+                      : { duration, delay: at, ease: SETTLE },
+              },
+          };
+
+/** A column's figure: there once its column has all but landed. */
+export const columnLabel = ({ at, duration }: ColumnTiming, still: boolean) =>
+    still
+        ? ({ initial: false } as const)
+        : ({
+              initial: { opacity: 0 },
+              animate: { opacity: 1 },
+              transition: {
+                  duration: 0.35,
+                  delay: at + duration * 0.75,
+                  ease: 'easeOut',
+              },
+          } as const);
 
 /** Whole hours, for a sentence. */
 export const hoursOf = (minutes: number): number => Math.round(minutes / 60);
@@ -199,8 +370,11 @@ export const retrospectivePath = (year: number, member?: string): string =>
 export const calendarPosterWidth = (densest: number): string =>
     densest >= 4 ? 'max-w-8' : densest === 3 ? 'max-w-9' : 'max-w-11';
 
-/** How long a calendar's year takes to play across, January to December, in seconds. */
-const YEAR_SWEEP_S = 1.4;
+/**
+ * How long a calendar's year takes to play across, January to December, in
+ * seconds: slow enough to follow the posters landing month by month.
+ */
+export const YEAR_SWEEP_S = 2.2;
 /** The least time between two posters landing, so nights close together still read as two. */
 const LANDING_GAP_S = 0.08;
 
@@ -232,26 +406,33 @@ export const calendarLandings = (
 
 /**
  * A calendar poster landing on its month's stack at `delay`: it drops a little
- * from above, so it never passes over the poster it lands on, and grows from
- * its foot to full size, settling with the smallest give. Its fade is quick and
- * even, so it's there by the time it lands. Reduced motion: just there.
+ * from above, so it never passes over the poster it lands on, tipped a few
+ * degrees (`tilt`, either way) as if dropped by hand, and grows from its foot
+ * to full size, straightening and settling with the smallest give. Its fade is
+ * quick and even, so it's there by the time it lands. Still: just there.
  */
-export const landOnStack = (delay: number) =>
-    prefersReducedMotion()
+export const landOnStack = (delay: number, still = prefersReducedMotion(), tilt = 0) =>
+    still
         ? ({ initial: false, animate: { opacity: 1 } } as const)
         : ({
               style: { transformOrigin: '50% 100%' },
-              initial: { opacity: 0, transform: 'translateY(-10px) scale(0.86)' },
+              initial: {
+                  opacity: 0,
+                  transform: `translateY(-12px) rotate(${tilt}deg) scale(0.86)`,
+              },
               animate: {
                   opacity: 1,
-                  transform: 'translateY(0px) scale(1)',
+                  transform: 'translateY(0px) rotate(0deg) scale(1)',
                   transitionEnd: { transform: 'none' },
               },
               transition: {
                   opacity: { duration: 0.3, delay, ease: 'linear' },
-                  transform: { duration: 0.55, delay, ease: [0.3, 1.35, 0.55, 1] },
+                  transform: { duration: 0.6, delay, ease: [0.3, 1.35, 0.55, 1] },
               },
           } as const);
+
+/** Which way, and how far, the `i`th poster on a calendar is tipped as it drops, in degrees. */
+export const dropTilt = (i: number): number => [-4, 3, -2.5, 4.5, -3.5, 2][i % 6];
 
 /**
  * This year's club films against the years before, in one sentence: a first
@@ -537,3 +718,8 @@ export const posterFigures = (closing: {
 /** "criterion-club-2026-jacob.jpg": what a saved closing poster is called. */
 export const posterFilename = (year: number, member: string): string =>
     `criterion-club-${year}-${memberSlug(member)}.jpg`;
+
+/** The key the deck carries a film's poster between slides by. */
+export const posterHandoff = (title: string): string => `poster:${title}`;
+/** The key the deck carries a member's face between slides, and to the bar, by. */
+export const faceHandoff = (name: string): string => `face:${name.toLowerCase()}`;

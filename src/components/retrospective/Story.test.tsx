@@ -72,3 +72,69 @@ describe('Story on autoplay', () => {
         expect(onIndexChange).toHaveBeenCalledWith(1);
     });
 });
+
+/** A deck by hand, with its index driven from outside as the page drives it. */
+const byHand = (slides: StorySlide[]) => {
+    const onIndexChange = jest.fn();
+    const at = (index: number) => (
+        <MemoryRouter>
+            <Story
+                slides={slides}
+                art={[]}
+                index={index}
+                onIndexChange={onIndexChange}
+                onClose={() => {}}
+                accent="#c87"
+            />
+        </MemoryRouter>
+    );
+    const view = render(at(0));
+    const tap = (text: string) => {
+        const target = view.getByText(text);
+        fireEvent.pointerDown(target);
+        fireEvent.pointerUp(target);
+    };
+    return { view, onIndexChange, tap, goTo: (index: number) => view.rerender(at(index)) };
+};
+
+/** A slide whose one line, `text`, comes in at `step`. */
+const lineAt = (id: string, text: string, step: number): StorySlide => ({
+    id,
+    node: (
+        <Slide>
+            <Reveal step={step}>
+                <p>{text}</p>
+            </Reveal>
+        </Slide>
+    ),
+});
+
+describe('Story by hand', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('lands a slide that is still coming in before moving on', () => {
+        const { onIndexChange, tap } = byHand([lineAt('a', 'late line', 6), lineAt('b', 'b', 0)]);
+        tap('late line');
+        expect(onIndexChange).not.toHaveBeenCalled();
+        tap('late line');
+        expect(onIndexChange).toHaveBeenCalledWith(1);
+    });
+
+    it('moves straight on once a slide has come in', () => {
+        const { onIndexChange, tap } = byHand([lineAt('a', 'early line', 0), lineAt('b', 'b', 0)]);
+        act(() => jest.advanceTimersByTime(2000));
+        tap('early line');
+        expect(onIndexChange).toHaveBeenCalledWith(1);
+    });
+
+    it('shows a slide it comes back to as it was left, without playing it again', () => {
+        const { view, goTo } = byHand([lineAt('a', 'first slide', 4), lineAt('b', 'second', 0)]);
+        const opacityOf = () =>
+            (view.getByText('first slide').parentElement as HTMLElement).style.opacity;
+        expect(opacityOf()).toBe('0');
+        goTo(1);
+        goTo(0);
+        expect(opacityOf()).toBe('1');
+    });
+});
