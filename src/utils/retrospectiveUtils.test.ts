@@ -2,10 +2,13 @@ import {
     buildClubRetrospective,
     buildMemberRetrospective,
     busiestMonth,
+    filmAge,
+    leadOf,
     longestWeekStreak,
     memberYears,
     playingThemselves,
     yearsWithData,
+    type AgeInput,
     type RetrospectiveSources,
 } from './retrospectiveUtils';
 import { awardKey } from './trophyUtils';
@@ -438,7 +441,7 @@ describe('buildClubRetrospective', () => {
         ]);
     });
 
-    it('never makes a popcorn pod anyone\'s favourite', () => {
+    it("never makes a popcorn pod anyone's favourite", () => {
         const pod = film('tt2600010', 'Another Pod', '11/06/2026', '', four(9, 9, 9, 9), {
             popcornPod: true,
         });
@@ -1661,5 +1664,117 @@ describe('longestWeekStreak', () => {
         expect(longestWeekStreak(['2026-01-04', '2026-01-05', '2026-01-12', '2026-02-02'])).toBe(3);
         expect(longestWeekStreak(['2026-01-05', '2026-01-06'])).toBe(1);
         expect(longestWeekStreak([])).toBe(0);
+    });
+});
+
+describe('filmAge', () => {
+    /** `n` films released in `released`, each scored `score`, watched `ago` years back. */
+    const films = (n: number, released: number, score: number | null, ago = 0) =>
+        Array.from(
+            { length: n },
+            (_, i): AgeInput<string> => ({
+                item: `${released}-${score}-${ago}-${i}`,
+                released,
+                score,
+                ago,
+            })
+        );
+
+    it('ages them by the median release year of the films they liked, anchored at sixteen', () => {
+        const age = filmAge([...films(7, 1980, 9), ...films(5, 2020, 8)], 2026)!;
+        expect(age.peakYear).toBe(1980);
+        expect(age.age).toBe(2026 - 1980 + 16);
+        expect(age.films).toBe(12);
+        expect(age.through).toBe(2026);
+        expect(age.span).toEqual({ from: 1980, to: 2020 });
+    });
+
+    it('counts only the films they scored eight or more', () => {
+        // Outnumbered by far, but the only films they liked.
+        const age = filmAge([...films(30, 2015, 7.5), ...films(10, 1960, 8)], 2026)!;
+        expect(age.peakYear).toBe(1960);
+        expect(age.films).toBe(10);
+    });
+
+    it('leaves out films they logged without a score', () => {
+        const age = filmAge([...films(20, 2015, null), ...films(10, 1960, 9)], 2026)!;
+        expect(age.peakYear).toBe(1960);
+    });
+
+    it('counts every year they scored films in alike', () => {
+        const age = filmAge([...films(6, 2010, 8), ...films(8, 1950, 8, 3)], 2026)!;
+        expect(age.films).toBe(14);
+        expect(age.peakYear).toBe(1950);
+    });
+
+    it('is a median, so one very old film moves nothing', () => {
+        const age = filmAge([...films(12, 2000, 8), ...films(1, 1910, 10)], 2026)!;
+        expect(age.peakYear).toBe(2000);
+    });
+
+    it('has no age with too few films they liked', () => {
+        expect(filmAge([...films(2, 2010, 8), ...films(2, 1990, 8, 2)], 2026)).toBeNull();
+        expect(filmAge(films(40, 2010, 7.5), 2026)).toBeNull();
+    });
+
+    it('keeps the age within reason either way', () => {
+        expect(filmAge(films(12, 2026, 8), 2026)!.age).toBe(18);
+        expect(filmAge(films(12, 1900, 8), 2026)!.age).toBe(99);
+    });
+
+    it('shelves their three highest scored, from any year, with their scores', () => {
+        const inputs: AgeInput<string>[] = [
+            ...films(8, 1981, 8),
+            { item: 'loved', released: 2019, score: 10, ago: 4 },
+            { item: 'liked', released: 1931, score: 9, ago: 0 },
+            { item: 'last year', released: 1990, score: 8.5, ago: 1 },
+            { item: 'this year', released: 2001, score: 8.5, ago: 0 },
+            ...films(4, 2020, 8),
+        ];
+        expect(filmAge(inputs, 2026)!.shelf).toEqual([
+            { item: 'loved', score: 10 },
+            { item: 'liked', score: 9 },
+            // A tie goes to the more recently watched.
+            { item: 'this year', score: 8.5 },
+        ]);
+    });
+});
+
+describe('leadOf', () => {
+    it('takes the first billed part with a name, skipping anyone playing themselves', () => {
+        const lead = leadOf(
+            makeFilm({
+                imdbID: 'tt9900001',
+                cast: [
+                    { name: 'A Host', character: 'Self' },
+                    { name: 'Jean Actor', character: 'Marie (voice)' },
+                ],
+            })
+        );
+        expect(lead).toEqual({
+            name: 'Marie',
+            actor: 'Jean Actor',
+            quote: null,
+            still: null,
+            focus: null,
+        });
+    });
+
+    it('has none without a named part', () => {
+        expect(leadOf(makeFilm({ imdbID: 'tt9900002', cast: [{ name: 'X' }] }))).toBeNull();
+    });
+
+    it('takes what was set by hand over the cast list', () => {
+        const lead = leadOf(
+            makeFilm({
+                imdbID: 'tt0093342',
+                cast: [{ name: 'Babek Ahmadpour', character: 'Ahmad Ahmadpour' }],
+            })
+        )!;
+        expect(lead.name).toBe('Ahmad');
+        expect(lead.actor).toBe('Babek Ahmadpour');
+        expect(lead.still).toMatch(/^https:\/\/image\.tmdb\.org\//);
+        expect(lead.quote).toMatch(/notebook/);
+        expect(lead.focus).toEqual({ x: expect.any(Number), y: expect.any(Number) });
     });
 });

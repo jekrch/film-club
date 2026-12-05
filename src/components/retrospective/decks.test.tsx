@@ -188,6 +188,82 @@ describe('retrospective decks', () => {
         deck.forEach((slide) => expect(renderSlide(slide.node)).toBeTruthy());
     });
 
+    it('gives a member their film age and character, and turns the closing card to each', () => {
+        const report = buildMemberRetrospective(2026, 'Jacob', sources, NOW)!;
+        const shelfFilm = {
+            imdbID: 'tt0000777',
+            title: 'Peak Film',
+            year: '1987',
+            poster: null,
+            stills: [],
+            isClubFilm: false,
+        };
+        const withPersona = {
+            ...report,
+            persona: {
+                age: {
+                    age: 55,
+                    peakYear: 1987,
+                    through: 2026,
+                    films: 20,
+                    span: { from: 1931, to: 2026 },
+                    shelf: [{ film: shelfFilm, score: 9 }],
+                },
+                character: {
+                    film: { ...shelfFilm, title: 'Where Is the Friend’s House?' },
+                    name: 'Ahmad',
+                    actor: 'Babek Ahmadpour',
+                    quote: 'I have to go give it back.',
+                    still: null,
+                    focus: null,
+                    chosen: true,
+                },
+            },
+        };
+        const deck = memberDeck(withPersona, [], '#7dd3fc');
+        const ids = deck.map((s) => s.id);
+        expect(ids.slice(ids.indexOf('shelf'), ids.indexOf('closing') + 1)).toEqual([
+            'shelf',
+            'age',
+            'character',
+            'closing',
+        ]);
+        expect(renderSlide(deck.find((s) => s.id === 'age')!.node)).toContain('1987');
+        const sheet = renderSlide(deck.find((s) => s.id === 'character')!.node);
+        expect(sheet).toContain('played by Babek Ahmadpour');
+        expect(sheet).toContain('“I have to go give it back.”');
+
+        const closing = render(
+            <MemoryRouter>{deck.find((s) => s.id === 'closing')!.node}</MemoryRouter>
+        );
+        const faces = within(closing.getByRole('tablist'));
+        expect(faces.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+            'Poster',
+            'Film age',
+            'Character',
+        ]);
+        fireEvent.click(faces.getByRole('tab', { name: 'Character' }));
+        expect(faces.getByRole('tab', { name: 'Character' })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        );
+    });
+
+    it('shows no faces to switch between when there is only the one-sheet', () => {
+        const report = buildMemberRetrospective(2026, 'Jacob', sources, NOW)!;
+        const deck = memberDeck(
+            { ...report, persona: { age: null, character: null } },
+            [],
+            '#7dd3fc'
+        );
+        expect(deck.map((s) => s.id)).not.toContain('age');
+        expect(deck.map((s) => s.id)).not.toContain('character');
+        const closing = render(
+            <MemoryRouter>{deck.find((s) => s.id === 'closing')!.node}</MemoryRouter>
+        );
+        expect(closing.queryByRole('tablist')).toBeNull();
+    });
+
     // it('sends a member off as the club does', () => {
     //     const report = buildMemberRetrospective(2026, 'Jacob', sources, NOW)!;
     //     const sendoff = (r: typeof report, following: number | null) =>

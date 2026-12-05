@@ -148,3 +148,82 @@ export const FEATURED_CLUB_REVIEWS: FeaturedReview[] = [
     'log-Gabe-tt0040155', // Berlin Express
     'log-Jacob-tt0021884', // Frankenstein
 ];
+
+/**
+ * A member's film age (see `filmAge` in `retrospectiveUtils`): the year they
+ * watched like someone who came of age in, turned into an age.
+ *
+ * - `anchor`: how old someone is in the year they came of age.
+ * - `liked`: the least score a film counts at; only the films they liked most count.
+ * - `minAny`: below this many such films, there's no age.
+ */
+export const FILM_AGE = {
+    anchor: 16,
+    min: 18,
+    max: 99,
+    liked: 8,
+    minAny: 5,
+} as const;
+
+/**
+ * The film a member's character comes from, by lowercase name and year, in
+ * place of their favourite: for a film they'd name as theirs that the scores
+ * don't show yet, such as one the club hasn't screened.
+ */
+export const CHARACTER_FILMS: Record<string, Record<number, string>> = {
+    // Where Is the Friend's House?, ahead of its screening.
+    joey: { 2026: 'tt0093342' },
+};
+
+/**
+ * A film's lead, set by hand where the cast list doesn't say it well: the
+ * character's name as the film has it, who played them, the still that is
+ * them, and a line of theirs from the film, word for word as the English
+ * subtitles have it (keep it short). Anything left out comes from the cast
+ * list (its first billed part) and the film's own stills, with no quote.
+ * Stills are TMDb's, by URL, or one under `public/images/films`.
+ *
+ * `focus` is where their face is in the still, as fractions of its width and
+ * height from the top left, so the closing card can crop it clear of the
+ * member's face.
+ */
+export interface FilmLead {
+    character?: string;
+    actor?: string;
+    still?: string;
+    focus?: { x: number; y: number };
+    quote?: string;
+}
+
+export const FILM_LEADS: Record<string, FilmLead> = {
+    tt0093342: {
+        character: 'Ahmad',
+        // Ahmad holding up both notebooks, his and Nematzadeh's.
+        still: 'https://image.tmdb.org/t/p/w1280/nUZuknTYxL7K0iwxjevf5F0Hrzi.jpg',
+        focus: { x: 0.57, y: 0.45 },
+        // To his mother, who says he can play once his homework's done (Criterion subtitles).
+        quote: "I don't want to play. I want to return his notebook.",
+    },
+    tt0116650: {
+        // Maggie in costume between takes, her own face for once.
+        still: 'https://image.tmdb.org/t/p/w1280/iK3JJvaWg67dQQyob3SqDsnQpHo.jpg',
+        focus: { x: 0.62, y: 0.24 },
+        // To the journalist calling French cinema a crypt (4Columns).
+        quote: "I think there are different audiences for different films. And there's nothing wrong with that.",
+    },
+    tt0101889: {
+        // Parry in his lair, sword raised.
+        still: 'https://image.tmdb.org/t/p/w1280/sogo3Ky5y4VetuauDpcpbVAnMjC.jpg',
+        focus: { x: 0.53, y: 0.48 },
+        quote: "There's three things in this world that you need: Respect for all kinds of life, a nice bowel movement on a regular basis, and a navy blazer.",
+    },
+    tt0065234: {
+        // The cast list credits him as "Z"; the film's people call him the Deputy.
+        character: 'The Deputy',
+        // Striding through the police lines in the tan suit.
+        still: 'https://image.tmdb.org/t/p/w1280/tJBV5dxLKC0UjOBuDprJvLkEWtI.jpg',
+        focus: { x: 0.63, y: 0.14 },
+        // From his speech at the rally.
+        quote: 'The truth is the start of powerful, united action.',
+    },
+};

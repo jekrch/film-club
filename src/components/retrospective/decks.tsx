@@ -25,7 +25,9 @@ import ClubThemselves from './slides/ClubThemselves';
 import ClubTogether from './slides/ClubTogether';
 import ClubTrophies from './slides/ClubTrophies';
 import ClubWelcome from './slides/ClubWelcome';
+import MemberAge from './slides/MemberAge';
 import MemberBreakaway from './slides/MemberBreakaway';
+import MemberCharacter from './slides/MemberCharacter';
 import MemberClosing from './slides/MemberClosing';
 import MemberCount from './slides/MemberCount';
 import MemberFavourites from './slides/MemberFavourites';
@@ -81,7 +83,7 @@ const headshotsOf = (names: string[], films: Film[]): string[] =>
     names.map((name) => headshotFor(name, films)).filter(isImageSource);
 
 /** What a member's closing poster loads, as it loads it: for the canvas, asking for CORS. */
-const sheetImages = (art: string | undefined, films: Film[]): SlideImage[] =>
+const sheetImages = (art: string | undefined, films: { poster?: string | null }[]): SlideImage[] =>
     [...(art ? [art] : []), ...postersOf(films)].map((url) => ({
         url: canvasUrl(url),
         cors: true,
@@ -533,6 +535,28 @@ export const memberDeck = (
             node: <MemberShelf trophies={report.trophies} lists={report.lists} accent={accent} />,
         }
     );
+    const { age, character } = report.persona;
+    /** The character's own still first, then the rest of their film's. */
+    const characterStills = character
+        ? [...new Set([character.still, ...character.film.stills].filter(isImageSource))]
+        : [];
+    add(
+        !!age && {
+            id: 'age',
+            images: postersOf(age.shelf.map((s) => s.film)),
+            stills: stillsOfFilms(age.shelf.map((s) => s.film)),
+            node: <MemberAge age={age} accent={accent} />,
+        }
+    );
+    add(
+        !!character && {
+            id: 'character',
+            images: characterStills.slice(0, 1),
+            stills: characterStills.slice(0, 1),
+            hero: true,
+            node: <MemberCharacter character={character} accent={accent} />,
+        }
+    );
     const keyArt = [
         ...keyArtOrder([
             PINNED_KEY_ART[report.member.name]?.[report.year] ?? '',
@@ -540,22 +564,39 @@ export const memberDeck = (
         ]),
         ...keyArtOrder(yearReel),
     ];
+    /** Each face's key art: its own film's stills first, then the one-sheet's. */
+    const faceArt = {
+        sheet: keyArt,
+        age: [...keyArtOrder(age ? stillsOfFilms(age.shelf.map((s) => s.film)) : []), ...keyArt],
+        character: [...keyArtOrder(characterStills), ...keyArt],
+    };
     slides.push({
         id: 'closing',
         reel: yearReel,
         artStrength: CLOSING_ART,
-        images: sheetImages(keyArt[0], [
-            ...(report.closing.favourite ? [report.closing.favourite.film] : []),
-            ...shelfPicks(report.picks ?? []).shown,
-        ]),
+        images: [
+            ...sheetImages(keyArt[0], [
+                ...(report.closing.favourite ? [report.closing.favourite.film] : []),
+                ...shelfPicks(report.picks ?? []).shown,
+            ]),
+            // The other faces', so turning the card doesn't wait on them.
+            ...(age
+                ? sheetImages(
+                      faceArt.age[0],
+                      age.shelf.map((s) => s.film)
+                  )
+                : []),
+            ...(character ? sheetImages(faceArt.character[0], []) : []),
+        ],
         node: (
             <MemberClosing
                 year={report.year}
                 member={report.member}
                 closing={report.closing}
                 accent={accent}
-                keyArt={keyArt}
+                keyArt={faceArt}
                 picks={report.picks}
+                persona={report.persona}
                 reel={yearReel}
             />
         ),
