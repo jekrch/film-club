@@ -17977,7 +17977,32 @@
     "movieClubInfo": {
       "selector": null,
       "watchDate": "12/03/2026",
-      "clubRatings": [],
+      "clubRatings": [
+        {
+          "user": "jacob",
+          "score": 6,
+          "blurb": null,
+          "scoreAddedAt": "2026-12-04T05:04:28Z"
+        },
+        {
+          "user": "joey",
+          "score": 8,
+          "blurb": null,
+          "scoreAddedAt": "2026-12-04T05:11:26Z"
+        },
+        {
+          "user": "andy",
+          "score": 6,
+          "blurb": null,
+          "scoreAddedAt": "2026-12-04T05:11:37Z"
+        },
+        {
+          "user": "gabe",
+          "score": 8,
+          "blurb": null,
+          "scoreAddedAt": "2026-12-04T05:13:14Z"
+        }
+      ],
       "trophyInfo": null,
       "trophyNotes": null
     },

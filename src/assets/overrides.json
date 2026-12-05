@@ -279,7 +279,32 @@
       }
     },
     "tt45368240": {
-      "ratings": {},
+      "ratings": {
+        "jacob": {
+          "score": 6,
+          "scoreAddedAt": "2026-12-04T05:04:28Z",
+          "updatedBy": "Jacob",
+          "updatedAt": "2026-12-04T05:04:28Z"
+        },
+        "joey": {
+          "score": 8,
+          "scoreAddedAt": "2026-12-04T05:11:26Z",
+          "updatedBy": "Jacob",
+          "updatedAt": "2026-12-04T05:11:26Z"
+        },
+        "andy": {
+          "score": 6,
+          "scoreAddedAt": "2026-12-04T05:11:37Z",
+          "updatedBy": "Jacob",
+          "updatedAt": "2026-12-04T05:11:37Z"
+        },
+        "gabe": {
+          "score": 8,
+          "scoreAddedAt": "2026-12-04T05:13:14Z",
+          "updatedBy": "Jacob",
+          "updatedAt": "2026-12-04T05:13:14Z"
+        }
+      },
       "film": {
         "popcornPod": true,
         "watchDate": "12/03/2026",
