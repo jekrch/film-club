@@ -1,5 +1,12 @@
 @import 'tailwindcss';
 
+/* Registered so it can be transitioned; see `.clamp-fade`. */
+@property --clamp-fade {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
 /* Inter and Gelasio are loaded by the Google Fonts link in index.html. Georgia is
    a system font everywhere but Android, which gets Gelasio, drawn to Georgia's
    metrics. A browser only downloads a face it uses, so nobody else fetches it,
@@ -435,31 +442,64 @@ body {
     }
 
     /* The row a link named on arrival — see WatchedPage's hash handling. The
-     page scrolls it into view, and this says which row that was: a ring blooms
-     and fades on its own, so nothing is left looking selected once the reader
-     has found it.
+     page scrolls it into view, and this says which row that was, then lets go
+     on its own, so nothing is left looking selected once the reader has found
+     it.
+
+     A log row is open — no box, just a hairline under it — so a ring drawn
+     round it invented an edge the row never had. Instead a soft blue light
+     lands on it from the left, feathered top and bottom and fading out across
+     the row the way the frame wash fades before every side, and the date
+     caption takes its hover colour for the same few seconds. Both say "this
+     one" in the row's own terms rather than outlining it.
+
+     The light is a `::before`, so the frame wash (positioned, and later in
+     source order) paints over it, and the row's content over both. The date's
+     animation has no closing keyframe, so it eases back to whatever colour the
+     row would otherwise give it rather than snapping.
 
      Not gated on prefers-reduced-motion, and deliberately so: nothing here
      moves, it is a colour appearing and going again. The scroll that
      accompanies it is what that preference governs, and WatchedPage makes that
      one instant instead. */
-    @keyframes row-arrival {
+    @keyframes row-arrival-light {
         0% {
-            box-shadow: 0 0 0 0 rgb(96 165 250 / 0);
+            opacity: 0;
         }
-        15% {
-            box-shadow: 0 0 0 3px rgb(96 165 250 / 0.5);
-        }
-        60% {
-            box-shadow: 0 0 0 3px rgb(96 165 250 / 0.4);
+        15%,
+        55% {
+            opacity: 1;
         }
         100% {
-            box-shadow: 0 0 0 3px rgb(96 165 250 / 0);
+            opacity: 0;
         }
     }
 
-    .row-arrival {
-        animation: row-arrival 3s ease-out;
+    @keyframes row-arrival-date {
+        15%,
+        55% {
+            color: rgb(147 197 253 / 0.9);
+        }
+    }
+
+    .row-arrival::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 -1px;
+        pointer-events: none;
+        background: linear-gradient(
+            to right,
+            rgb(96 165 250 / 0.14),
+            rgb(96 165 250 / 0.05) 45%,
+            rgb(96 165 250 / 0) 85%
+        );
+        mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+        opacity: 0;
+        animation: row-arrival-light 3.2s ease-out;
+    }
+
+    .row-arrival time {
+        animation: row-arrival-date 3.2s ease-out;
     }
 
     /* One poster in a list's deck on the club wall — see ListPosters in
@@ -603,6 +643,26 @@ body {
     @media (prefers-reduced-motion: reduce) {
         .animate-off-docket-descend {
             animation: none;
+        }
+    }
+
+    /* The fade over clamped text (CollapsibleContent's `fade`): the last lines
+     dissolve into the page. The fade's depth is a registered property, so it
+     can transition: it eases in while the text collapses and out while it opens,
+     on the same duration and curve as the height, instead of snapping on once
+     the collapse has finished. */
+    .clamp-fade {
+        mask-image: linear-gradient(to bottom, #000 calc(100% - var(--clamp-fade)), transparent);
+        transition: --clamp-fade 260ms ease-in-out;
+    }
+
+    .clamp-fade[data-faded='true'] {
+        --clamp-fade: 3.2em;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .clamp-fade {
+            transition: none;
         }
     }
 

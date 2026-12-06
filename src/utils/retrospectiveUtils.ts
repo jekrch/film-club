@@ -11,6 +11,7 @@ import {
     type FeaturedReview,
 } from '../config/retrospective';
 import { findFilmSummary } from '../api/filmSummaries';
+import { fantasyTeam, generatedTeam, type TeamNaming } from './fantasyTeam';
 import type { ClubRating, Film } from '../types/film';
 import type { FilmListDefinition, ListFilmSummary } from '../types/list';
 import {
@@ -165,6 +166,32 @@ export interface FilmCharacter {
     focus: { x: number; y: number } | null;
     /** True when the film was named for them (`CHARACTER_FILMS`) rather than their favourite. */
     chosen: boolean;
+}
+
+/** A member's fantasy team: every character of theirs so far, one a year. */
+export interface FantasyRoster {
+    /** Its name: the member's own, if they've named it, else the one it's given (see `fantasyTeam`). */
+    team: string;
+    /** The name it's given, from the first pick's film, whether or not it's the one it goes by. */
+    generated: string;
+    /** True when the member named it themselves (`teamName` on their profile). */
+    custom: boolean;
+    /** What the given name was made from; null when the film has no director to go on. */
+    naming: TeamNaming | null;
+    /** Earliest first: the order they were drafted in. */
+    picks: RosterPick[];
+}
+
+/** One year's character on a member's fantasy team: drafted the year they were theirs. */
+export interface RosterPick {
+    year: number;
+    /** Their film's place in the club's count, the nth film we screened: their jersey number. */
+    number: number;
+    /** False for a film not screened yet, numbered after all that have been. */
+    screened: boolean;
+    character: FilmCharacter;
+    /** What the member scored the character's film, if they've scored it yet. */
+    score: number | null;
 }
 
 /** A review, club or personal. */
@@ -623,6 +650,12 @@ export interface MemberRetrospective {
     persona: {
         age: FilmAge | null;
         character: FilmCharacter | null;
+        /**
+         * Every character of theirs so far, this year's among them, earliest
+         * first: a fantasy team drafted a year at a time. Null with fewer
+         * than three, too few to make a team of.
+         */
+        roster: FantasyRoster | null;
     };
 
     /** The four figures on the closing card, each present for a club-only member. */
@@ -2131,6 +2164,100 @@ const worldFilmOf = (film: Film): WorldFilm => ({
     isClubFilm: true,
 });
 
+/**
+ * A member's character for a year: the lead of the film named for them that
+ * year (`CHARACTER_FILMS`), failing that of their favourite club film of it.
+ */
+const characterIn = (
+    year: number,
+    name: string,
+    sources: RetrospectiveSources,
+    clubIndex: Map<string, Film>
+): FilmCharacter | null => {
+    const chosenId = CHARACTER_FILMS[name.toLowerCase()]?.[year];
+    const characterFilm = chosenId
+        ? (clubIndex.get(chosenId) ?? null)
+        : (lovedAndLeast(scoresBy(clubFilmsIn(sources.films, year), name))?.loved.film ?? null);
+    const lead = characterFilm && leadOf(characterFilm);
+    return characterFilm && lead
+        ? { film: worldFilmOf(characterFilm), ...lead, chosen: !!chosenId }
+        : null;
+};
+
+/**
+ * Their characters from every year of theirs through this one, earliest
+ * first, each once (a character who comes round again keeps their first
+ * year), numbered by where their film falls in the club's count: by watch
+ * date, and one not yet screened after all that have been, in the order the
+ * films are listed. Null with fewer than three.
+ */
+const rosterThrough = (
+    year: number,
+    member: TeamMember,
+    sources: RetrospectiveSources,
+    clubIndex: Map<string, Film>
+): FantasyRoster | null => {
+    const screened = sortByWatchDate(sources.films).map((f) => f.imdbID);
+    const unscreened = sources.films.map((f) => f.imdbID).filter((id) => !screened.includes(id));
+    const numbers = new Map([...screened, ...unscreened].map((id, i) => [id, i + 1]));
+    const { name } = member;
+    const seen = new Set<string>();
+    const roster = memberYears(name, sources)
+        .filter((y) => y <= year)
+        .flatMap((y): RosterPick[] => {
+            const character = characterIn(y, name, sources, clubIndex);
+            const key = character && `${character.film.imdbID}|${character.name}`;
+            if (!character || seen.has(key!)) return [];
+            seen.add(key!);
+            const rating = clubIndex
+                .get(character.film.imdbID)
+                ?.movieClubInfo?.clubRatings.find((r) => sameName(r.user, name));
+            return [
+                {
+                    year: y,
+                    number: numbers.get(character.film.imdbID) ?? 0,
+                    screened: screened.includes(character.film.imdbID),
+                    character,
+                    score: validScore(rating?.score) ? rating!.score : null,
+                },
+            ];
+        });
+    if (roster.length < 3) return null;
+    const first = clubIndex.get(roster[0].character.film.imdbID);
+    const { name: team, generated, custom, naming } = fantasyTeam(member, first ?? {});
+    return { team, generated, custom, naming, picks: roster };
+};
+
+/**
+ * The name a member's fantasy team is given (see `generatedTeam`), worked out
+ * from the club's films alone, for the profile form to suggest: their first
+ * character's film is always a club film, so their log isn't needed. Null
+ * before they have a character.
+ */
+export const givenTeamName = (
+    member: TeamMember,
+    films: Film[],
+    members: TeamMember[]
+): string | null => {
+    const sources: RetrospectiveSources = {
+        films,
+        watched: {},
+        summaries: {},
+        trophies: {},
+        responses: { threads: {} },
+        lists: [],
+        members,
+    };
+    const clubIndex = new Map(films.map((f) => [f.imdbID, f]));
+    for (const year of memberYears(member.name, sources)) {
+        const character = characterIn(year, member.name, sources, clubIndex);
+        if (character) {
+            return generatedTeam(member.name, clubIndex.get(character.film.imdbID) ?? {}).name;
+        }
+    }
+    return null;
+};
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -2780,17 +2907,8 @@ export const buildMemberRetrospective = (
         shelf: aged.shelf.map(({ item, score }) => ({ film: item, score })),
     };
 
-    const chosenId = CHARACTER_FILMS[name.toLowerCase()]?.[year];
-    const characterFilm = chosenId ? (clubIndex.get(chosenId) ?? null) : (pair?.loved.film ?? null);
-    const lead = characterFilm && leadOf(characterFilm);
-    const character: FilmCharacter | null =
-        characterFilm && lead
-            ? {
-                  film: worldFilmOf(characterFilm),
-                  ...lead,
-                  chosen: !!chosenId,
-              }
-            : null;
+    const character = characterIn(year, name, sources, clubIndex);
+    const roster = rosterThrough(year, member, sources, clubIndex);
 
     // Lists
     const made = sources.lists.filter(
@@ -2815,7 +2933,7 @@ export const buildMemberRetrospective = (
         words,
         trophies,
         lists: made.length ? made : null,
-        persona: { age, character },
+        persona: { age, character, roster },
         closing: {
             films: count.withClub + count.onOwn,
             averageGiven: scores?.average ?? null,

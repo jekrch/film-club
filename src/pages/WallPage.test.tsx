@@ -5,6 +5,7 @@ import { ClubAuthProvider } from '../auth/GoogleAuth';
 import { ResponsesProvider } from '../contexts/ResponsesContext';
 import type { WatchedEntry } from '../types/watched';
 import { logsLoaded, serveWatchedLogs } from '../test-utils/watchedFetch';
+import { filmData } from '../types/film';
 
 // The bundled data is the club's real history — seventy-odd screenings — so the
 // page is exercised against a fixture holding one of each kind of event instead.
@@ -51,8 +52,15 @@ const LOGS: Record<string, WatchedEntry[]> = {
     ],
 };
 
+let afterTestCleanup: (() => void) | null = null;
+
 beforeEach(() => {
     serveWatchedLogs(LOGS);
+});
+
+afterEach(() => {
+    afterTestCleanup?.();
+    afterTestCleanup = null;
 });
 
 jest.mock('../types/list', () => ({
@@ -189,7 +197,7 @@ describe('WallPage', () => {
 
         const screening = within(rows()[1]);
         expect(screening.getByText('6.5')).toBeInTheDocument();
-        expect(screening.getByText('Club avg')).toBeInTheDocument();
+        expect(screening.getByText('Club average')).toBeInTheDocument();
         // Whose pick it was, linking to them — the one attribution a screening has.
         expect(screening.getByRole('link', { name: 'Mark' })).toHaveAttribute(
             'href',
@@ -199,7 +207,7 @@ describe('WallPage', () => {
         // The log's 7 is Gabe's alone and is never labelled an average.
         const log = within(rows()[0]);
         expect(log.getByText('7')).toBeInTheDocument();
-        expect(log.queryByText('Club avg')).not.toBeInTheDocument();
+        expect(log.queryByText('Club average')).not.toBeInTheDocument();
         expect(log.getByText(/Watched it on my own/)).toBeInTheDocument();
     });
 
@@ -305,7 +313,7 @@ describe('WallPage', () => {
         await renderWall();
 
         expect(within(rows()[0]).getByText("Gabe's")).toBeInTheDocument();
-        expect(within(rows()[0]).queryByText('Club avg')).not.toBeInTheDocument();
+        expect(within(rows()[0]).queryByText('Club average')).not.toBeInTheDocument();
     });
 
     it('leaves a club screening its own icon rather than a member portrait', async () => {
@@ -321,20 +329,61 @@ describe('WallPage', () => {
         stubOverflow();
         await renderWall();
 
-        const review = within(rows()[0]).getByRole('button', { name: /Read more/ });
+        const review = within(rows()[0]).getByRole('button', { name: /Continue reading/ });
         expect(review).toHaveAttribute('aria-expanded', 'false');
 
         fireEvent.click(review);
-        expect(within(rows()[0]).getByRole('button', { name: /Read less/ })).toHaveAttribute(
+        expect(within(rows()[0]).getByRole('button', { name: /Show less/ })).toHaveAttribute(
             'aria-expanded',
             'true'
         );
         expect(within(rows()[0]).getByText(/Watched it on my own/)).toBeInTheDocument();
     });
 
+    it('opens cut-off prose on a click anywhere in it', async () => {
+        stubOverflow();
+        await renderWall();
+        const row = within(rows()[0]);
+
+        fireEvent.click(row.getByText(/Watched it on my own/));
+        expect(row.getByRole('button', { name: /Show less/ })).toHaveAttribute(
+            'aria-expanded',
+            'true'
+        );
+
+        // Open, the text is for reading: another click leaves it open.
+        fireEvent.click(row.getByText(/Watched it on my own/));
+        expect(row.getByRole('button', { name: /Show less/ })).toBeInTheDocument();
+    });
+
+    it('opens the details on a click anywhere on the row, but not from its controls', async () => {
+        // Something for the panel to say, which the fixture otherwise leaves
+        // out so the posters stay links.
+        const screening = filmData[0] as { plot?: string };
+        screening.plot = 'A night everybody was at.';
+        afterTestCleanup = () => delete screening.plot;
+        await renderWall();
+        // The screening, which carries the club's record of the film.
+        const row = within(rows()[1]);
+        const toggle = () => row.getAllByRole('button', { name: /details for/ })[0];
+
+        // The trailer plays, and neither the button nor the player it opens
+        // touches the panel.
+        fireEvent.click(row.getByRole('button', { name: 'Play the The Screening trailer' }));
+        fireEvent.click(screen.getByTitle('The Screening trailer'));
+        expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+
+        // The date is plain text on the row's background.
+        fireEvent.click(rows()[1].querySelector('time')!);
+        expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+
+        fireEvent.click(rows()[1].querySelector('time')!);
+        expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    });
+
     it('offers no expander on prose that already fits', async () => {
         await renderWall();
-        expect(screen.queryByRole('button', { name: /Read more/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Continue reading/ })).not.toBeInTheDocument();
     });
 
     it('offers a signed-out visitor no way to log a film', async () => {

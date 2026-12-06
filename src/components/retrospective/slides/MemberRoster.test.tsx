@@ -1,0 +1,178 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import type { FantasyRoster } from '../../../utils/retrospectiveUtils';
+import { forgetTeamNames } from '../teamNames';
+import MemberRoster from './MemberRoster';
+
+const auth = {
+    status: 'signed-out' as string,
+    member: null as string | null,
+    admin: false,
+    canEditAs: (owner: string | null | undefined) =>
+        !!owner && owner.toLowerCase() === auth.member?.toLowerCase(),
+    withToken: <T,>(call: (token: string) => Promise<T>) => call('token'),
+};
+jest.mock('../../../auth/GoogleAuth', () => ({ useClubAuth: () => auth }));
+jest.mock('../../../auth/GoogleSignInButton', () => () => <button>Sign in with Google</button>);
+
+const putProfile = jest.fn();
+jest.mock('../../../api/clubApi', () => ({
+    ...jest.requireActual('../../../api/clubApi'),
+    putProfile: (...args: unknown[]) => putProfile(...args),
+}));
+
+const pick = (year: number, number: number, name: string) => ({
+    year,
+    number,
+    screened: true,
+    score: 8,
+    character: {
+        film: {
+            imdbID: `tt${year}`,
+            title: `Film ${year}`,
+            year: '1990',
+            poster: null,
+            stills: [],
+            isClubFilm: true,
+        },
+        name,
+        actor: null,
+        quote: null,
+        still: null,
+        focus: null,
+        chosen: false,
+    },
+});
+
+const roster = (own?: string): FantasyRoster => ({
+    team: own ?? 'Leigh United',
+    generated: 'Leigh United',
+    custom: !!own,
+    naming: {
+        director: 'Mike Leigh',
+        surname: 'Leigh',
+        country: 'United Kingdom',
+        clubs: ['Leigh United', 'Leigh Hotspur'],
+    },
+    picks: [pick(2020, 1, 'Johnny'), pick(2021, 29, 'Monsieur Hulot'), pick(2022, 39, 'Tom')],
+});
+
+const renderSlide = (r = roster()) =>
+    render(
+        <MemoryRouter>
+            <MemberRoster member="Joey" roster={r} accent="#b76e41" />
+        </MemoryRouter>
+    );
+
+const signIn = (as: string | null) => {
+    auth.status = as ? 'signed-in' : 'signed-out';
+    auth.member = as;
+};
+
+beforeEach(() => {
+    putProfile.mockReset();
+    signIn(null);
+    act(forgetTeamNames);
+});
+
+describe('MemberRoster', () => {
+    it('asks someone signed out to sign in before renaming', async () => {
+        renderSlide();
+        fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+        await screen.findByText('Sign in to rename Joey’s team.');
+        expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
+    });
+
+    it('offers no rename to another member', () => {
+        signIn('Andy');
+        renderSlide();
+        expect(screen.queryByRole('button', { name: 'Rename' })).toBeNull();
+    });
+
+    it('saves a new name to the member’s profile and shows it at once', async () => {
+        signIn('Joey');
+        putProfile.mockResolvedValue({
+            member: { name: 'Joey', teamName: 'Real Criterion' },
+            changed: true,
+        });
+        renderSlide();
+        fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+        const field = await screen.findByRole('textbox', { name: 'Team name' });
+        expect(field).toHaveValue('Leigh United');
+        fireEvent.change(field, { target: { value: '  Real   Criterion ' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+        await screen.findByRole('status');
+        expect(putProfile).toHaveBeenCalledWith('token', { teamName: 'Real Criterion' });
+        expect(screen.getByRole('heading')).toHaveTextContent('Real Criterion');
+        expect(screen.getByRole('status')).toHaveTextContent('Live for everyone in about a minute');
+    });
+
+    it('goes back to the name it’s given, and says what that is', async () => {
+        signIn('Joey');
+        putProfile.mockResolvedValue({ member: { name: 'Joey' }, changed: true });
+        renderSlide(roster('Real Criterion'));
+
+        fireEvent.click(screen.getByRole('button', { name: 'How this team was picked' }));
+        await screen.findByText(/You named this one yourself/);
+        expect(screen.getByText(/it would be Leigh United/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Back to the team' }));
+
+        // Once the team is back, the explainer gone.
+        await waitFor(() => expect(screen.queryByText(/You named this one yourself/)).toBeNull());
+        fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Go back to Leigh United' }));
+        await screen.findByRole('status');
+        expect(putProfile).toHaveBeenCalledWith('token', { teamName: null });
+        expect(screen.getByRole('heading')).toHaveTextContent('Leigh United');
+    });
+
+    it('lets an admin rename a member’s team for them', async () => {
+        signIn('Jacob');
+        auth.admin = true;
+        const canEditAs = auth.canEditAs;
+        auth.canEditAs = () => true;
+        putProfile.mockResolvedValue({ member: { name: 'Joey', teamName: 'X' }, changed: true });
+        renderSlide();
+        fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+        fireEvent.change(await screen.findByRole('textbox', { name: 'Team name' }), {
+            target: { value: 'X' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+        await screen.findByRole('status');
+        expect(putProfile).toHaveBeenCalledWith('token', { teamName: 'X', owner: 'Joey' });
+        auth.admin = false;
+        auth.canEditAs = canEditAs;
+    });
+
+    it('cancels a rename without saving, by button or Escape', async () => {
+        signIn('Joey');
+        renderSlide();
+        fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+        fireEvent.change(await screen.findByRole('textbox', { name: 'Team name' }), {
+            target: { value: 'Never Mind' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+        expect(screen.getByRole('heading')).toHaveTextContent('Leigh United');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+        fireEvent.keyDown(await screen.findByRole('textbox', { name: 'Team name' }), {
+            key: 'Escape',
+        });
+        await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+        expect(putProfile).not.toHaveBeenCalled();
+    });
+
+    it('shows what went wrong when the save fails', async () => {
+        signIn('Joey');
+        putProfile.mockRejectedValue(new Error('teamName: one line only'));
+        renderSlide();
+        fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+        fireEvent.change(await screen.findByRole('textbox', { name: 'Team name' }), {
+            target: { value: 'Nope' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+        expect(await screen.findByRole('alert')).toHaveTextContent('one line only');
+    });
+});

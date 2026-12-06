@@ -226,4 +226,140 @@ export const FILM_LEADS: Record<string, FilmLead> = {
         // From his speech at the rally.
         quote: 'The truth is the start of powerful, united action.',
     },
+
+    // ---- 2025 ----
+    tt0057427: {
+        // Looking up, lit, in the crowd outside the courts.
+        still: 'https://image.tmdb.org/t/p/w1280/ciC1MRPPcvCpULFRh0FvSvdgKeX.jpg',
+        focus: { x: 0.45, y: 0.38 },
+        // To Hastler, the advocate he's dismissing.
+        quote: "So I've lost my case. What of it?",
+    },
+    tt0072417: {
+        // Laughing, in the fur collar.
+        still: 'https://image.tmdb.org/t/p/w1280/f0Rz460vTk5h84Qo0idki8CKCg6.jpg',
+        focus: { x: 0.58, y: 0.38 },
+        // To Nick, home from the hospital.
+        quote: 'Tell me what you want me to be.',
+    },
+    tt0063555: {
+        // The cast list's first part is the poet's father; the film is the poet's.
+        character: 'The Poet',
+        actor: 'Melkon Alekyan',
+        // The young poet among the books drying on the roof.
+        still: 'https://image.tmdb.org/t/p/w1280/jBRrkBp1LDrKHEt0piJAHJH978g.jpg',
+        focus: { x: 0.7, y: 0.45 },
+        // The opening, in his voice; translations vary.
+        quote: 'I am the man whose life and soul are torture.',
+    },
+
+    // ---- 2024 ----
+    tt13599944: {
+        // The film's own stills are all of the ensemble; this is her, cropped to a
+        // still's shape from a portrait.
+        still: '/images/films/tt13599944-lead.jpg',
+        focus: { x: 0.53, y: 0.42 },
+        quote: 'I am absolutely serious about this, sir.',
+    },
+    tt0060107: {
+        // Hooded, in the ruined monastery yard.
+        still: 'https://image.tmdb.org/t/p/w1280/alzI27dPgb0n6RWb87MbFq98DFx.jpg',
+        focus: { x: 0.47, y: 0.3 },
+        // To Boriska, breaking his vow of silence at the end.
+        quote: "You'll cast bells, I'll paint icons.",
+    },
+    tt0066993: {
+        // Head tilted, in the white chapel.
+        still: 'https://image.tmdb.org/t/p/w1280/brA5IjnrSX2ElMgK1s0weiyDtrl.jpg',
+        focus: { x: 0.4, y: 0.32 },
+        // Her first words, to the sisters.
+        quote: 'Why have you left your devotions?',
+    },
+
+    // ---- 2023 ----
+    tt0089374: {
+        // "Sergeant 'Kevin' Chan Ka-Kui" in the cast list.
+        character: 'Chan Ka-Kui',
+        // On the motorbike, in uniform.
+        still: 'https://image.tmdb.org/t/p/w1280/hSW4WquagsDA42zmmABa7fssohm.jpg',
+        focus: { x: 0.62, y: 0.25 },
+        quote: "Do you know what happened to four other witnesses who said that? … Uh—nothing happened to them. They're all doing fine. But something could happen.",
+    },
+    tt1379182: {
+        // The cast list bills the Father first, but he's in none of the stills; she's the film's story.
+        character: 'Older Daughter',
+        actor: 'Angeliki Papoulia',
+        // After the dumbbell.
+        still: 'https://image.tmdb.org/t/p/w1280/mIuO2lahGmOEuqaCu8cu3oelYkX.jpg',
+        focus: { x: 0.72, y: 0.36 },
+        quote: 'Do you know what Dad will do if he finds out I lick your keyboard?',
+    },
+
+    // ---- 2022 ----
+    tt0171685: {
+        // Looking up at the sky.
+        still: 'https://image.tmdb.org/t/p/w1280/qESiiTcnta3PXD2lO5NUJHJPHck.jpg',
+        focus: { x: 0.52, y: 0.4 },
+        quote: 'Tom Jones is shite, Anne Marie.',
+    },
+    tt0112769: {
+        // In her apron, with the shotgun.
+        still: 'https://image.tmdb.org/t/p/w1280/Ap3g6UoEMVxMtUE9rre15nCSaUn.jpg',
+        focus: { x: 0.6, y: 0.25 },
+        // Her answer to almost anything, the Lelièvres' questions included.
+        quote: "I don't know.",
+    },
+    tt0100142: {
+        // In white tie, between Jane and Cynthia.
+        still: 'https://image.tmdb.org/t/p/w1280/AdwIRz4bKUtvyyT8NPZZN6Zin22.jpg',
+        focus: { x: 0.5, y: 0.27 },
+        // To Audrey, asked which Jane Austen he's read.
+        quote: "I don't read novels. I prefer good literary criticism.",
+    },
+
+    // ---- 2021 ----
+    tt0048473: {
+        // The cast list bills his father first; the film and the stills are Apu's.
+        character: 'Apu',
+        actor: 'Subir Banerjee',
+        // One eye open, waking.
+        still: 'https://image.tmdb.org/t/p/w1280/fD1tLt47HyhOHp9qjuGQ6SUNYQI.jpg',
+        focus: { x: 0.6, y: 0.38 },
+        quote: 'Is she asleep?',
+    },
+    tt2258281: {
+        // Among the nuns and the priest, in her headscarf.
+        still: 'https://image.tmdb.org/t/p/w1280/osmHicRpbJx9ryf2v0mCtigptQo.jpg',
+        focus: { x: 0.5, y: 0.42 },
+        quote: 'All that she wishes is to not be alone any more.',
+    },
+    tt0062136: {
+        // Looking down over the office cubicles.
+        still: 'https://image.tmdb.org/t/p/w1280/pKX8G6IN8ZCRvKeHh6ctqoHZl0K.jpg',
+        focus: { x: 0.65, y: 0.42 },
+        // Barbara asks how to say "drugstore" in French.
+        quote: 'Drugstore.',
+    },
+
+    // ---- 2020 ----
+    tt0123948: {
+        // Alone, in the coat.
+        still: 'https://image.tmdb.org/t/p/w1280/1son1inSL9AHKYhYfOtOdENi0CH.jpg',
+        focus: { x: 0.47, y: 0.25 },
+        // To Mamiya, in the interrogation.
+        quote: "You can't get out of here.",
+    },
+    tt0071141: {
+        // With Ali at the beer garden's yellow tables.
+        still: 'https://image.tmdb.org/t/p/w1280/ih2q5hoclUTICLxMzV31vxgpCzR.jpg',
+        focus: { x: 0.17, y: 0.28 },
+        // To Ali, when they dance.
+        quote: "When we're together, we must be nice to each other.",
+    },
+    tt0107653: {
+        // Round the door.
+        still: 'https://image.tmdb.org/t/p/w1280/uIh3mW3AuSM7ww7NYtvSWDQ1zc7.jpg',
+        focus: { x: 0.5, y: 0.3 },
+        quote: 'Resolve is never stronger in the morning, after the night it was never weaker.',
+    },
 };

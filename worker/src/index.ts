@@ -980,6 +980,11 @@ function mergeProfile(existing: TeamMember, patch: ProfilePatch): TeamMember {
         if (patch.backdropFilms.length === 0) delete next.backdropFilms;
         else next.backdropFilms = patch.backdropFilms;
     }
+    // Optional too: absent is the name the retrospective makes for them.
+    if (patch.teamName !== undefined) {
+        if (patch.teamName === null) delete next.teamName;
+        else next.teamName = patch.teamName;
+    }
 
     return next;
 }

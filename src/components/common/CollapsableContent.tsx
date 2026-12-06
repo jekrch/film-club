@@ -2,6 +2,7 @@ import React, { useState, useRef, useLayoutEffect, useCallback } from 'react';
 import { ChevronUpIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import Button from './Button';
 import { prefersReducedMotion } from '../../utils/motion';
+import { ROW_CLICK_IGNORE, isBackgroundClick } from '../../utils/rowClick';
 
 interface CollapsibleContentProps {
     children: React.ReactNode;
@@ -11,6 +12,22 @@ interface CollapsibleContentProps {
     buttonClassName?: string;
     buttonSize?: 'sm' | 'md';
     durationMs?: number; // Length of the open/close height animation
+    /** Extra classes on the text only while it is clamped. */
+    clampedClassName?: string;
+    /**
+     * Fade the clamped text out toward its last line. The fade is a transitioned
+     * mask (`.clamp-fade` in index.css), so it eases in as the text collapses and
+     * out as it opens, rather than snapping on once the motion has finished.
+     */
+    fade?: boolean;
+    /**
+     * Let a click anywhere on the clamped text open it, not just the toggle
+     * under it. Only while it is clamped: once open, the text is for reading
+     * and selecting, and the toggle is the way back. The text is the toggle's
+     * `peer` meanwhile, so `buttonClassName` can light the toggle with
+     * `peer-hover:` while the pointer is over the text it would open.
+     */
+    expandOnClick?: boolean;
 }
 
 const CollapsibleContent: React.FC<CollapsibleContentProps> = ({
@@ -21,6 +38,9 @@ const CollapsibleContent: React.FC<CollapsibleContentProps> = ({
     className = '',
     buttonClassName = 'not-italic mt-2',
     durationMs = 260,
+    clampedClassName = '',
+    fade = false,
+    expandOnClick = false,
 }) => {
     const [isExpanded, setIsExpanded] = useState(false);
     const [isActuallyOverflowing, setIsActuallyOverflowing] = useState(false);
@@ -108,12 +128,30 @@ const CollapsibleContent: React.FC<CollapsibleContentProps> = ({
 
     const isClamped = !isExpanded && !isAnimating && !!lineClamp;
     const showButton = isExpanded || isAnimating || isActuallyOverflowing;
+    // Faded while clamped and cut off, and from the first frame of a collapse:
+    // the mask then eases in over the same stretch the height closes over.
+    const faded = fade && !isExpanded && (isAnimating || isActuallyOverflowing);
+    const opensOnClick = expandOnClick && isClamped && isActuallyOverflowing;
 
     return (
-        <div className={className}>
+        // Once there is a toggle, clicks in here are this block's own, so a row
+        // that opens on a click anywhere leaves them alone.
+        <div className={className} {...(showButton ? { [ROW_CLICK_IGNORE]: '' } : {})}>
             <div
                 ref={contentRef}
-                className={isClamped ? `line-clamp-${lineClamp}` : ''}
+                onClick={
+                    opensOnClick
+                        ? (event) => {
+                              if (isBackgroundClick(event)) toggleExpanded();
+                          }
+                        : undefined
+                }
+                className={`${opensOnClick ? 'peer cursor-pointer ' : ''}${fade ? 'clamp-fade ' : ''}${
+                    isClamped
+                        ? `line-clamp-${lineClamp} ${isActuallyOverflowing ? clampedClassName : ''}`
+                        : ''
+                }`}
+                data-faded={fade ? faded : undefined}
                 onTransitionEnd={handleTransitionEnd}
                 style={{
                     ...(isClamped
@@ -128,7 +166,11 @@ const CollapsibleContent: React.FC<CollapsibleContentProps> = ({
                         ? {
                               maxHeight,
                               overflow: 'hidden',
-                              transition: `max-height ${durationMs}ms ease-in-out`,
+                              // The fade's own transition rides along: this
+                              // inline value would otherwise replace it.
+                              transition: `max-height ${durationMs}ms ease-in-out${
+                                  fade ? `, --clamp-fade ${durationMs}ms ease-in-out` : ''
+                              }`,
                           }
                         : {}),
                 }}

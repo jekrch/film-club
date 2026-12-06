@@ -84,6 +84,15 @@ export type PosterFace =
           shelf: (ShelfFilm & { score: string })[];
       }
     | {
+          kind: 'team';
+          /** The team's name. */
+          team: string;
+          /** The year of their first pick. */
+          since: number;
+          /** Each pick's number (their film's in the club's count) and name, in draft order. */
+          picks: { number: number; name: string }[];
+      }
+    | {
           kind: 'character';
           name: string;
           film: string;
@@ -112,8 +121,56 @@ export interface PosterContent {
     keyArt: string[];
     /** Where the face is in one of them, to keep clear of the member's. */
     artFocus?: ArtFocus;
+    /** For a team photo in place of the key art: a strip of each pick's still. */
+    team?: TeamStripArt[];
     face: PosterFace;
 }
+
+/** One strip of a team photo: its stills, best first, and where the face is in one. */
+export interface TeamStripArt {
+    stills: string[];
+    focus?: ArtFocus;
+}
+
+/** How far a team photo's strips lean, in degrees, like a sports-page banner. */
+export const TEAM_LEAN = 8;
+/** The gap between strips, as a share of the photo's width. */
+const TEAM_GAP = 0.009;
+
+/**
+ * One strip's place in a team photo: its box's left and width, as shares of
+ * the photo's width, and the parallelogram it's cut to within that box, as
+ * shares of the box (top left, top right, bottom right, bottom left).
+ */
+export interface TeamStripBox {
+    left: number;
+    width: number;
+    clip: [number, number][];
+}
+
+/**
+ * `n` strips leaning across a photo `aspect` (height over width) tall, side
+ * by side with a sliver between. They fit inside it, their slanted ends in
+ * from its corners; or with `bleed`, run off both sides so it's covered edge
+ * to edge.
+ */
+export const teamStrips = (n: number, aspect: number, bleed = false): TeamStripBox[] => {
+    const lean = aspect * Math.tan((TEAM_LEAN * Math.PI) / 180);
+    const start = bleed ? -lean : 0;
+    const span = bleed ? 1 + 2 * lean : 1;
+    const w = (span - lean - (n - 1) * TEAM_GAP) / n;
+    const width = w + lean;
+    return Array.from({ length: n }, (_, i) => ({
+        left: start + i * (w + TEAM_GAP),
+        width,
+        clip: [
+            [lean / width, 0],
+            [1, 0],
+            [w / width, 1],
+            [0, 1],
+        ],
+    }));
+};
 
 /** The masthead's baseline, and the foot of the band it leaves clear of faces. */
 const MASTHEAD_Y = 128;
@@ -338,6 +395,69 @@ const drawKeyArt = async (
     return false;
 };
 
+/**
+ * Where a strip's face goes in its box, as fractions of it: at the height the
+ * still has it (`v`, so the still is never zoomed past filling the strip), and
+ * across, in the middle of what shows of the strip at that height, which
+ * leans, and for an end strip that runs off the photo, is partly cut off.
+ */
+export const stripTarget = (box: TeamStripBox, v: number): { x: number; y: number } => {
+    const [[tl], [tr], [br], [bl]] = box.clip;
+    const inPhoto = (f: number) => box.left + f * box.width;
+    const left = Math.max(0, inPhoto(tl * (1 - v) + bl * v));
+    const right = Math.min(1, inPhoto(tr * (1 - v) + br * v));
+    return { x: ((left + right) / 2 - box.left) / box.width, y: v };
+};
+
+/**
+ * Draws the team photo into the art's box: each strip the first of its
+ * stills that loads, cut to its slant, its face placed by {@link stripTarget}.
+ * False when none of them would draw.
+ */
+const drawTeamArt = async (
+    ctx: CanvasRenderingContext2D,
+    strips: TeamStripArt[],
+    h: number,
+    fullSizeToo: boolean
+): Promise<boolean> => {
+    ctx.fillStyle = INK;
+    ctx.fillRect(0, 0, WIDTH, h);
+    const images = await Promise.all(
+        strips.map(async (strip) => {
+            for (const url of artCandidates(strip.stills, fullSizeToo)) {
+                const image = await loadImage(url);
+                if (image) return { image, focus: focusFor(url, strip.focus) };
+            }
+            return null;
+        })
+    );
+    let drawn = false;
+    teamStrips(strips.length, h / WIDTH, true).forEach((box, i) => {
+        const loaded = images[i];
+        if (!loaded) return;
+        const x = box.left * WIDTH;
+        const w = box.width * WIDTH;
+        ctx.save();
+        ctx.beginPath();
+        box.clip.forEach(([cx, cy], j) =>
+            j ? ctx.lineTo(x + cx * w, cy * h) : ctx.moveTo(x + cx * w, cy * h)
+        );
+        ctx.closePath();
+        ctx.clip();
+        try {
+            // A still with no face marked is centred on its middle.
+            const point = loaded.focus ?? { x: 0.5, y: 0.5 };
+            drawCover(ctx, loaded.image, x, 0, w, h, point, stripTarget(box, point.y));
+            drawn = true;
+        } catch {
+            // Left as the page colour.
+        }
+        ctx.restore();
+        if ('close' in loaded.image) loaded.image.close();
+    });
+    return drawn && painted(ctx, WIDTH, h);
+};
+
 /** The faces the card is set in, loaded before it's drawn so the canvas doesn't fall back. */
 const loadFonts = async (): Promise<void> => {
     if (!document.fonts?.load) return;
@@ -418,9 +538,51 @@ const FONTS = {
     age: `300 220px ${SANS}`,
     aside: `400 44px ${SERIF}`,
     character: `400 150px ${SERIF}`,
+    team: `400 120px ${SERIF}`,
+    roster: `400 34px ${SERIF}`,
+    jersey: `500 30px ${SANS}`,
     credit: `400 32px ${SANS}`,
     portrait: `italic 400 42px ${SERIF}`,
 } as const;
+
+/** How wide the character's name may run on the card. */
+const NAME_MAX_W = WIDTH - 200;
+/** The least a long name shrinks to, as a share of its full size, before it wraps instead. */
+const NAME_FLOOR = 0.6;
+
+/**
+ * The character's name's size on the card, as a share of its full size
+ * (`FONTS.character`): shrunk until it fits on one line, down to a floor, past
+ * which it keeps that size and wraps to a second line. Never cut. `measure`
+ * gives its width at full size; the card on screen sizes its name by the same
+ * rule, so the two match.
+ */
+export const characterNameScale = (name: string, measure: (text: string) => number): number => {
+    const width = measure(name);
+    return width <= NAME_MAX_W ? 1 : Math.max(NAME_FLOOR, NAME_MAX_W / width);
+};
+
+let measurer: CanvasRenderingContext2D | null | undefined;
+
+/** A name's width set in `font` (`px` tall), measured on a canvas, or guessed where there isn't one. */
+const measureIn = (name: string, font: string, px: number): number => {
+    if (measurer === undefined) {
+        try {
+            measurer = document.createElement('canvas').getContext('2d');
+        } catch {
+            measurer = null;
+        }
+    }
+    if (!measurer) return name.length * px * 0.5;
+    measurer.font = font;
+    return measurer.measureText(name).width;
+};
+
+/** A name's width at full size, measured on a canvas, or guessed where there isn't one. */
+export const measureCharacterName = (name: string): number => measureIn(name, FONTS.character, 150);
+
+/** A team's name's width at full size (`FONTS.team`), sized by the same rule as a character's. */
+export const measureTeamName = (name: string): number => measureIn(name, FONTS.team, 120);
 
 /** Where the billing sits, along the foot. */
 const BILLING_Y = HEIGHT - 84;
@@ -639,10 +801,18 @@ const characterBody = (
     const credit = fitText(ctx, creditText, MAX_W);
     const creditY = quote.length ? quoteTop - 80 : bottom - 70;
 
+    // A long name shrinks to fit, then wraps to a second line: it's never cut.
     ctx.font = FONTS.character;
-    const name = fitText(ctx, face.name, MAX_W);
+    const nameSize = Math.round(
+        150 * characterNameScale(face.name, (text) => ctx.measureText(text).width)
+    );
+    const nameFont = `400 ${nameSize}px ${SERIF}`;
+    ctx.font = nameFont;
+    const name = wrapLines(ctx, face.name, NAME_MAX_W, 2);
+    const NAME_LH = Math.round(nameSize * 1.05);
     const nameY = creditY - 60;
-    const labelY = nameY - ascent(ctx, name) - 36;
+    const nameTopY = nameY - (name.length - 1) * NAME_LH;
+    const labelY = nameTopY - ascent(ctx, name[0]) - 36;
     ctx.font = FONTS.label;
     const top = labelY - ascent(ctx, 'CHARACTER');
 
@@ -653,14 +823,90 @@ const characterBody = (
         ctx.fillText('CHARACTER', cx, labelY);
         setTracking(ctx, 0);
         ctx.fillStyle = SLATE_50;
-        ctx.font = FONTS.character;
-        ctx.fillText(name, cx, nameY);
+        ctx.font = nameFont;
+        name.forEach((line, i) => ctx.fillText(line, cx, nameTopY + i * NAME_LH));
         ctx.fillStyle = SLATE_300;
         ctx.font = creditFont;
         ctx.fillText(credit, cx, creditY);
         ctx.fillStyle = SLATE_100;
         ctx.font = quoteFont;
         quote.forEach((line, i) => ctx.fillText(line, cx, quoteTop + i * QUOTE_LH));
+    };
+    return { top, draw };
+};
+
+/** How many columns a team's roster runs to on the card. */
+export const rosterColumns = (picks: number): number => (picks > 4 ? 2 : 1);
+
+/**
+ * The team's middle: what it is, its name as a title card, when it was
+ * founded and how many it's drafted, then the roster, each pick's number in
+ * their colour, in one column or two.
+ */
+const teamBody = (
+    ctx: CanvasRenderingContext2D,
+    face: Extract<PosterFace, { kind: 'team' }>,
+    accent: string,
+    bottom: number
+): Body => {
+    const cx = WIDTH / 2;
+    const columns = rosterColumns(face.picks.length);
+    const rows = Math.ceil(face.picks.length / columns);
+    const ROW_LH = 54;
+    const rosterTop = bottom - 70 - (rows - 1) * ROW_LH;
+    const COLUMN_W = 420;
+    const NUMBER_W = 82;
+
+    const estY = rosterTop - 86;
+    const est = `EST. ${face.since} · ${face.picks.length} DRAFTED`;
+
+    ctx.font = FONTS.team;
+    const nameSize = Math.round(
+        120 * characterNameScale(face.team, (text) => ctx.measureText(text).width)
+    );
+    const nameFont = `400 ${nameSize}px ${SERIF}`;
+    ctx.font = nameFont;
+    const name = wrapLines(ctx, face.team, NAME_MAX_W, 2);
+    const NAME_LH = Math.round(nameSize * 1.05);
+    const nameY = estY - 60;
+    const nameTopY = nameY - (name.length - 1) * NAME_LH;
+    const labelY = nameTopY - ascent(ctx, name[0]) - 36;
+    ctx.font = FONTS.label;
+    const top = labelY - ascent(ctx, 'FANTASY TEAM');
+
+    const draw = () => {
+        ctx.fillStyle = SLATE_400;
+        ctx.font = FONTS.label;
+        setTracking(ctx, 6);
+        ctx.fillText('FANTASY TEAM', cx, labelY);
+        ctx.fillText(est, cx, estY);
+        setTracking(ctx, 0);
+        ctx.fillStyle = SLATE_50;
+        ctx.font = nameFont;
+        name.forEach((line, i) => ctx.fillText(line, cx, nameTopY + i * NAME_LH));
+
+        ctx.textAlign = 'left';
+        face.picks.forEach((pick, i) => {
+            const column = columns === 1 ? 0 : Math.floor(i / rows);
+            const row = columns === 1 ? i : i % rows;
+            const y = rosterTop + row * ROW_LH;
+            const number = `#${pick.number}`;
+            ctx.font = FONTS.roster;
+            const nameText = fitText(ctx, pick.name, COLUMN_W - NUMBER_W - 20);
+            const nameW = ctx.measureText(nameText).width;
+            // One column is centred line by line; two are set on a common left edge.
+            const x =
+                columns === 1
+                    ? cx - (NUMBER_W + nameW) / 2
+                    : cx - COLUMN_W + column * (COLUMN_W + 20);
+            ctx.fillStyle = accent;
+            ctx.font = FONTS.jersey;
+            ctx.fillText(number, x, y);
+            ctx.fillStyle = SLATE_100;
+            ctx.font = FONTS.roster;
+            ctx.fillText(nameText, x + NUMBER_W, y);
+        });
+        ctx.textAlign = 'center';
     };
     return { top, draw };
 };
@@ -700,7 +946,9 @@ export const renderPoster = async (content: PosterContent): Promise<RenderedPost
             ? sheetBody(ctx, face, content.accent, images, BILLING_Y)
             : face.kind === 'age'
               ? ageBody(ctx, face, content.accent, images, BILLING_Y)
-              : characterBody(ctx, face, BILLING_Y);
+              : face.kind === 'team'
+                ? teamBody(ctx, face, content.accent, BILLING_Y)
+                : characterBody(ctx, face, BILLING_Y);
 
     ctx.font = FONTS.year;
     const yearText = String(content.year);
@@ -723,13 +971,15 @@ export const renderPoster = async (content: PosterContent): Promise<RenderedPost
     // The key art, over the top, fading into the page.
     // A face in the art sits halfway between the masthead and the member's own.
     const faceY = (MASTHEAD_FOOT + avatarY - R - 14) / 2 / artH;
-    const art = await drawKeyArt(
-        ctx,
-        artCandidates(content.keyArt, !coarsePointer()),
-        artH,
-        content.artFocus,
-        faceY
-    );
+    const art = content.team?.length
+        ? await drawTeamArt(ctx, content.team, artH, !coarsePointer())
+        : await drawKeyArt(
+              ctx,
+              artCandidates(content.keyArt, !coarsePointer()),
+              artH,
+              content.artFocus,
+              faceY
+          );
     const top = ctx.createLinearGradient(0, 0, 0, 380);
     top.addColorStop(0, 'rgba(3, 6, 20, 0.8)');
     top.addColorStop(1, 'rgba(3, 6, 20, 0)');
@@ -798,7 +1048,10 @@ export const renderPoster = async (content: PosterContent): Promise<RenderedPost
             resolve(null);
         }
     });
-    return blob ? { blob, complete: art || !content.keyArt.length } : null;
+    const hadArt = content.team?.length
+        ? content.team.some((s) => s.stills.length)
+        : content.keyArt.length > 0;
+    return blob ? { blob, complete: art || !hadArt } : null;
 };
 
 /** One one-sheet on the shelf, or its title on a card when it has none or it won't load. */

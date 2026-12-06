@@ -120,11 +120,11 @@ describe('WatchedPage', () => {
         expect(screen.getByText(/Watched it again on my own/i)).toBeInTheDocument();
     });
 
-    // Scoped to the log itself: the banner credits the same films by name, and
-    // those links are the subject of their own test below.
+    // Scoped to the film's own row: the banner credits the same films by name,
+    // and those links are the subject of their own test below.
     it('links a club film to its film page and marks it as one', async () => {
         await renderFor('Andy');
-        const log = within(screen.getByRole('list'));
+        const log = within(document.getElementById(`log-${filmData[0].imdbID}`)!);
         const links = log.getAllByRole('link', { name: new RegExp(filmData[0].title, 'i') });
         expect(links).toHaveLength(1);
         expect(links[0]).toHaveAttribute('href', `/films/${filmData[0].imdbID}`);
@@ -135,7 +135,7 @@ describe('WatchedPage', () => {
     // and does the same thing as the chevron beside the title.
     it('opens a row’s details from its poster', async () => {
         await renderFor('Andy');
-        const log = within(screen.getByRole('list'));
+        const log = within(document.getElementById(`log-${filmData[0].imdbID}`)!);
         const posterButton = log.getByAltText(`${filmData[0].title} poster`).closest('button');
         expect(posterButton).not.toBeNull();
         expect(posterButton).toHaveAttribute('aria-expanded', 'false');
@@ -151,7 +151,7 @@ describe('WatchedPage', () => {
     // so the picture and the name never go to different places.
     it('links a film the club never watched out to IMDb', async () => {
         await renderFor('Andy');
-        const log = within(screen.getByRole('list'));
+        const log = within(document.getElementById('log-tt9999999')!);
         const links = log.getAllByRole('link', { name: /A Cached Film/i });
         expect(links).toHaveLength(2);
         links.forEach((link) => {

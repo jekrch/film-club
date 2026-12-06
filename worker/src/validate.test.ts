@@ -697,6 +697,15 @@ describe('validateProfilePatch', () => {
         expect(validateProfilePatch({ url: '', image: '' })).toEqual({ url: null, image: null });
     });
 
+    it('takes a team name on one line, its spaces tidied, and null to clear it', () => {
+        expect(validateProfilePatch({ teamName: '  Real   Criterion ' })).toEqual({
+            teamName: 'Real Criterion',
+        });
+        expect(validateProfilePatch({ teamName: '' })).toEqual({ teamName: null });
+        expect(() => validateProfilePatch({ teamName: 'Two\nLines' })).toThrow(/one line/);
+        expect(() => validateProfilePatch({ teamName: 'x'.repeat(41) })).toThrow(/40 limit/);
+    });
+
     it('rejects a body with nothing it recognizes', () => {
         // A silent 200 on an unrecognized body would look like a save.
         expectStatus(() => validateProfilePatch({ nickname: 'Ace' }), 400);

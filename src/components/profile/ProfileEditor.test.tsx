@@ -205,3 +205,30 @@ describe('the banner art', () => {
         expect(within(row).getByText('tt9999999')).toBeInTheDocument();
     });
 });
+
+describe('the fantasy team name', () => {
+    it('suggests the name the retrospective gives the team, and saves one typed over it', async () => {
+        renderEditor();
+        open();
+        const field = screen.getByRole('textbox', { name: /Fantasy team name/i });
+        // Andy's first character is from Cure, a Kiyoshi Kurosawa film.
+        expect(field).toHaveAttribute('placeholder', expect.stringMatching(/^Kurosawa /));
+        fireEvent.change(field, { target: { value: 'Real Criterion' } });
+        save();
+
+        await waitFor(() => expect(putProfile).toHaveBeenCalled());
+        expect(putProfile).toHaveBeenCalledWith('token', { teamName: 'Real Criterion' });
+    });
+
+    it('clears a name the member set, back to the one it is given', async () => {
+        renderEditor({ member: { ...member, teamName: 'Real Criterion' } });
+        open();
+        fireEvent.change(screen.getByRole('textbox', { name: /Fantasy team name/i }), {
+            target: { value: '' },
+        });
+        save();
+
+        await waitFor(() => expect(putProfile).toHaveBeenCalled());
+        expect(putProfile).toHaveBeenCalledWith('token', { teamName: null });
+    });
+});

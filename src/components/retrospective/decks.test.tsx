@@ -1,6 +1,18 @@
-import { fireEvent, render, within } from '@testing-library/react';
+import { fireEvent, render, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { clubDeck, memberDeck } from './decks';
+
+// The roster slide offers a rename to its member, signed in; here nobody is.
+jest.mock('../../auth/GoogleAuth', () => ({
+    useClubAuth: () => ({
+        status: 'signed-out',
+        member: null,
+        admin: false,
+        canEditAs: () => false,
+        withToken: jest.fn(),
+    }),
+}));
+jest.mock('../../auth/GoogleSignInButton', () => () => null);
 import { FEATURED_CLUB_REVIEWS } from '../../config/retrospective';
 import {
     buildClubRetrospective,
@@ -188,7 +200,7 @@ describe('retrospective decks', () => {
         deck.forEach((slide) => expect(renderSlide(slide.node)).toBeTruthy());
     });
 
-    it('gives a member their film age and character, and turns the closing card to each', () => {
+    it('gives a member their film age, character and team, and turns the closing card to each', async () => {
         const report = buildMemberRetrospective(2026, 'Jacob', sources, NOW)!;
         const shelfFilm = {
             imdbID: 'tt0000777',
@@ -218,6 +230,64 @@ describe('retrospective decks', () => {
                     focus: null,
                     chosen: true,
                 },
+                roster: {
+                    team: 'Borussia Fassbinder',
+                    generated: 'Borussia Fassbinder',
+                    custom: false,
+                    naming: {
+                        director: 'Rainer Werner Fassbinder',
+                        surname: 'Fassbinder',
+                        country: 'West Germany',
+                        clubs: ['Borussia Fassbinder', 'Eintracht Fassbinder'],
+                    },
+                    picks: [
+                        {
+                            year: 2024,
+                            number: 41,
+                            screened: true,
+                            character: {
+                                film: { ...shelfFilm, title: 'Cure' },
+                                name: 'Kenichi Takabe',
+                                actor: null,
+                                quote: null,
+                                still: null,
+                                focus: null,
+                                chosen: false,
+                            },
+                            score: 9,
+                        },
+                        {
+                            year: 2025,
+                            number: 58,
+                            screened: true,
+                            character: {
+                                film: { ...shelfFilm, title: 'The Trial' },
+                                name: 'Josef K.',
+                                actor: null,
+                                quote: null,
+                                still: null,
+                                focus: null,
+                                chosen: false,
+                            },
+                            score: 8,
+                        },
+                        {
+                            year: 2026,
+                            number: 78,
+                            screened: false,
+                            character: {
+                                film: { ...shelfFilm, title: 'Where Is the Friend’s House?' },
+                                name: 'Ahmad',
+                                actor: null,
+                                quote: null,
+                                still: null,
+                                focus: null,
+                                chosen: true,
+                            },
+                            score: null,
+                        },
+                    ],
+                },
             },
         };
         const deck = memberDeck(withPersona, [], '#7dd3fc');
@@ -226,12 +296,42 @@ describe('retrospective decks', () => {
             'shelf',
             'age',
             'character',
+            'roster',
             'closing',
         ]);
         expect(renderSlide(deck.find((s) => s.id === 'age')!.node)).toContain('1987');
         const sheet = renderSlide(deck.find((s) => s.id === 'character')!.node);
         expect(sheet).toContain('played by Babek Ahmadpour');
         expect(sheet).toContain('“I have to go give it back.”');
+        const team = renderSlide(deck.find((s) => s.id === 'roster')!.node);
+        expect(team).toContain('Borussia Fassbinder');
+        expect(team).toContain('Josef K.');
+        expect(team).toContain('8 pts');
+        expect(team).not.toContain('Rookie');
+        expect(team).toContain('pre-season');
+        expect(team).toContain('#58');
+        expect(team).toContain('drafted 2024');
+        expect(team).not.toContain('Season outlook');
+        expect(team).not.toContain('The name');
+
+        // How the team was made, on asking, and back.
+        const roster = within(
+            render(<MemoryRouter>{deck.find((s) => s.id === 'roster')!.node}</MemoryRouter>)
+                .container
+        );
+        fireEvent.click(roster.getByRole('button', { name: 'How this team was picked' }));
+        await waitFor(() => expect(roster.getByText('The name')).toBeInTheDocument());
+        const how = roster.getByText('The name').closest('[data-deck-explore]')!;
+        expect(how).toHaveTextContent('director, Rainer Werner Fassbinder');
+        expect(how).toHaveTextContent(
+            'from West Germany: Borussia Fassbinder or Eintracht Fassbinder'
+        );
+        expect(how).toHaveTextContent('as Where Is the Friend’s House? was in 2026');
+        expect(how).toHaveTextContent('A film not screened yet takes the next number');
+        expect(how).toHaveTextContent('and pre-season until you have');
+        fireEvent.click(roster.getByRole('button', { name: 'Back to the team' }));
+        await waitFor(() => expect(roster.queryByText('The name')).toBeNull());
+        expect(roster.getByText('Josef K.')).toBeInTheDocument();
 
         const closing = render(
             <MemoryRouter>{deck.find((s) => s.id === 'closing')!.node}</MemoryRouter>
@@ -241,23 +341,31 @@ describe('retrospective decks', () => {
             'Poster',
             'Film age',
             'Character',
+            'Team',
         ]);
         fireEvent.click(faces.getByRole('tab', { name: 'Character' }));
         expect(faces.getByRole('tab', { name: 'Character' })).toHaveAttribute(
             'aria-selected',
             'true'
         );
+        fireEvent.click(faces.getByRole('tab', { name: 'Team' }));
+        const card = closing.getByRole('figure');
+        // Once the last face's middle has faded out.
+        await waitFor(() => expect(card).toHaveTextContent('Borussia Fassbinder'));
+        expect(card).toHaveTextContent('Est. 2024 · 3 drafted');
+        expect(card).toHaveTextContent('#58Josef K.');
     });
 
     it('shows no faces to switch between when there is only the one-sheet', () => {
         const report = buildMemberRetrospective(2026, 'Jacob', sources, NOW)!;
         const deck = memberDeck(
-            { ...report, persona: { age: null, character: null } },
+            { ...report, persona: { age: null, character: null, roster: null } },
             [],
             '#7dd3fc'
         );
         expect(deck.map((s) => s.id)).not.toContain('age');
         expect(deck.map((s) => s.id)).not.toContain('character');
+        expect(deck.map((s) => s.id)).not.toContain('roster');
         const closing = render(
             <MemoryRouter>{deck.find((s) => s.id === 'closing')!.node}</MemoryRouter>
         );
@@ -562,23 +670,21 @@ describe('retrospective decks', () => {
         expect(shelf).toContain('Alarm Clockfor Second');
     });
 
-    it('says where the popcorn pods went in the picks’ count', () => {
+    it('heads the picks with the candy shop, not a count', () => {
         const pod = makeFilm({
             imdbID: 'tt0000105',
             title: 'A Night Out',
             popcornPod: true,
             movieClubInfo: makeClubInfo({ watchDate: '8/6/26', clubRatings: four(6, 6, 6, 6) }),
         });
-        const picks = (films: typeof sources.films) =>
-            renderSlide(
-                clubDeck(buildClubRetrospective(2026, { ...sources, films }, NOW)).find(
-                    (s) => s.id === 'picks'
-                )!.node
-            );
-        expect(picks(sources.films)).toContain('Two films between us');
-        expect(picks([...sources.films, pod])).toContain(
-            'Two picks between us, and one popcorn pod'
+        const picks = renderSlide(
+            clubDeck(
+                buildClubRetrospective(2026, { ...sources, films: [...sources.films, pod] }, NOW)
+            ).find((s) => s.id === 'picks')!.node
         );
+        expect(picks).toContain('What we picked at the candy shop');
+        expect(picks).not.toContain('between us');
+        expect(picks).not.toMatch(/popcorn pod/i);
     });
 
     it('quotes a featured review’s hand-picked line while the review still says it', () => {

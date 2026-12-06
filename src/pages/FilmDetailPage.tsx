@@ -18,6 +18,7 @@ import {
 } from '../utils/filmUtils';
 import { getPersonProfileByName } from '../utils/personUtils';
 import { Film } from '../types/film';
+import { posterTransitionName } from '../utils/viewTransitions';
 import FilmCastStrip from '../components/films/FilmCastStrip';
 import FilmStills from '../components/films/FilmStills';
 import PlotParagraphs from '../components/films/PlotParagraphs';
@@ -270,6 +271,8 @@ const FilmDetailPage = () => {
                                 src={film.poster}
                                 alt={`${film.title} poster`}
                                 className={`h-full w-full object-cover ${film.popcornPod ? POPCORN_POD_POSTER_FILTER : ''} ${holidayTheme?.posterFilter ?? ''}`}
+                                // The card's poster morphs into this one; see viewTransitions.
+                                style={{ viewTransitionName: posterTransitionName(film.imdbID) }}
                                 onError={(e) => {
                                     const target = e.target as HTMLImageElement;
                                     target.src = '/placeholder-poster.png';

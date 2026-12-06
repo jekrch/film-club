@@ -7,14 +7,20 @@ import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
 import { prefersReducedMotion } from '../../../utils/motion';
 import CircularImage from '../../common/CircularImage';
 import Slide, { Reveal } from '../Slide';
+import TeamPhoto from '../TeamPhoto';
+import { useTeamName } from '../teamNames';
 import { SettledContext, useArrival, useStill } from '../slideClock';
 import {
     canvasUrl,
+    characterNameScale,
     deliverPoster,
     focusCrop,
     focusFor,
     type ArtFocus,
+    measureCharacterName,
+    measureTeamName,
     renderPoster,
+    rosterColumns,
     sharesFiles,
     shelfPicks,
     type PosterContent,
@@ -30,6 +36,7 @@ import {
     posterFigures,
     posterFilename,
     riseInto,
+    rosterStrips,
     stepAt,
     type PosterFaceKind,
 } from './format';
@@ -46,7 +53,7 @@ interface MemberClosingProps {
     keyArt: Record<PosterFaceKind, string[]>;
     /** The films they picked for the club this year, for the poster's shelf. */
     picks: Film[] | null;
-    /** Their film age and character, each a face of its own when there is one. */
+    /** Their film age, character and fantasy team, each a face of its own when there is one. */
     persona: MemberRetrospective['persona'];
     /** Stills for the reel across the top. */
     reel?: string[];
@@ -476,39 +483,107 @@ const LONG_QUOTE = 110;
 const CharacterBody: React.FC<{
     face: Extract<PosterFace, { kind: 'character' }>;
     from: number;
-}> = ({ face, from }) => (
-    <div className="flex w-full flex-col items-center">
-        <Print at={from} motionAs="whisper" className="mt-[3cqw]">
-            <ShelfLabel>Character</ShelfLabel>
-        </Print>
-        <Print at={from + 0.1} rise={14} className="w-full">
-            <p className="truncate font-serif text-[13.9cqw] leading-[1.05] text-slate-50">
-                {face.name}
-            </p>
-        </Print>
-        <Print at={from + 0.45} motionAs="whisper" className="w-full">
-            <p className="mt-[1.4cqw] truncate font-sans text-[3cqw] text-slate-300">
-                in <span className="italic">{face.film}</span>
-                {face.released ? ` (${face.released.slice(0, 4)})` : ''}
-                {face.actor ? ` · ${face.actor}` : ''}
-            </p>
-        </Print>
-        {face.quote && (
-            <Print at={from + 0.8} rise={10}>
-                {/* A quote that would run past three lines steps down a size and gets a fourth. */}
+}> = ({ face, from }) => {
+    // Sized as the saved image sizes it: shrunk to fit, then wrapped, never cut.
+    const scale = useMemo(() => characterNameScale(face.name, measureCharacterName), [face.name]);
+    return (
+        <div className="flex w-full flex-col items-center">
+            <Print at={from} motionAs="whisper" className="mt-[3cqw]">
+                <ShelfLabel>Character</ShelfLabel>
+            </Print>
+            <Print at={from + 0.1} rise={14} className="w-full">
                 <p
-                    className={`mt-[3.4cqw] max-w-[80cqw] text-balance font-serif italic leading-snug text-slate-100 ${
-                        face.quote.length > LONG_QUOTE
-                            ? 'line-clamp-4 text-[3.3cqw]'
-                            : 'line-clamp-3 text-[3.9cqw]'
-                    }`}
+                    className="mx-auto max-w-[81.5cqw] text-balance font-serif leading-[1.05] text-slate-50"
+                    style={{ fontSize: `${(13.9 * scale).toFixed(2)}cqw` }}
                 >
-                    “{face.quote}”
+                    {face.name}
                 </p>
             </Print>
-        )}
-    </div>
-);
+            <Print at={from + 0.45} motionAs="whisper" className="w-full">
+                <p className="mt-[1.4cqw] truncate font-sans text-[3cqw] text-slate-300">
+                    in <span className="italic">{face.film}</span>
+                    {face.released ? ` (${face.released.slice(0, 4)})` : ''}
+                    {face.actor ? ` · ${face.actor}` : ''}
+                </p>
+            </Print>
+            {face.quote && (
+                <Print at={from + 0.8} rise={10}>
+                    {/* A quote that would run past three lines steps down a size and gets a fourth. */}
+                    <p
+                        className={`mt-[3.4cqw] max-w-[80cqw] text-balance font-serif italic leading-snug text-slate-100 ${
+                            face.quote.length > LONG_QUOTE
+                                ? 'line-clamp-4 text-[3.3cqw]'
+                                : 'line-clamp-3 text-[3.9cqw]'
+                        }`}
+                    >
+                        “{face.quote}”
+                    </p>
+                </Print>
+            )}
+        </div>
+    );
+};
+
+/**
+ * The team's middle: what it is, its name as a title card, when it was
+ * founded and how many it's drafted, then the roster, each pick's number in
+ * their colour, in one column or two (see `teamBody`, which draws the same).
+ */
+const TeamBody: React.FC<{
+    face: Extract<PosterFace, { kind: 'team' }>;
+    accent: string;
+    from: number;
+}> = ({ face, accent, from }) => {
+    const scale = useMemo(() => characterNameScale(face.team, measureTeamName), [face.team]);
+    const columns = rosterColumns(face.picks.length);
+    const rows = Math.ceil(face.picks.length / columns);
+    return (
+        <div className="flex w-full flex-col items-center">
+            <Print at={from} motionAs="whisper" className="mt-[3cqw]">
+                <ShelfLabel>Fantasy team</ShelfLabel>
+            </Print>
+            <Print at={from + 0.1} rise={14} className="w-full">
+                <p
+                    className="mx-auto max-w-[81.5cqw] text-balance font-serif leading-[1.05] text-slate-50"
+                    style={{ fontSize: `${(11.1 * scale).toFixed(2)}cqw` }}
+                >
+                    {face.team}
+                </p>
+            </Print>
+            <Print at={from + 0.45} motionAs="whisper">
+                <p className="mt-[2cqw] font-sans text-[2cqw] font-semibold uppercase tracking-[0.25em] text-slate-400">
+                    Est. {face.since} · {face.picks.length} drafted
+                </p>
+            </Print>
+            <Print at={from + 0.8} rise={10}>
+                <ol
+                    className={`mt-[3cqw] grid grid-flow-col gap-x-[1.9cqw] gap-y-[1.1cqw] text-left ${
+                        columns === 2 ? 'grid-cols-2' : 'grid-cols-1'
+                    }`}
+                    style={{ gridTemplateRows: `repeat(${rows}, auto)` }}
+                >
+                    {face.picks.map((pick) => (
+                        <li
+                            key={`${pick.number}-${pick.name}`}
+                            className="flex w-[37cqw] items-baseline"
+                            style={columns === 1 ? { justifyContent: 'center' } : undefined}
+                        >
+                            <span
+                                className="w-[7.6cqw] shrink-0 font-sans text-[2.8cqw] font-medium tabular-nums"
+                                style={{ color: accent }}
+                            >
+                                #{pick.number}
+                            </span>
+                            <span className="truncate font-serif text-[3.15cqw] text-slate-100">
+                                {pick.name}
+                            </span>
+                        </li>
+                    ))}
+                </ol>
+            </Print>
+        </div>
+    );
+};
 
 /**
  * The year as a one-sheet, printed as the reader watches (see {@link PRINT}):
@@ -539,7 +614,9 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
     reel,
 }) => {
     const favourite = closing.favourite;
-    const { age, character } = persona;
+    const { age, character, roster } = persona;
+    // A name saved on the roster slide this visit, ahead of the site's rebuild.
+    const { team } = useTeamName(member.name, roster ?? { team: '', generated: '', custom: false });
 
     const contents = useMemo(() => {
         const frame = {
@@ -600,9 +677,25 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                 },
             };
         }
+        if (roster) {
+            faces.team = {
+                ...frame,
+                keyArt: keyArt.team,
+                team: rosterStrips(roster),
+                face: {
+                    kind: 'team',
+                    team,
+                    since: roster.picks[0].year,
+                    picks: roster.picks.map((p) => ({
+                        number: p.number,
+                        name: p.character.name,
+                    })),
+                },
+            };
+        }
         return faces;
-    }, [year, member, accent, keyArt, favourite, picks, closing, age, character]);
-    const kinds = (['sheet', 'age', 'character'] as const).filter((kind) => contents[kind]);
+    }, [year, member, accent, keyArt, favourite, picks, closing, age, character, roster, team]);
+    const kinds = (['sheet', 'age', 'character', 'team'] as const).filter((kind) => contents[kind]);
 
     const [face, setFace] = useState<PosterFaceKind>('sheet');
     /** The faces left since the slide came up, which come back simply there. */
@@ -743,6 +836,8 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
             />
         ) : content.face.kind === 'age' ? (
             <AgeBody face={content.face} accent={accent} from={from} />
+        ) : content.face.kind === 'team' ? (
+            <TeamBody face={content.face} accent={accent} from={from} />
         ) : (
             <CharacterBody face={content.face} from={from} />
         );
@@ -779,11 +874,21 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                                     exit={{ opacity: 0 }}
                                     transition={{ duration: FACE_DISSOLVE_S, ease: 'easeInOut' }}
                                 >
-                                    <KeyArt
-                                        stills={content.keyArt}
-                                        focus={content.artFocus}
-                                        onReady={() => markReady(face)}
-                                    />
+                                    {content.team ? (
+                                        <TeamPhoto
+                                            strips={content.team}
+                                            bleed
+                                            forCanvas
+                                            onReady={() => markReady(face)}
+                                            className="h-full w-full"
+                                        />
+                                    ) : (
+                                        <KeyArt
+                                            stills={content.keyArt}
+                                            focus={content.artFocus}
+                                            onReady={() => markReady(face)}
+                                        />
+                                    )}
                                 </motion.div>
                             </AnimatePresence>
                         </Print>

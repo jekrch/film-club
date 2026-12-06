@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect } from 'react';
 import { prefersReducedMotion } from '../../utils/motion';
 
 /**
@@ -45,4 +45,21 @@ export const useArrival = (seconds: number): void => {
     useLayoutEffect(() => {
         report?.(settled ? 0 : seconds);
     }, [report, seconds, settled]);
+};
+
+/**
+ * Where a slide tells the deck the reader has opened something on it to read
+ * (an explainer, say): a deck playing itself holds the slide until it's closed.
+ * Outside a deck there's nobody listening.
+ */
+export const ReadingContext = createContext<((reading: boolean) => void) | null>(null);
+
+/** Holds a playing deck on this slide while `reading`, and lets it go once not (or once the slide goes). */
+export const useReading = (reading: boolean): void => {
+    const report = useContext(ReadingContext);
+    useEffect(() => {
+        if (!reading || !report) return;
+        report(true);
+        return () => report(false);
+    }, [reading, report]);
 };

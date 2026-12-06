@@ -6,13 +6,13 @@ import { PencilSquareIcon } from '@heroicons/react/24/outline';
 import Button from '../common/Button';
 import Markdown from '../common/Markdown';
 import RowFrameWash from '../common/RowFrameWash';
+import ScoreFigure from '../common/ScoreFigure';
 import TrailerButton from '../common/TrailerButton';
 import EntryDetailsPanel, { EntryDetailsToggle } from './EntryDetailsPanel';
 import WatchedEntryEditor from './WatchedEntryEditor';
 import LogResponses from '../responses/LogResponses';
 import { logThreadId } from '../../types/responses';
 import { entryFrameImage } from '../../utils/frameSources';
-import { getRatingColorClass } from '../../utils/ratingUtils';
 import { formatWatchDate, type ResolvedWatchedEntry } from '../../utils/watchedUtils';
 import { useEntryDetails } from '../../hooks/useEntryDetails';
 import { MAX_SCORE } from '../../utils/ratingEditUtils';
@@ -25,10 +25,11 @@ const MAX_RATING = MAX_SCORE;
  * The poster's box, at a poster's own 2:3.
  *
  * The row's left anchor, sized to read as artwork rather than an icon: 72x108
- * on a phone, 88x132 from `sm` up. Both must stay exact 2:3 — a poster off its
+ * on a phone, 88x132 from `sm` up, and 104x156 from `lg`, where a row is wide
+ * enough that anything smaller reads as a thumbnail. All must stay exact 2:3 — a poster off its
  * own ratio either letterboxes or crops the title off the top.
  */
-const POSTER_CLASS = 'h-27 w-18 sm:h-33 sm:w-22';
+const POSTER_CLASS = 'h-27 w-18 sm:h-33 sm:w-22 lg:h-39 lg:w-26';
 
 /** The poster's cell in the row's grid, whichever element fills it. */
 const POSTER_SLOT_CLASS = 'col-start-1 row-start-1 block sm:row-span-3';
@@ -130,18 +131,21 @@ const WatchedFilmItem: React.FC<WatchedFilmItemProps> = ({
         );
 
     return (
-        // `relative` and `overflow-hidden` are the wash's doing: it lays itself
-        // over the row and has to be clipped to the rounded corners. The blocks
-        // below are `relative` so they stack above the art — a positioned
-        // element paints over static siblings regardless of source order.
+        // An open row, as a log row on the club's log is: no box, separated from
+        // the next by a hairline, so the two logs read as one design. `relative`
+        // is the wash's doing: it lays itself over the row. The blocks below are
+        // `relative` so they stack above the art — a positioned element paints
+        // over static siblings regardless of source order.
         <div
-            className={`group relative overflow-hidden rounded-xl border border-slate-600/30 bg-slate-700/25 p-3 transition-colors duration-200 hover:border-blue-500/25 hover:bg-slate-700/45 sm:p-4${
+            className={`group relative border-b border-slate-700/50 py-5${
                 highlighted ? ' row-arrival' : ''
             }`}
         >
             {/* Not while the editor is open: the form is the whole row then, and
-                art behind a date field and a textarea is just noise. */}
-            {!editing && <RowFrameWash image={entryFrameImage(entry)} />}
+                art behind a date field and a textarea is just noise. With no
+                edge to clip against, the art fades out before every side, and it
+                leans right, into the room the review leaves. */}
+            {!editing && <RowFrameWash image={entryFrameImage(entry)} variant="open" leanRight />}
 
             {/* A grid rather than a flex row, for the review's sake: on a wide
                 screen it belongs beside the poster in the title's column, and on
@@ -235,54 +239,57 @@ const WatchedFilmItem: React.FC<WatchedFilmItemProps> = ({
                             and a two-line title left them floating in the middle
                             of the card. From `sm` there is room for them at the
                             end of the title's line. */}
-                        {(entry.score !== null || trailerKey !== null) && (
+                        {trailerKey !== null && (
                             <span className="mt-1 flex w-full flex-shrink-0 items-center gap-1.5 sm:ml-auto sm:mt-0 sm:w-auto">
-                                {trailerKey && (
-                                    <TrailerButton trailerKey={trailerKey} title={displayTitle} />
-                                )}
-
-                                {entry.score !== null && (
-                                    <span
-                                        className="rounded-md bg-white/[0.04] px-2 py-0.5 font-mono text-xs ring-1 ring-inset ring-white/[0.06]"
-                                        title={`Their own rating: ${entry.score}/${MAX_RATING}`}
-                                    >
-                                        <span className={getRatingColorClass(entry.score)}>
-                                            {entry.score}
-                                        </span>
-                                        {entry.scoreQualifier && (
-                                            <span className="text-slate-400">
-                                                {entry.scoreQualifier}
-                                            </span>
-                                        )}
-                                        <span className="text-slate-500">/{MAX_RATING}</span>
-                                    </span>
-                                )}
+                                <TrailerButton trailerKey={trailerKey} title={displayTitle} />
                             </span>
                         )}
                     </div>
                 </div>
 
-                {canEdit && !editing && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setEditing(true)}
-                        aria-label={`Edit ${displayTitle}`}
-                        className="col-start-3 row-start-1 ml-2 hover:text-blue-300"
-                    >
-                        <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
-                    </Button>
+                {/* The score as a figure at the row's right edge, as the club's
+                    log draws it, with the owner's pencil after it. It spans the
+                    title and review rows from `sm`, as the poster does, so its
+                    height never pushes the review down from the title. */}
+                {((entry.score !== null && !editing) || (canEdit && !editing)) && (
+                    <div className="col-start-3 row-start-1 ml-3 flex items-start gap-2 sm:row-span-2">
+                        {entry.score !== null && (
+                            <ScoreFigure
+                                score={entry.score}
+                                qualifier={entry.scoreQualifier}
+                                title={`Their own rating: ${entry.score}/${MAX_RATING}`}
+                            />
+                        )}
+                        {canEdit && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setEditing(true)}
+                                aria-label={`Edit ${displayTitle}`}
+                                className="-my-1 hover:text-blue-300"
+                            >
+                                <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                        )}
+                    </div>
                 )}
 
                 {/* Railed, the mark this codebase reserves for a member's own
                     voice, and matching the note
                     on a list row. Without it the review and the film's own
                     tagline and synopsis in the panel below are the same grey at
-                    the same size, a hairline apart. */}
+                    the same size, a hairline apart. Capped at the same reading
+                    measure as a review on the shared log, so a wide screen
+                    doesn't stretch it into lines too long to follow. Spelled
+                    out because that one is `max-w-prose` (65ch) on a wrapper at
+                    the base size, 650px; here the box itself is `text-sm`, and
+                    65ch would come out 65px narrower. */}
                 {blurb && !editing && (
-                    <div className="col-span-3 col-start-1 row-start-2 mt-3 border-l-2 border-slate-500/50 pl-3 prose prose-sm prose-invert max-w-none text-sm leading-relaxed text-slate-300 sm:col-span-1 sm:col-start-2 sm:ml-4 sm:mt-1.5">
-                        <Markdown>{blurb}</Markdown>
+                    <div className="col-span-3 col-start-1 row-start-2 mt-3 max-w-[40.625rem] border-l-2 border-slate-500/50 pl-3 sm:col-span-1 sm:col-start-2 sm:ml-4 sm:mt-1.5">
+                        <div className="prose prose-sm prose-invert max-w-none text-sm leading-relaxed text-slate-300">
+                            <Markdown>{blurb}</Markdown>
+                        </div>
                     </div>
                 )}
 

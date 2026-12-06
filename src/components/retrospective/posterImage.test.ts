@@ -1,12 +1,34 @@
 import {
     artCandidates,
     canvasUrl,
+    characterNameScale,
     focusCrop,
     focusFor,
     fullSize,
     keyArtOrder,
     shelfPicks,
+    stripTarget,
+    teamStrips,
 } from './posterImage';
+
+describe('characterNameScale', () => {
+    // 50px a character at full size: the card has 880px for the name.
+    const measure = (text: string) => text.length * 50;
+
+    it('keeps a name that fits at full size', () => {
+        expect(characterNameScale('Parry', measure)).toBe(1);
+    });
+
+    it('shrinks a longer name to fit on one line', () => {
+        expect(characterNameScale('Mabel Longhetti, Esq.', measure)).toBeCloseTo(880 / 1050);
+    });
+
+    it('stops shrinking at a floor, past which the name wraps', () => {
+        expect(
+            characterNameScale('Sergeant Kevin Chan Ka-Kui of the Royal HK Police', measure)
+        ).toBe(0.6);
+    });
+});
 
 describe('shelfPicks', () => {
     it('shows every pick when they fit', () => {
@@ -152,5 +174,51 @@ describe('focusFor', () => {
     it('is not for any other still', () => {
         expect(focusFor('https://image.tmdb.org/t/p/w1280/xyz.jpg', focus)).toBeNull();
         expect(focusFor('https://image.tmdb.org/t/p/w1280/abc.jpg')).toBeNull();
+    });
+});
+
+describe('teamStrips', () => {
+    /** Where a strip's cut reaches across the photo at height `v`, as shares of its width. */
+    const edges = (box: ReturnType<typeof teamStrips>[number], v: number) => {
+        const [[tl], [tr], [br], [bl]] = box.clip;
+        const at = (f: number) => box.left + f * box.width;
+        return [at(tl * (1 - v) + bl * v), at(tr * (1 - v) + br * v)];
+    };
+
+    it('fits the strips inside the photo, slanted ends and all', () => {
+        const strips = teamStrips(5, 0.4);
+        expect(edges(strips[0], 1)[0]).toBeCloseTo(0);
+        expect(edges(strips[4], 0)[1]).toBeCloseTo(1);
+        // Each one leaves a sliver before the next.
+        expect(edges(strips[1], 0.5)[0]).toBeGreaterThan(edges(strips[0], 0.5)[1]);
+    });
+
+    it('runs them off both sides when bled, so the photo is covered edge to edge', () => {
+        const strips = teamStrips(7, 1);
+        const bled = teamStrips(7, 1, true);
+        expect(edges(bled[0], 0)[0]).toBeCloseTo(0);
+        expect(edges(bled[0], 1)[0]).toBeLessThan(0);
+        expect(edges(bled[6], 1)[1]).toBeCloseTo(1);
+        expect(edges(bled[6], 0)[1]).toBeGreaterThan(1);
+        expect(edges(strips[0], 0)[0]).toBeGreaterThan(0);
+    });
+});
+
+describe('stripTarget', () => {
+    it('keeps a face at the height the still has it, across the middle of what shows', () => {
+        const [first, second] = teamStrips(4, 1, true);
+        const inPhoto = (box: typeof first, x: number) => box.left + x * box.width;
+        // A middle strip: the middle of its cut at that height.
+        const middle = stripTarget(second, 0.3);
+        expect(middle.y).toBe(0.3);
+        const [left, right] = [
+            second.clip[0][0] * 0.7 + second.clip[3][0] * 0.3,
+            1 * 0.7 + second.clip[2][0] * 0.3,
+        ];
+        expect(middle.x).toBeCloseTo((left + right) / 2);
+        // An end strip, cut off by the photo's edge: the middle of the part on it.
+        const end = stripTarget(first, 0.5);
+        const right0 = inPhoto(first, first.clip[1][0] * 0.5 + first.clip[2][0] * 0.5);
+        expect(inPhoto(first, end.x)).toBeCloseTo(right0 / 2);
     });
 });

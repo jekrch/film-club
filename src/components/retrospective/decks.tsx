@@ -33,6 +33,7 @@ import MemberCount from './slides/MemberCount';
 import MemberFavourites from './slides/MemberFavourites';
 import MemberLog from './slides/MemberLog';
 import MemberPicks from './slides/MemberPicks';
+import MemberRoster from './slides/MemberRoster';
 import MemberScores from './slides/MemberScores';
 import MemberSendoff from './slides/MemberSendoff';
 import MemberShelf from './slides/MemberShelf';
@@ -48,6 +49,8 @@ import {
     isScoreStandout,
     offDocketSteps,
     returningSteps,
+    rosterSteps,
+    rosterStrips,
 } from './slides/format';
 
 /**
@@ -230,7 +233,6 @@ export const clubDeck = (
             node: (
                 <ClubSelections
                     selections={report.selections}
-                    pods={report.popcornPods?.watched.length ?? 0}
                     accent={accent}
                     reel={stillsOfFilms(report.selections.flatMap((s) => s.films))}
                 />
@@ -535,7 +537,7 @@ export const memberDeck = (
             node: <MemberShelf trophies={report.trophies} lists={report.lists} accent={accent} />,
         }
     );
-    const { age, character } = report.persona;
+    const { age, character, roster } = report.persona;
     /** The character's own still first, then the rest of their film's. */
     const characterStills = character
         ? [...new Set([character.still, ...character.film.stills].filter(isImageSource))]
@@ -557,6 +559,15 @@ export const memberDeck = (
             node: <MemberCharacter character={character} accent={accent} />,
         }
     );
+    add(
+        !!roster && {
+            id: 'roster',
+            images: rosterStrips(roster).flatMap((s) => s.stills.slice(0, 1)),
+            // The picks are cut in one by one, then read down.
+            holdMs: holdFor(rosterSteps(roster.picks.length).last),
+            node: <MemberRoster member={report.member.name} roster={roster} accent={accent} />,
+        }
+    );
     const keyArt = [
         ...keyArtOrder([
             PINNED_KEY_ART[report.member.name]?.[report.year] ?? '',
@@ -569,6 +580,8 @@ export const memberDeck = (
         sheet: keyArt,
         age: [...keyArtOrder(age ? stillsOfFilms(age.shelf.map((s) => s.film)) : []), ...keyArt],
         character: [...keyArtOrder(characterStills), ...keyArt],
+        // The team's art is its photo, cut from its picks' stills (see `rosterStrips`).
+        team: [],
     };
     slides.push({
         id: 'closing',
@@ -587,6 +600,7 @@ export const memberDeck = (
                   )
                 : []),
             ...(character ? sheetImages(faceArt.character[0], []) : []),
+            ...(roster ? rosterStrips(roster).flatMap((s) => sheetImages(s.stills[0], [])) : []),
         ],
         node: (
             <MemberClosing
