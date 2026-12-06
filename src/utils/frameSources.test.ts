@@ -182,7 +182,8 @@ describe('watchLogFrameSources', () => {
 
     it('never weights an old row down to zero', () => {
         const log = Array.from({ length: 200 }, (_, i) => row(`tt${i}`, 5));
-        const oldest = watchLogFrameSources(log).at(-1)!;
+        const sources = watchLogFrameSources(log);
+        const oldest = sources[sources.length - 1];
         expect(oldest.weight!).toBeGreaterThan(0);
     });
 });
