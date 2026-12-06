@@ -4,6 +4,7 @@ import type { WatchedEntry, WatchedLog } from '../types/watched';
 import { findFilmSummary } from '../api/filmSummaries';
 import { resolveEntryDetails, type EntryDetails } from './entryDetails';
 import { resolveTrailerKey } from './youtube';
+import { MAX_SCORE } from './ratingEditUtils';
 
 /**
  * A watch-log entry with its display metadata filled in.
@@ -226,3 +227,42 @@ export const formatWatchedScore = (entry: {
     score: number | null;
     scoreQualifier: string | null;
 }): string | null => (entry.score === null ? null : `${entry.score}${entry.scoreQualifier ?? ''}`);
+
+/**
+ * The whole number a score counts under in a log's score spread: a 7.5 is a 7,
+ * as the scale's labels read. Clamped to the scale so a stray value still lands
+ * in a bar.
+ */
+export const scoreBucket = (score: number): number =>
+    Math.min(MAX_SCORE, Math.max(1, Math.floor(score)));
+
+/** The decade a film came out in (`1961` → `1960`), or null when its year is unknown. */
+export const entryDecade = (entry: { year: string | null }): number | null => {
+    const match = /^(\d{4})/.exec(entry.year ?? '');
+    return match ? Math.floor(Number(match[1]) / 10) * 10 : null;
+};
+
+/** A narrowing of a member's log by the bars of its rail. Null is "any". */
+export interface WatchedFilter {
+    /** A {@link scoreBucket}: entries scored from this up to the next whole number. */
+    score: number | null;
+    /** An {@link entryDecade}. */
+    decade: number | null;
+}
+
+export const NO_WATCHED_FILTER: WatchedFilter = { score: null, decade: null };
+
+export const isWatchedFiltered = (filter: WatchedFilter): boolean =>
+    filter.score !== null || filter.decade !== null;
+
+/** The entries matching every part of the filter that is set, in their given order. */
+export const filterWatched = <T extends { score: number | null; year: string | null }>(
+    entries: T[],
+    filter: WatchedFilter
+): T[] =>
+    entries.filter(
+        (entry) =>
+            (filter.score === null ||
+                (entry.score !== null && scoreBucket(entry.score) === filter.score)) &&
+            (filter.decade === null || entryDecade(entry) === filter.decade)
+    );

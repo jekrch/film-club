@@ -1,5 +1,6 @@
 import { Film } from '../types/film';
 import { getFilmBackdrops } from './filmUtils';
+import { MAX_SCORE } from './ratingEditUtils';
 
 /**
  * What the background art on this site is drawn from.
@@ -36,6 +37,12 @@ export interface FrameSource {
      * their titles.
      */
     onSite: boolean;
+    /**
+     * How much more likely this film is to be drawn than one of weight 1, the
+     * default. A collage is still a random cut of the collection; this only
+     * tilts the draw, so a low weight makes a film rare rather than absent.
+     */
+    weight?: number;
 }
 
 /** A club film's own art: its scene stills, falling back to its poster. */
@@ -134,3 +141,39 @@ export const collectionFrameImage = (entries: FrameSubject[]): FrameImage | null
     const images = entries.flatMap((entry) => entryFrameSource(entry).images);
     return images.find((image) => image.kind === 'still') ?? images[0] ?? null;
 };
+
+/**
+ * Rows of a log back to the point a film's draw weight has halved for age.
+ * Counted in rows rather than days so a member who logs rarely still sees their
+ * latest few up front instead of everything having decayed to the same floor.
+ */
+const RECENCY_HALF_LIFE = 10;
+
+/** The weight age bottoms out at, so the oldest corner of a long log still turns up. */
+const RECENCY_FLOOR = 0.05;
+
+/**
+ * Score points per doubling of the weight, around the scale's two-thirds mark:
+ * on the 9-point scale a 9 draws four times as often as a 6, a 3 a quarter as
+ * often. An unscored row counts as that midpoint, neither boosted nor buried.
+ */
+const SCORE_PIVOT = (MAX_SCORE * 2) / 3;
+const SCORE_DOUBLING = MAX_SCORE / 6;
+
+/**
+ * Art for a member's watch log banner, tilted toward what they watched lately
+ * and what they liked: a log is a diary, so its banner should look like this
+ * month rather than a random page of it, and a film they gave a 9 is a better
+ * face for it than one they gave a 3.
+ *
+ * `entries` must be most recent first, the order the log reads in.
+ */
+export const watchLogFrameSources = (
+    entries: (FrameSubject & { score: number | null })[]
+): FrameSource[] =>
+    entries.map((entry, index) => {
+        const recency = Math.max(0.5 ** (index / RECENCY_HALF_LIFE), RECENCY_FLOOR);
+        const score = entry.score ?? SCORE_PIVOT;
+        const liking = 2 ** ((score - SCORE_PIVOT) / SCORE_DOUBLING);
+        return { ...entryFrameSource(entry), weight: recency * liking };
+    });

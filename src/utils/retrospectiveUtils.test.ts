@@ -1778,3 +1778,55 @@ describe('leadOf', () => {
         expect(lead.focus).toEqual({ x: expect.any(Number), y: expect.any(Number) });
     });
 });
+
+describe('the fantasy roster', () => {
+    // Jacob's favourites: this one in 2024, Last of 2025 in 2025, Z in 2026.
+    const firstYear = film('tt2400001', 'First Year', '03/01/2024', 'Andy', four(5, 5, 9, 5), {
+        cast: [{ name: 'Early Lead', character: 'Ida' }],
+        director: 'Jane Picker',
+        country: 'Greece',
+    });
+    const withCast = (extra: Film[]): RetrospectiveSources => ({
+        ...sources,
+        films: [
+            ...extra,
+            ...sources.films.map((f) =>
+                f.imdbID === lastOf2025.imdbID
+                    ? { ...f, cast: [{ name: 'Old Lead', character: 'Gus (as a boy)' }] }
+                    : f
+            ),
+        ],
+    });
+
+    it('drafts their character from each year through this one, numbered by the club’s count', () => {
+        const roster = buildMemberRetrospective(2026, 'jacob', withCast([firstYear]), NOW)!.persona
+            .roster!;
+        // Named for the first pick's director, as a club from its country.
+        expect(roster.team).toMatch(/^(AEK|PAOK|Panathinaikos) Picker$/);
+        expect(roster.picks.map((p) => [p.year, p.number, p.character.name, p.score])).toEqual([
+            [2024, 1, 'Ida', 9],
+            [2025, 3, 'Gus', 6],
+            [2026, 7, 'The Deputy', 8],
+        ]);
+    });
+
+    it('leaves out later years, and fields no team of fewer than three', () => {
+        expect(
+            buildMemberRetrospective(2025, 'jacob', withCast([firstYear]), NOW)!.persona.roster
+        ).toBeNull();
+        expect(
+            buildMemberRetrospective(2026, 'jacob', withCast([]), NOW)!.persona.roster
+        ).toBeNull();
+        expect(jacob2026().persona.roster).toBeNull();
+    });
+    it('goes by the name the member gave their team, on their profile', () => {
+        const named = withCast([firstYear]);
+        named.members = named.members.map((m) =>
+            m.name === 'Jacob' ? { ...m, teamName: 'Real Criterion' } : m
+        );
+        const roster = buildMemberRetrospective(2026, 'jacob', named, NOW)!.persona.roster!;
+        expect(roster.team).toBe('Real Criterion');
+        expect(roster.custom).toBe(true);
+        expect(roster.generated).toMatch(/Picker$/);
+    });
+});

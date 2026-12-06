@@ -4,7 +4,7 @@ import type { ClubRetrospective } from '../../../utils/retrospectiveUtils';
 import Slide, { Eyebrow, Masked, Reveal } from '../Slide';
 import { give } from '../../../hooks/useSqueeze';
 import { MemberFace } from './shared';
-import { dealtBy, FACE_RING, numberWord, turnTimes } from './format';
+import { dealtBy, FACE_RING, turnTimes } from './format';
 import PosterHand from './PosterHand';
 
 interface ClubSelectionsProps {
@@ -12,11 +12,6 @@ interface ClubSelectionsProps {
     accent: string;
     /** Stills for the reel across the top. */
     reel?: string[];
-    /**
-     * The popcorn pods we met for this year: no one picked them, but the count
-     * slide counted them, so the headline says where the difference went.
-     */
-    pods?: number;
 }
 
 /** "1931–1972", or one year for picks all from the same one. */
@@ -35,37 +30,21 @@ const COLUMNS: Record<number, string> = {
 };
 
 /**
- * "Ten films between us", "16 films between us"; with pods in the year, "Ten
- * picks between us, and two popcorn pods", which adds up to the count slide's
- * figure.
- */
-const filmsBetweenUs = (n: number, pods = 0): string => {
-    const word = numberWord(n);
-    const lead = `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
-    if (!pods) return `${lead} film${n === 1 ? '' : 's'} between us`;
-    return (
-        `${lead} pick${n === 1 ? '' : 's'} between us, ` +
-        `and ${numberWord(pods)} popcorn pod${pods === 1 ? '' : 's'}`
-    );
-};
-
-/**
  * Who brought what, as a card table: a seat each, with the member's picks
  * held in a fanned hand above their face, under a lamp. Pointing at a seat
  * spreads that hand, and at a poster lifts it out. No scores, and nothing
  * sets one member's picks against another's — a pick isn't a contest.
  */
-const ClubSelections: React.FC<ClubSelectionsProps> = ({ selections, accent, reel, pods = 0 }) => {
+const ClubSelections: React.FC<ClubSelectionsProps> = ({ selections, accent, reel }) => {
     const [open, setOpen] = useState<string | null>(null);
-    const total = selections.reduce((sum, s) => sum + s.films.length, 0);
 
     return (
         <Slide reel={reel}>
             <Reveal>
-                <Eyebrow color={accent}>What we picked at the candy shop</Eyebrow>
+                <Eyebrow color={accent}>Our picks</Eyebrow>
             </Reveal>
             <h2 className="mt-2 font-serif text-3xl leading-tight text-balance text-slate-50 sm:text-5xl">
-                <Masked>{filmsBetweenUs(total, pods)}</Masked>
+                <Masked>What we picked at the candy shop</Masked>
             </h2>
             <div
                 className={`grid grid-cols-2 ${COLUMNS[selections.length] ?? 'lg:grid-cols-4'}`}

@@ -29,23 +29,40 @@ const pickRandom = <T>(items: T[]): T => items[Math.floor(Math.random() * items.
  */
 const sourceKey = (sources: FrameSource[]): string =>
     sources
-        .map((source) => `${source.imdbID}:${source.images.length}:${source.images[0]?.url ?? ''}`)
+        .map(
+            (source) =>
+                `${source.imdbID}:${source.images.length}:${source.images[0]?.url ?? ''}:${source.weight ?? 1}`
+        )
         .join('|');
+
+/**
+ * Draws up to `count` sources without replacement, each in proportion to its
+ * weight (Efraimidis–Spirakis: rank by `u^(1/w)` for uniform `u`). With every
+ * weight at 1 this is a plain shuffle.
+ */
+const weightedSample = (sources: FrameSource[], count: number): FrameSource[] =>
+    sources
+        .map((source) => ({
+            source,
+            rank: Math.random() ** (1 / Math.max(source.weight ?? 1, Number.EPSILON)),
+        }))
+        .sort((a, b) => b.rank - a.rank)
+        .slice(0, count)
+        .map(({ source }) => source);
 
 /**
  * Up to `count` frames, each from a different film and each showing a random
  * portion of a random image — so a banner is a different cut of the collection
- * on every page load. Fewer frames come back when not enough films have imagery;
- * callers decide what their minimum is.
+ * on every page load. A source's `weight` tilts how often it's drawn. Fewer
+ * frames come back when not enough films have imagery; callers decide what
+ * their minimum is.
  */
 export const useFrames = (sources: FrameSource[], count: number): FilmFrame[] => {
     const key = sourceKey(sources);
 
     return useMemo(() => {
         const candidates = sources.filter((source) => source.images.length > 0);
-        const shuffled = [...candidates].sort(() => Math.random() - 0.5);
-
-        return shuffled.slice(0, count).map((source) => {
+        return weightedSample(candidates, count).map((source) => {
             const picked = pickRandom(source.images);
             const isPoster = picked.kind === 'poster';
             return {

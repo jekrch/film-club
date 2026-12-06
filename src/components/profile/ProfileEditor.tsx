@@ -15,7 +15,10 @@ import ImageUrlPreview from '../common/ImageUrlPreview';
 import FilmSearchPicker from '../films/FilmSearchPicker';
 import { putProfile, putProfileImage } from '../../api/clubApi';
 import { useClubAuth } from '../../auth/GoogleAuth';
-import type { BackdropMode, TeamMember } from '../../types/team';
+import { saveTeamName } from '../retrospective/teamNames';
+import { filmData } from '../../types/film';
+import { teamMembers, type BackdropMode, type TeamMember } from '../../types/team';
+import { givenTeamName } from '../../utils/retrospectiveUtils';
 import { UPLOAD_ACCEPT, prepareAvatarUpload } from '../../utils/imageUpload';
 import { BACKDROP_FILM_LIMIT, resolveBackdropFilm } from '../../utils/profileBackdrop';
 import {
@@ -23,6 +26,7 @@ import {
     BIO_LIMIT,
     INTERVIEW_LIMIT,
     QUESTION_LIMIT,
+    TEAM_NAME_LIMIT,
     TITLE_LIMIT,
     buildProfilePatch,
     newInterviewRow,
@@ -35,7 +39,7 @@ import {
 
 /**
  * A member's own profile, made editable: picture, role line, bio, link,
- * interview, and banner films.
+ * fantasy team name, interview, and banner films.
  *
  * An uploaded picture commits the file and the profile immediately instead of
  * waiting for Save, since a file has no half-typed state. Banner films are
@@ -127,7 +131,10 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ member, profileLoading, o
         if (!sameProfileForm(current, baselineForm)) setForm(baselineForm);
     }, [baselineForm]);
 
-    const update = (field: 'title' | 'bio' | 'url' | 'image', value: string) => {
+    /** What their fantasy team is called when they haven't named it, for the field to suggest. */
+    const givenTeam = useMemo(() => givenTeamName(member, filmData, teamMembers), [member]);
+
+    const update = (field: 'title' | 'bio' | 'url' | 'image' | 'teamName', value: string) => {
         setForm((current) => ({ ...current, [field]: value }));
         // A typed path is a different picture from the uploaded one, so the
         // thumbnail goes back to following the field.
@@ -277,6 +284,8 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ member, profileLoading, o
                 putProfile(token, owner ? { ...patch, owner } : patch)
             );
             onSaved(result.member);
+            // The retrospective shows a new team name at once, as when it's renamed there.
+            if ('teamName' in patch) saveTeamName(member.name, result.member.teamName ?? null);
             setNotice(
                 result.changed
                     ? 'Saved — live on the site in about a minute.'
@@ -423,6 +432,24 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ member, profileLoading, o
                         placeholder="https://letterboxd.com/…"
                         className={FIELD_CLASS}
                     />
+                </label>
+
+                <label className="block">
+                    <span className={LABEL_CLASS}>Fantasy team name</span>
+                    <input
+                        type="text"
+                        maxLength={TEAM_NAME_LIMIT}
+                        value={form.teamName}
+                        onChange={(e) => update('teamName', e.target.value)}
+                        disabled={busy}
+                        placeholder={givenTeam ?? 'The name your retrospective gives it'}
+                        className={FIELD_CLASS}
+                    />
+                    <span className="mt-1 block text-xs text-slate-500">
+                        Your team of characters on the year-end retrospective. Leave it blank for
+                        the name it’s given
+                        {givenTeam ? `: ${givenTeam}` : ''}.
+                    </span>
                 </label>
 
                 {/* What the collage behind the name and bio at the top of this

@@ -2,8 +2,10 @@ import type { TargetAndTransition } from 'framer-motion';
 import type { Film } from '../../../types/film';
 import { prefersReducedMotion } from '../../../utils/motion';
 import { memberSlug } from '../../../types/watched';
-import type { Standout } from '../../../utils/retrospectiveUtils';
+import type { FantasyRoster, Standout } from '../../../utils/retrospectiveUtils';
+import { isImageSource } from '../../../utils/imageUrl';
 import { FILM_AGE } from '../../../config/retrospective';
+import type { TeamStripArt } from '../posterImage';
 
 /** The slides' small formatting helpers, kept apart from components for fast refresh. */
 
@@ -717,13 +719,22 @@ export const posterFigures = (closing: {
 ];
 
 /** The faces of a member's closing card: the one-sheet, their film age, their character. */
-export type PosterFaceKind = 'sheet' | 'age' | 'character';
+export type PosterFaceKind = 'sheet' | 'age' | 'character' | 'team';
 
 /** What each face is called on the pills that switch between them. */
 export const FACE_LABELS: Record<PosterFaceKind, string> = {
     sheet: 'Poster',
     age: 'Film age',
     character: 'Character',
+    team: 'Team',
+};
+
+/** What each face adds to a saved poster's name. */
+const FACE_FILES: Record<PosterFaceKind, string> = {
+    sheet: '',
+    age: '-film-age',
+    character: '-character',
+    team: '-team',
 };
 
 /**
@@ -734,10 +745,7 @@ export const posterFilename = (
     year: number,
     member: string,
     face: PosterFaceKind = 'sheet'
-): string =>
-    `criterion-club-${year}-${memberSlug(member)}${
-        face === 'sheet' ? '' : face === 'age' ? '-film-age' : '-character'
-    }.jpg`;
+): string => `criterion-club-${year}-${memberSlug(member)}${FACE_FILES[face]}.jpg`;
 
 /**
  * Where a film age came from, in a line of small print under it: every film
@@ -753,3 +761,27 @@ export const ageShelfLabel = (through: number): string => `Your highest scores t
 export const posterHandoff = (title: string): string => `poster:${title}`;
 /** The key the deck carries a member's face between slides, and to the bar, by. */
 export const faceHandoff = (name: string): string => `face:${name.toLowerCase()}`;
+
+/**
+ * The roster slide: the picks cut into the team photo one after another, like
+ * names called at a draft, then the roster read down.
+ */
+export const rosterSteps = (picks: number) => {
+    const slices = Array.from({ length: picks }, (_, i) => 1.2 + i * 0.3);
+    const rowsFrom = (slices[slices.length - 1] ?? 1.2) + 0.8;
+    const rows = Array.from({ length: picks }, (_, i) => rowsFrom + i * 0.15);
+    return { slices, rows, last: rows[rows.length - 1] ?? rowsFrom };
+};
+
+/**
+ * A team photo's strips, one a pick: the still that is them first, then their
+ * film's, with where their face is in theirs.
+ */
+export const rosterStrips = (roster: FantasyRoster): TeamStripArt[] =>
+    roster.picks.map(({ character }) => ({
+        stills: [...new Set([character.still, ...character.film.stills])].filter(isImageSource),
+        focus:
+            character.still && character.focus
+                ? { still: character.still, ...character.focus }
+                : undefined,
+    }));

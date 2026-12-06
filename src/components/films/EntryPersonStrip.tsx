@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 
-import { tmdbPersonUrl } from '../../utils/personUtils';
+import CreditsModal from '../common/CreditsModal';
+import { filmData } from '../../types/film';
+import { getAllFilmCreditsForPerson, type PersonCredit } from '../../utils/filmUtils';
+import { personLinkClasses, tmdbPersonUrl } from '../../utils/personUtils';
 import type { EntryPerson } from '../../utils/entryDetails';
 
 interface EntryPersonStripProps {
@@ -14,13 +17,14 @@ interface EntryPersonStripProps {
  * did. Used twice per panel, for the crew and for the cast — the card is the
  * same object either way, and only the subtitle differs (a job, or a part).
  *
- * Deliberately not `PersonStrip`, which is the club's. That one decides whether
- * a name is clickable from how many *club films* the person appears in, and a
- * click opens the person modal onto their club filmography. Most films here are
- * ones the club never watched, so nobody on them has a club filmography — the
- * modal would open on nothing. A name goes out to their TMDb page instead, which
- * is where the record actually is, and one with no id is plain text rather than
- * a dead link.
+ * Deliberately not `PersonStrip`, which is the club's. Most films here are ones
+ * the club never watched, so most people on them have no club filmography and
+ * no bio in `persons.json` (the sync script only fetches bios for club films'
+ * people) — the modal would open on nothing. So a card opens the person modal
+ * only when the person is credited on at least one club film, which is also
+ * exactly when we hold their bio. Everyone else goes out to their TMDb page,
+ * which is where the record actually is, and one with no id is plain text
+ * rather than a dead link.
  *
  * The cards are `PersonStrip`'s, so the two read as the same object in
  * different places — same width, same labels — with the headshot one step down.
@@ -29,10 +33,29 @@ interface EntryPersonStripProps {
  * expanding out of.
  */
 const EntryPersonStrip: React.FC<EntryPersonStripProps> = ({ title, people }) => {
+    // Each person's club credits, by position. Name-matched, as the modal itself
+    // resolves the bio by name.
+    const clubCredits = useMemo(
+        () => people.map((member) => getAllFilmCreditsForPerson(member.name, filmData)),
+        [people]
+    );
+    const [selected, setSelected] = useState<{
+        name: string;
+        filmography: PersonCredit[];
+    } | null>(null);
+
     if (people.length === 0) return null;
 
     return (
         <div>
+            {/* Always mounted so the modal can run its own close animation. */}
+            <CreditsModal
+                isOpen={selected !== null}
+                onClose={() => setSelected(null)}
+                personName={selected?.name ?? null}
+                filmography={selected?.filmography ?? null}
+            />
+
             <h6 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 {title}
             </h6>
@@ -41,6 +64,13 @@ const EntryPersonStrip: React.FC<EntryPersonStripProps> = ({ title, people }) =>
                 axis too. Same trick, same reason, as the club's strip. */}
             <div className="themed-scrollbar -mx-1 -mt-1 flex gap-4 overflow-x-auto px-1 pb-3 pt-1">
                 {people.map((member, index) => {
+                    const credits = clubCredits[index];
+                    const openModal =
+                        credits.length > 0
+                            ? () => setSelected({ name: member.name, filmography: credits })
+                            : null;
+                    // Repeat club contributors get the club strip's amber.
+                    const isRepeat = credits.length > 1;
                     const url = member.tmdbId ? tmdbPersonUrl(member.tmdbId) : null;
 
                     const portrait = member.profileUrl ? (
@@ -66,7 +96,20 @@ const EntryPersonStrip: React.FC<EntryPersonStripProps> = ({ title, people }) =>
                             key={`${member.name}-${index}`}
                             className="w-24 flex-shrink-0 text-center"
                         >
-                            {url ? (
+                            {openModal ? (
+                                <button
+                                    type="button"
+                                    onClick={openModal}
+                                    className={`mx-auto mb-2 flex h-20 w-20 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-slate-700 transition focus:outline-none ${
+                                        isRepeat
+                                            ? 'ring-2 ring-amber-400/60 hover:ring-amber-300 focus:ring-amber-300'
+                                            : 'ring-1 ring-slate-600/40 hover:ring-2 hover:ring-blue-400/50 focus:ring-2 focus:ring-blue-400/50'
+                                    }`}
+                                    aria-label={`View ${member.name}'s credits`}
+                                >
+                                    {portrait}
+                                </button>
+                            ) : url ? (
                                 <a
                                     href={url}
                                     target="_blank"
@@ -92,7 +135,15 @@ const EntryPersonStrip: React.FC<EntryPersonStripProps> = ({ title, people }) =>
                                 className="line-clamp-2 text-xs font-medium leading-tight"
                                 title={member.name}
                             >
-                                {url ? (
+                                {openModal ? (
+                                    <button
+                                        type="button"
+                                        onClick={openModal}
+                                        className={`transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50 ${personLinkClasses(isRepeat)}`}
+                                    >
+                                        {member.name}
+                                    </button>
+                                ) : url ? (
                                     <a
                                         href={url}
                                         target="_blank"

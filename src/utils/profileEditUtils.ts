@@ -20,6 +20,8 @@ export const BIO_LIMIT = 4000;
 export const QUESTION_LIMIT = 300;
 export const ANSWER_LIMIT = 4000;
 export const INTERVIEW_LIMIT = 40;
+/** A fantasy team's name, on the retrospective. */
+export const TEAM_NAME_LIMIT = 40;
 
 /** The fields a member may set, normalized to what the worker stores. */
 export interface ProfileValues {
@@ -30,6 +32,8 @@ export interface ProfileValues {
     interview: InterviewItem[];
     backdropMode: BackdropMode;
     backdropFilms: string[];
+    /** Their fantasy team's own name; null for the one the retrospective gives it. */
+    teamName: string | null;
 }
 
 /**
@@ -62,6 +66,7 @@ export interface ProfileFormValues {
     interview: InterviewRow[];
     backdropMode: BackdropMode;
     backdropFilms: string[];
+    teamName: string;
 }
 
 // Monotonic rather than random: nothing persists these, they only have to be
@@ -86,6 +91,7 @@ export const toProfileValues = (member: TeamMember): ProfileValues => ({
     // profile written before the banner was choosable is a top-rated one.
     backdropMode: member.backdropMode ?? 'top-rated',
     backdropFilms: member.backdropFilms ?? [],
+    teamName: member.teamName?.trim() ? member.teamName : null,
 });
 
 export const toProfileForm = (values: ProfileValues): ProfileFormValues => ({
@@ -96,6 +102,7 @@ export const toProfileForm = (values: ProfileValues): ProfileFormValues => ({
     interview: values.interview.map((item) => newInterviewRow(item.question, item.answer)),
     backdropMode: values.backdropMode,
     backdropFilms: values.backdropFilms,
+    teamName: values.teamName ?? '',
 });
 
 /** Two interviews are the same when their questions and answers are, in order. */
@@ -120,6 +127,7 @@ export const sameProfileForm = (a: ProfileFormValues, b: ProfileFormValues): boo
     a.url === b.url &&
     a.image === b.image &&
     a.backdropMode === b.backdropMode &&
+    a.teamName === b.teamName &&
     sameFilmIds(a.backdropFilms, b.backdropFilms) &&
     a.interview.length === b.interview.length &&
     a.interview.every(
@@ -194,6 +202,14 @@ export function parseProfileForm(form: ProfileFormValues): ProfileParseResult {
     // list of ids from being drawn.
     const backdropFilms = form.backdropMode === 'selected' ? [...form.backdropFilms] : [];
 
+    // One line, its spaces tidied, as the worker stores it; blank is the name it's given.
+    const teamName = form.teamName.trim().replace(/\s+/g, ' ');
+    if (teamName.length > TEAM_NAME_LIMIT) {
+        return {
+            error: `Your team's name is ${teamName.length} characters; the limit is ${TEAM_NAME_LIMIT}.`,
+        };
+    }
+
     return {
         values: {
             title,
@@ -203,6 +219,7 @@ export function parseProfileForm(form: ProfileFormValues): ProfileParseResult {
             interview,
             backdropMode: form.backdropMode,
             backdropFilms,
+            teamName: teamName || null,
         },
     };
 }
@@ -223,5 +240,6 @@ export function buildProfilePatch(next: ProfileValues, baseline: ProfileValues):
     if (!sameFilmIds(next.backdropFilms, baseline.backdropFilms)) {
         patch.backdropFilms = next.backdropFilms;
     }
+    if (next.teamName !== baseline.teamName) patch.teamName = next.teamName;
     return patch;
 }

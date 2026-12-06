@@ -30,6 +30,12 @@ interface HeroBannerProps {
      * is the one they picked.
      */
     background?: React.ReactNode;
+    /**
+     * Widen past the page container on very wide screens. Off for a page whose
+     * content below runs the container's full width in columns (the logs, with
+     * their rail), where a wider banner leaves both columns looking inset.
+     */
+    bleed?: boolean;
 }
 
 /** Centered prose column: the treatment the About and Almanac banners use. */
@@ -51,8 +57,11 @@ const HeroBanner: React.FC<HeroBannerProps> = ({
     className,
     contentClassName = DEFAULT_CONTENT,
     background,
+    bleed = true,
 }) => (
-    <BaseCard className={classNames('banner-bleed overflow-hidden relative', className)}>
+    <BaseCard
+        className={classNames(bleed && 'banner-bleed', 'overflow-hidden relative', className)}
+    >
         {background ?? <HeroCollageBackground films={films} sources={sources} />}
         <div className={classNames('relative z-30', contentClassName)}>{children}</div>
     </BaseCard>

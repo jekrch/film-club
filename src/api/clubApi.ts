@@ -486,6 +486,8 @@ export interface ProfilePatch {
     backdropMode?: BackdropMode;
     /** IMDb ids for the banner. Whole array or not at all, like `interview`. */
     backdropFilms?: string[];
+    /** Their fantasy team's name, at most 40 characters; null goes back to the one it's given. */
+    teamName?: string | null;
     /** Admins only; omitted, the worker uses the caller's own name. */
     owner?: string;
 }

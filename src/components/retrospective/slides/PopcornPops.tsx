@@ -2,12 +2,14 @@ import React, { useEffect, useRef } from 'react';
 import { useStill } from '../slideClock';
 
 /**
- * Popcorn popping around a headline as it comes in: kernels puff open at
- * points just under the words, so as not to cover them, hop a little (a
- * headline sits near the top of its slide, with no room above it), and
- * tumble away beneath, out to either side. Drawn on a
- * canvas behind the headline, so it takes no room. Nothing at all for reduced
- * motion.
+ * Popcorn popping around a headline as it comes in: kernels puff open just
+ * past either end of each of its lines, never over the words, hop a little (a
+ * headline sits near the top of its slide, with no room above it), and tumble
+ * away outward and down the slide's sides, clear of what arrives beneath.
+ * However narrow the screen, a kernel only drifts as far as there's room
+ * beside the words, so none is lost off the edge.
+ * Drawn on a canvas as wide as the screen behind the headline, so it takes no
+ * room. Nothing at all for reduced motion.
  */
 
 /** When the popping starts and stops, in seconds; it quickens towards the end. */
@@ -93,10 +95,15 @@ const paintKernel = (shape: number): HTMLCanvasElement => {
 
 interface Kernel {
     at: number;
-    /** Where along the headline it pops, 0–1, and how far above or below its middle. */
-    along: number;
+    /** Which end it pops from: -1 the left, 1 the right. */
+    side: -1 | 1;
+    /** Which of the headline's lines, 0–1 down them. */
+    line: number;
+    /** How far past the line's end, 0–1, and above or below its middle, in line heights. */
+    out: number;
     off: number;
-    vx: number;
+    /** How much of the room beside the line it drifts across as it falls, 0–1. */
+    drift: number;
     vy: number;
     size: number;
     spin: number;
@@ -107,15 +114,23 @@ const KERNEL_LIST: Kernel[] = (() => {
     const r = seeded(2026);
     return Array.from({ length: KERNELS }, (_, i) => ({
         at: FIRST_POP + (LAST_POP - FIRST_POP) * Math.sqrt(i / KERNELS) + (r() - 0.5) * 0.05,
-        along: r(),
-        off: 0.4 + r() * 0.2,
-        vx: (i % 2 ? 1 : -1) * (50 + r() * 190),
-        vy: -(120 + r() * 130),
+        side: i % 2 ? 1 : -1,
+        line: r(),
+        out: r(),
+        off: (r() - 0.5) * 0.6,
+        drift: 0.2 + r() * 0.8,
+        vy: -(140 + r() * 150),
         size: 30 + r() * 20,
         spin: (r() - 0.5) * 8,
         shape: i % SHAPES,
     }));
 })();
+
+/** The fastest a kernel drifts outward, in pixels per second, where there's room. */
+const MAX_DRIFT = 220;
+
+/** Seconds until a kernel launched upward at `vy` has fallen `FALL` below where it popped. */
+const fallTime = (vy: number) => (-vy + Math.sqrt(vy * vy + 2 * GRAVITY * FALL)) / GRAVITY;
 
 /** A kernel puffs open with an overshoot as it pops: its scale, `s` seconds in. */
 const puff = (s: number) =>
@@ -150,20 +165,37 @@ const PopcornPops: React.FC<PopcornPopsProps> = ({ headline }) => {
         fit();
         window.addEventListener('resize', fit);
 
-        /** The words themselves, on the canvas: the span the kernels pop along. */
-        const words = () => {
+        /** What of the canvas is on screen, across: it's as wide as the screen, give or take a scrollbar. */
+        const visible = () => {
+            const box = canvas.getBoundingClientRect();
+            return {
+                left: Math.max(0, -box.left),
+                right: Math.min(width, document.documentElement.clientWidth - box.left),
+            };
+        };
+
+        /** Each line of the words, on the canvas: the ends the kernels pop from. */
+        const lines = () => {
             const box = canvas.getBoundingClientRect();
             const el = headline.current;
-            if (!el) return { left: 0, right: width, middle: height / 2, tall: 40 };
+            if (!el) return [{ left: width / 2, right: width / 2, middle: height / 2, tall: 40 }];
             const range = document.createRange();
             range.selectNodeContents(el);
-            const text = range.getBoundingClientRect();
-            return {
-                left: text.left - box.left,
-                right: text.right - box.left,
-                middle: text.top - box.top + text.height / 2,
-                tall: text.height,
-            };
+            const found: { left: number; right: number; top: number; bottom: number }[] = [];
+            Array.from(range.getClientRects()).forEach((r) => {
+                if (!r.width) return;
+                const same = found.find((l) => Math.abs(l.top - r.top) < r.height / 2);
+                if (same) {
+                    same.left = Math.min(same.left, r.left);
+                    same.right = Math.max(same.right, r.right);
+                } else found.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+            });
+            return found.map((l) => ({
+                left: l.left - box.left,
+                right: l.right - box.left,
+                middle: (l.top + l.bottom) / 2 - box.top,
+                tall: l.bottom - l.top,
+            }));
         };
 
         let frame = 0;
@@ -173,7 +205,10 @@ const PopcornPops: React.FC<PopcornPopsProps> = ({ headline }) => {
             start ??= now;
             const t = (now - start) / 1000;
             ctx.clearRect(0, 0, width, height);
-            const span = words();
+            const rows = lines();
+            const screen = visible();
+            // Smaller kernels on a phone, where there's less room beside the words.
+            const scale = Math.min(1, Math.max(0.75, width / 900));
             let live = t < LAST_POP + 0.2;
             KERNEL_LIST.forEach((k) => {
                 const s = t - k.at;
@@ -181,9 +216,23 @@ const PopcornPops: React.FC<PopcornPopsProps> = ({ headline }) => {
                 const dy = k.vy * s + (GRAVITY * s * s) / 2;
                 if (dy > FALL) return;
                 live = true;
-                const x = span.left + k.along * (span.right - span.left) + k.vx * s;
-                const y = span.middle + k.off * span.tall + dy;
-                const side = k.size * puff(s);
+                const row = rows[Math.min(rows.length - 1, Math.floor(k.line * rows.length))];
+                if (!row) return;
+                const size = k.size * scale;
+                const end = k.side < 0 ? row.left : row.right;
+                // The room between the line's end and the screen's edge, less a kernel.
+                const room = Math.max(
+                    0,
+                    (k.side < 0 ? end - screen.left : screen.right - end) - size / 2
+                );
+                const start = Math.min(6 + size / 2 + k.out * 30 * scale, room * 0.35);
+                const speed = Math.min(MAX_DRIFT, (room - start) / fallTime(k.vy)) * k.drift;
+                const x = Math.min(
+                    screen.right - size / 2,
+                    Math.max(screen.left + size / 2, end + k.side * (start + speed * s))
+                );
+                const y = row.middle + k.off * row.tall + dy;
+                const side = size * puff(s);
                 ctx.save();
                 ctx.globalAlpha = Math.min(1, s * 25) * (1 - smoothstep(FADE_FROM, FALL, dy));
                 ctx.translate(x, y);
@@ -204,7 +253,7 @@ const PopcornPops: React.FC<PopcornPopsProps> = ({ headline }) => {
     return (
         <canvas
             ref={canvasRef}
-            className="pointer-events-none absolute inset-x-0 -top-28 h-[calc(100%+31rem)] w-full"
+            className="pointer-events-none absolute left-1/2 -top-28 h-[calc(100%+31rem)] w-screen -translate-x-1/2"
             aria-hidden="true"
         />
     );

@@ -40,7 +40,16 @@ const FilmsPage = () => {
 
     return (
         <PageLayout>
-            <div className="text-3xl text-slate-300 mb-8">Film Collection</div>
+            {/* The page's title in the reading serif, large, with the count
+                as one quiet line under it. */}
+            <header className="mb-8">
+                <h1 className="font-serif text-[2.25rem] leading-[1.1] tracking-[-0.01em] text-slate-100 [text-wrap:balance] sm:text-[3.5rem]">
+                    Films
+                </h1>
+                <p className="mt-2 text-[13px] tabular-nums text-slate-400">
+                    {initialFilmData.length} films the club has picked
+                </p>
+            </header>
 
             <AccentCard key={'search-card'} className="mb-8 text-sm">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">

@@ -26,6 +26,8 @@ export interface TeamMember {
     backdropMode?: BackdropMode;
     /** IMDb ids, in the order the member chose them. Only read in `selected` mode. */
     backdropFilms?: string[];
+    /** Their fantasy team's name on the retrospective, when they've named it themselves. */
+    teamName?: string;
 }
 
 export interface InterviewItem {

@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { prefersReducedMotion } from '../../utils/motion';
 
@@ -91,6 +91,13 @@ interface CollapseProps {
      * here counts toward the measured height rather than collapsing out of it.
      */
     innerClassName?: string;
+    /**
+     * Stop clipping once the open has finished playing, so a popover inside
+     * (a dropdown's menu) can reach past the box. It clips again for the close.
+     * At rest the box is `flow-root` instead, which keeps the inner margin
+     * counted in its height the way `overflow-hidden` did.
+     */
+    unclipWhenOpen?: boolean;
     children: React.ReactNode;
 }
 
@@ -109,11 +116,21 @@ const Collapse: React.FC<CollapseProps> = ({
     id,
     className = '',
     innerClassName = '',
+    unclipWhenOpen = false,
     children,
 }) => {
     const { ref, mounted, closing, height } = useOpenClose(open);
+    /** The open has finished playing (or had nothing to play). */
+    const [settled, setSettled] = useState(false);
+    useEffect(() => {
+        if (!open) setSettled(false);
+    }, [open]);
 
     if (!mounted) return null;
+
+    // No height means no animation was armed — reduced motion, or a test
+    // environment with no layout — so it is at rest from the start.
+    const unclipped = unclipWhenOpen && open && !closing && (settled || height === null);
 
     return (
         // Two elements, because the height being animated and the content's own
@@ -131,9 +148,12 @@ const Collapse: React.FC<CollapseProps> = ({
         <div
             id={id}
             ref={ref}
-            className={`overflow-hidden${
+            className={`${unclipped ? 'flow-root' : 'overflow-hidden'}${
                 height === null ? '' : closing ? ' animate-details-close' : ' animate-details-open'
             }${className ? ` ${className}` : ''}`}
+            onAnimationEnd={(event) => {
+                if (event.target === event.currentTarget && !closing) setSettled(true);
+            }}
             style={
                 height === null
                     ? undefined

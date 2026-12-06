@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { useSqueeze } from '../../hooks/useSqueeze';
 import { useArrival, useSettled, useStill } from './slideClock';
 import { useFollow } from './useFollow';
+import { useGlide } from './useGlide';
 import { usePin } from './usePin';
 import { ARRIVE_S, beat, MOTION, revealMotion } from './slides/format';
 
@@ -26,6 +27,12 @@ interface SlideProps {
     align?: 'center' | 'bottom';
     /** Something to lay over the art behind the slide, under its words. */
     backdrop?: React.ReactNode;
+    /**
+     * Something on the slide the reader can swap, such as which panel is open.
+     * When it changes, the slide's words glide to where the new content puts
+     * them rather than jump there (see {@link useGlide}).
+     */
+    glideKey?: unknown;
     className?: string;
 }
 
@@ -51,6 +58,7 @@ const Slide: React.FC<SlideProps> = ({
     reelBehind = false,
     align = 'center',
     backdrop,
+    glideKey,
     className = '',
 }) => {
     const fit = useSqueeze();
@@ -60,6 +68,8 @@ const Slide: React.FC<SlideProps> = ({
     const reelAbove = hasReel && !reelBehind;
     usePin(fit.frameRef, fit.contentRef, band, reelAbove);
     useFollow(fit.frameRef, fit.contentRef, useSettled());
+    // After the squeeze and the pin, so it measures the slide as they leave it.
+    useGlide(fit.contentRef, glideKey);
     return (
         <div className="absolute inset-0 flex flex-col overflow-hidden pt-8 sm:pt-9">
             {backdrop}
@@ -253,14 +263,18 @@ export const Masked: React.FC<{
     return <>{splitWords(children, () => start + n++ * MASK_EVERY_S, wordClassName)}</>;
 };
 
-/** The line that names a slide: set like a heading in a printed programme. */
+/**
+ * The line that names a slide: set like a heading in a printed programme. On a
+ * phone it keeps clear of the close button; on a centred slide it keeps as
+ * clear on the other side too, so it stays centred.
+ */
 export const Eyebrow: React.FC<{ children: React.ReactNode; color?: string }> = ({
     children,
     color,
 }) => (
     <p
         data-eyebrow=""
-        className="font-serif text-xl italic leading-snug text-slate-300 group-data-[clear-close]/slide:pr-12 sm:text-2xl sm:group-data-[clear-close]/slide:pr-0"
+        className="font-serif text-xl italic leading-snug text-slate-300 group-data-[clear-close]/slide:pr-12 group-[[data-clear-close].text-center]/slide:pl-12 sm:text-2xl sm:group-data-[clear-close]/slide:pr-0 sm:group-[[data-clear-close].text-center]/slide:pl-0"
         style={color ? { color } : undefined}
     >
         {children}

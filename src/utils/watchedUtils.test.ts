@@ -1,10 +1,15 @@
 import {
+    NO_WATCHED_FILTER,
     compareWatched,
+    entryDecade,
+    filterWatched,
     formatWatchDate,
     formatWatchedScore,
     getWatchedForMember,
+    isWatchedFiltered,
     resolveWatchedEntries,
     resolveWatchedEntry,
+    scoreBucket,
     type WatchedDataSources,
 } from './watchedUtils';
 import type { WatchedEntry, WatchedLog } from '../types/watched';
@@ -252,5 +257,42 @@ describe('resolveWatchedEntry details', () => {
 
     it('has no panel for a film nothing knows yet', () => {
         expect(resolveWatchedEntry(entry({ imdbID: 'tt9999999' }), detailed()).details).toBeNull();
+    });
+});
+
+describe('watched filters', () => {
+    const row = (score: number | null, year: string | null) => ({ score, year });
+
+    it('buckets a score under its whole number, within the scale', () => {
+        expect(scoreBucket(7.5)).toBe(7);
+        expect(scoreBucket(7)).toBe(7);
+        expect(scoreBucket(0.5)).toBe(1);
+        expect(scoreBucket(9)).toBe(9);
+        expect(scoreBucket(12)).toBe(9);
+    });
+
+    it('reads a decade from the start of the year, or none', () => {
+        expect(entryDecade({ year: '1961' })).toBe(1960);
+        expect(entryDecade({ year: '2019–2021' })).toBe(2010);
+        expect(entryDecade({ year: null })).toBeNull();
+        expect(entryDecade({ year: 'N/A' })).toBeNull();
+    });
+
+    it('keeps everything when nothing is set', () => {
+        const rows = [row(7, '1961'), row(null, null)];
+        expect(isWatchedFiltered(NO_WATCHED_FILTER)).toBe(false);
+        expect(filterWatched(rows, NO_WATCHED_FILTER)).toEqual(rows);
+    });
+
+    it('matches every part that is set, and drops unscored rows from a score filter', () => {
+        const rows = [row(7, '1961'), row(7.5, '1975'), row(6, '1968'), row(null, '1964')];
+        expect(filterWatched(rows, { score: 7, decade: null })).toEqual([rows[0], rows[1]]);
+        expect(filterWatched(rows, { score: null, decade: 1960 })).toEqual([
+            rows[0],
+            rows[2],
+            rows[3],
+        ]);
+        expect(filterWatched(rows, { score: 7, decade: 1960 })).toEqual([rows[0]]);
+        expect(isWatchedFiltered({ score: 7, decade: null })).toBe(true);
     });
 });

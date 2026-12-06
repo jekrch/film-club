@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Film } from '../../types/film';
 import { calculateClubAverage } from '../../utils/ratingUtils';
 import { CardSize } from '../../contexts/ViewSettingsContext';
@@ -13,6 +13,7 @@ import {
 } from './PopcornPod';
 import { HolidayPodStamp, getHolidayTheme } from './HolidayPod';
 import { isPodFilm, isUpcomingPod as isUndatedPod } from '../../utils/filmUtils';
+import { morphPosterOnClick } from '../../utils/viewTransitions';
 import { UserIcon } from '@heroicons/react/20/solid';
 import { GlobeEuropeAfricaIcon } from '@heroicons/react/24/solid';
 
@@ -59,6 +60,8 @@ const observeOnce = (el: Element, cb: IntersectCallback): (() => void) => {
 
 const FilmCard: React.FC<FilmCardProps> = ({ film, cardSize }) => {
     const cardRef = useRef<HTMLDivElement>(null);
+    const posterRef = useRef<HTMLImageElement>(null);
+    const navigate = useNavigate();
     // shouldLoad: the card is near the viewport, so begin fetching the poster.
     const [shouldLoad, setShouldLoad] = useState(false);
     // loaded: the poster has decoded, so fade it in from the placeholder tone.
@@ -216,7 +219,17 @@ const FilmCard: React.FC<FilmCardProps> = ({ film, cardSize }) => {
             )}
 
             {/* --- Link wraps the actual card content --- */}
-            <Link to={`/films/${film.imdbID}`} className="block h-full">
+            <Link
+                to={`/films/${film.imdbID}`}
+                className="block h-full"
+                // The poster grows into the film page's poster.
+                onClick={morphPosterOnClick(
+                    posterRef,
+                    film.imdbID,
+                    navigate,
+                    `/films/${film.imdbID}`
+                )}
+            >
                 {/* Inner container: Defines card surface, border, layout, and clips content.
                     Same shell as BaseCard/AccentCard's `card` surface — no fill, a
                     hairline border that warms to the accent on hover, and only the
@@ -247,6 +260,7 @@ const FilmCard: React.FC<FilmCardProps> = ({ film, cardSize }) => {
                             Tailwind v4, so iOS never promotes these layers). */}
                         {shouldLoad && (
                             <img
+                                ref={posterRef}
                                 src={film.poster}
                                 alt={`${film.title} poster`}
                                 decoding="async"

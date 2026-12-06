@@ -3,6 +3,7 @@ import {
     entryFrameImage,
     entryFrameSource,
     filmFrameSource,
+    watchLogFrameSources,
 } from './frameSources';
 import { makeFilm } from '../test-utils/factories';
 
@@ -155,5 +156,33 @@ describe('entryFrameImage', () => {
             })
         ).toEqual({ url: 'https://x/p.jpg', kind: 'poster' });
         expect(entryFrameImage({ imdbID: 'tt0000003', title: null, poster: null })).toBeNull();
+    });
+});
+
+describe('watchLogFrameSources', () => {
+    const row = (imdbID: string, score: number | null) => ({
+        imdbID,
+        title: imdbID,
+        poster: `https://example.com/${imdbID}.jpg`,
+        score,
+    });
+
+    it('weights recent rows above older ones at the same score', () => {
+        const [newest, older] = watchLogFrameSources([row('tt1', 7), row('tt2', 7)]);
+        expect(newest.weight!).toBeGreaterThan(older.weight!);
+    });
+
+    it('weights higher scores above lower ones at the same position', () => {
+        const [high] = watchLogFrameSources([row('tt1', 9)]);
+        const [low] = watchLogFrameSources([row('tt1', 3)]);
+        const [unscored] = watchLogFrameSources([row('tt1', null)]);
+        expect(high.weight!).toBeGreaterThan(unscored.weight!);
+        expect(unscored.weight!).toBeGreaterThan(low.weight!);
+    });
+
+    it('never weights an old row down to zero', () => {
+        const log = Array.from({ length: 200 }, (_, i) => row(`tt${i}`, 5));
+        const oldest = watchLogFrameSources(log).at(-1)!;
+        expect(oldest.weight!).toBeGreaterThan(0);
     });
 });

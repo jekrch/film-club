@@ -20,7 +20,7 @@ import StillsBackdrop from './StillsBackdrop';
 import StoryProgress from './StoryProgress';
 import { depart, land, type Departures } from './handoff';
 import { preloadSlide, type SlideImage } from './preload';
-import { ArrivalContext, SettledContext } from './slideClock';
+import { ArrivalContext, ReadingContext, SettledContext } from './slideClock';
 import { countWords, readingHold } from './slides/format';
 import { FaceStack } from './slides/shared';
 
@@ -367,6 +367,8 @@ const Story: React.FC<StoryProps> = ({
     /** Off until the reader turns it on: the deck waits on them by default. */
     const [autoplay, setAutoplay] = useState(false);
     const [held, setHeld] = useState(false);
+    /** True while the reader has something open to read on the slide (see `useReading`). */
+    const [reading, setReading] = useState(false);
     const [lastTouch, setLastTouch] = useState(0);
     const press = useRef<{ x: number; y: number; timer: number; held: boolean } | null>(null);
     /** A link out of the retrospective, waiting on the reader to confirm it. */
@@ -501,6 +503,8 @@ const Story: React.FC<StoryProps> = ({
     useEffect(() => {
         if (leaving !== null || !present) return;
         const onKey = (event: KeyboardEvent) => {
+            // Typing in a field on a slide (a team's new name, say) is typing.
+            if ((event.target as Element | null)?.closest?.('input, textarea, select')) return;
             if (event.key === 'ArrowRight' || event.key === ' ') {
                 event.preventDefault();
                 touched();
@@ -545,7 +549,8 @@ const Story: React.FC<StoryProps> = ({
 
     // Moving on by itself, when asked to. It stops at the last slide. A
     // settled slide is held only as long as it takes to read.
-    const running = autoplay && !held && leaving === null && present && index < slides.length - 1;
+    const running =
+        autoplay && !held && !reading && leaving === null && present && index < slides.length - 1;
     const holdMs = settled ? readMs : Math.max(readMs, slide.holdMs ?? 0);
     useEffect(() => {
         if (!running) return;
@@ -708,9 +713,11 @@ const Story: React.FC<StoryProps> = ({
                                 value={reporterFor(arrivals.current, slideNode)}
                             >
                                 <SettledContext.Provider value={settled}>
-                                    <React.Fragment key={settled ? 'settled' : 'playing'}>
-                                        {slide.node}
-                                    </React.Fragment>
+                                    <ReadingContext.Provider value={setReading}>
+                                        <React.Fragment key={settled ? 'settled' : 'playing'}>
+                                            {slide.node}
+                                        </React.Fragment>
+                                    </ReadingContext.Provider>
                                 </SettledContext.Provider>
                             </ArrivalContext.Provider>
                         </motion.div>
@@ -739,7 +746,7 @@ const Story: React.FC<StoryProps> = ({
                             index={index}
                             runMs={autoplay && index < slides.length - 1 ? holdMs : null}
                             restartKey={lastTouch}
-                            paused={held || leaving !== null}
+                            paused={held || reading || leaving !== null}
                             accent={accent}
                         />
                     </div>

@@ -11,9 +11,10 @@ import {
 
 import Button from '../common/Button';
 import CircularImage from '../common/CircularImage';
-import CollapsibleContent from '../common/CollapsableContent';
 import Markdown from '../common/Markdown';
+import ReviewClamp from '../common/ReviewClamp';
 import RowFrameWash from '../common/RowFrameWash';
+import ScoreFigure from '../common/ScoreFigure';
 import TrailerButton from '../common/TrailerButton';
 import EntryDetailsPanel, { EntryDetailsToggle } from '../films/EntryDetailsPanel';
 import MemberScoreTiles from '../films/MemberScoreTiles';
@@ -21,10 +22,10 @@ import LogResponses from '../responses/LogResponses';
 import { resolveTrophyIcon, type IconComponent } from '../common/trophyIcons';
 import { clubFilmDetails, type EntryDetails } from '../../utils/entryDetails';
 import { useEntryDetails } from '../../hooks/useEntryDetails';
-import { getRatingColorClass } from '../../utils/ratingUtils';
 import { MAX_SCORE } from '../../utils/ratingEditUtils';
 import { formatWatchDate, watchedRowId } from '../../utils/watchedUtils';
 import { isRankedList } from '../../types/list';
+import { ROW_CLICK_IGNORE, isBackgroundClick } from '../../utils/rowClick';
 import type { CardAccent } from '../common/accents';
 import type { ListEvent, TrophyEvent, WallEvent, WallRow } from '../../utils/wallUtils';
 import {
@@ -34,7 +35,6 @@ import {
     KIND_ACCENT,
     NODE_CLASS,
     NODE_PHOTO_CLASS,
-    ROW_HOVER_CLASS,
 } from './wallAccents';
 import { HolidayPodChip } from '../films/HolidayPod';
 
@@ -235,8 +235,7 @@ const threadOwner = (event: WallEvent): string | null => {
 const hasFigure = (event: WallEvent): boolean =>
     (event.kind === 'club-watch' && event.average !== null) ||
     (event.kind === 'log' && event.entry.score !== null) ||
-    (event.kind === 'late-review' && event.rating.score !== null) ||
-    event.kind === 'list';
+    (event.kind === 'late-review' && event.rating.score !== null);
 
 /**
  * A member, as a chip linking to their profile.
@@ -383,7 +382,7 @@ const FilmTitle: React.FC<{
  * Sized as the watch log sizes its own — artwork rather than an icon — but a
  * step down at each breakpoint, because a wall row carries the timeline's node
  * and rail to its left and gives up 3rem of a phone's width before it starts.
- * Both are exact 2:3, which is the one constraint here: a poster off its own
+ * Each is exact 2:3, which is the one constraint here: a poster off its own
  * ratio either letterboxes or crops the title off the top.
  *
  * A dead URL falls back to the empty frame rather than swapping `src`, which can
@@ -391,7 +390,7 @@ const FilmTitle: React.FC<{
  * carry, and for the same reason: half of what's on this wall is an OMDB row
  * nobody vetted.
  */
-const POSTER_CLASS = 'h-21 w-14 sm:h-27 sm:w-18';
+const POSTER_CLASS = 'h-21 w-14 sm:h-27 sm:w-18 lg:h-36 lg:w-24';
 
 /** The poster's cell in the row's grid, whether it opens the details or links home. */
 const POSTER_SLOT_CLASS =
@@ -423,21 +422,58 @@ const EventPoster: React.FC<{ src: string | null; title: string }> = ({ src, tit
     );
 };
 
-/** The club's scale, which members use for their own watches too. */
-const ScoreBadge: React.FC<{
-    score: number;
-    qualifier?: string | null;
-    title: string;
-}> = ({ score, qualifier, title }) => (
-    <span
-        className="rounded-md bg-white/[0.04] px-2 py-0.5 font-mono text-xs ring-1 ring-inset ring-white/[0.06]"
-        title={title}
-    >
-        <span className={getRatingColorClass(score)}>{score}</span>
-        {qualifier && <span className="text-slate-400">{qualifier}</span>}
-        <span className="text-slate-500">/{MAX_SCORE}</span>
-    </span>
-);
+/**
+ * The figure at the row's right edge, labelled with whose it is. A log's score
+ * is one person's and counts toward nothing, and must not be read as the club
+ * average a screening carries in the same place, so each says which it is.
+ */
+const WallScore: React.FC<{ event: WallEvent }> = ({ event }) => {
+    const labelled = (label: string, figure: React.ReactNode) => (
+        <span className="flex flex-col items-end gap-1">
+            <span className="text-xs text-slate-400">{label}</span>
+            {figure}
+        </span>
+    );
+
+    switch (event.kind) {
+        case 'club-watch':
+            return event.average === null
+                ? null
+                : labelled(
+                      'Club average',
+                      <ScoreFigure
+                          score={event.average}
+                          large
+                          title={`The club's average: ${event.average}/${MAX_SCORE}`}
+                      />
+                  );
+        case 'log':
+            return event.entry.score === null
+                ? null
+                : labelled(
+                      `${event.member}'s`,
+                      <ScoreFigure
+                          score={event.entry.score}
+                          qualifier={event.entry.scoreQualifier}
+                          title={`${event.member}'s own rating: ${event.entry.score}/${MAX_SCORE}`}
+                      />
+                  );
+        case 'late-review':
+            return event.rating.score === null
+                ? null
+                : labelled(
+                      `${event.member}'s`,
+                      <ScoreFigure
+                          score={event.rating.score}
+                          qualifier={event.rating.scoreQualifier}
+                          title={`${event.member}'s score, counted in the club's average: ${event.rating.score}/${MAX_SCORE}`}
+                      />
+                  );
+        case 'list':
+        case 'trophy':
+            return null;
+    }
+};
 
 /**
  * Secondary prose under the subject — a review, a note, a list's blurb.
@@ -447,7 +483,7 @@ const ScoreBadge: React.FC<{
  * which is the distinction the rail draws everywhere else, and which is
  * how the watch log draws a review.
  *
- * Clamped to two lines with the site's own collapsible under it, so a long
+ * Clamped to four lines, fading out, with "Continue reading" under it, so a long
  * review doesn't push six other events off the screen but is still readable
  * where it was written — the wall is meant to be read straight down, and a
  * reader who wants the rest of a paragraph shouldn't have to leave for the
@@ -467,16 +503,12 @@ const ScoreBadge: React.FC<{
  * between blocks into stray blank lines.
  */
 const Detail: React.FC<{ text: string; markdown?: boolean }> = ({ text, markdown = true }) => (
-    <div className="relative mt-3 border-l-2 sm:mt-1.5 border-slate-500/50 pl-3">
-        <CollapsibleContent
-            lineClamp={2}
-            buttonSize="sm"
-            buttonTexts={{ more: 'Read more', less: 'Read less' }}
-            buttonClassName="not-italic mt-1"
+    <div className="relative mt-3 max-w-prose border-l-2 sm:mt-1.5 border-slate-500/50 pl-3">
+        <ReviewClamp
             className={`${markdown ? '' : 'whitespace-pre-line '}text-sm leading-relaxed text-slate-300`}
         >
             {markdown ? <Markdown>{text}</Markdown> : text}
-        </CollapsibleContent>
+        </ReviewClamp>
     </div>
 );
 
@@ -547,8 +579,24 @@ const WallEventRow: React.FC<WallEventRowProps> = ({ row, connected, onEdit }) =
             {/* The event is the caption *and* the box, so the article is both.
                 What the box has of its own is a surface — a border, a wash, and
                 the padding they need — and a caption sitting inside that surface
-                is what this row spent two passes getting out of. */}
-            <article>
+                is what this row spent two passes getting out of.
+
+                A click anywhere on it opens the film's details, so the reader
+                isn't hunting for the small toggle in the corner. Controls inside
+                (the trailer, the names, reactions, the pencil) keep their own
+                clicks, and so do the regions that answer clicks of their own:
+                a review long enough to open, the comment thread, the panel. */}
+            <article
+                onClick={
+                    details && film
+                        ? (event) => {
+                              if (isBackgroundClick(event)) toggleDetails();
+                          }
+                        : undefined
+                }
+                onPointerEnter={details && film ? prefetchDetails : undefined}
+                className={details && film ? 'cursor-pointer' : undefined}
+            >
                 {/* When it happened and who did it, on the node's own line above
                     the box. Inside it, the sentence was competing for the same
                     column as the title and the poster; out here it has the row's
@@ -570,14 +618,27 @@ const WallEventRow: React.FC<WallEventRowProps> = ({ row, connected, onEdit }) =
                     <WallActor event={lead} />
                 </div>
 
+                {/* Only the club's screening is a box: it is the one thing on the
+                    log that is a single object, the night everybody was at.
+                    Every other row is open, separated from the next by a
+                    hairline, so the page reads as a column of entries rather
+                    than a stack of cards. */}
                 <div
-                    className={`relative overflow-hidden rounded-xl border p-3 transition-colors duration-200 sm:p-4 ${
+                    className={
                         clubPick
-                            ? CLUB_PICK_ROW_CLASS
-                            : `border-slate-600/30 bg-slate-700/25 group-hover:bg-slate-700/45 ${ROW_HOVER_CLASS[accent]}`
-                    }`}
+                            ? `relative overflow-hidden rounded-xl border p-3 transition-colors duration-200 sm:p-4 ${CLUB_PICK_ROW_CLASS}`
+                            : 'relative border-b border-slate-700/50 pb-5'
+                    }
                 >
-                    <RowFrameWash image={lead.wash} />
+                    {/* An open row has no edge to clip its art against, so its
+                        wash fades out before every side instead. Either way it
+                        leans right: the prose keeps to the left, so the right
+                        side can carry more of the picture. */}
+                    <RowFrameWash
+                        image={lead.wash}
+                        variant={clubPick ? 'card' : 'open'}
+                        leanRight
+                    />
 
                     {/* A grid rather than a flex row, and the watch log's grid: on a
                         wide screen the prose belongs beside the poster in the
@@ -655,12 +716,8 @@ const WallEventRow: React.FC<WallEventRowProps> = ({ row, connected, onEdit }) =
                                 `ml-auto` is out here rather than on each of them:
                                 each would claim the free space and they would
                                 split apart. */}
-                            {(hasFigure(lead) || trailerKey) && (
+                            {(lead.kind === 'list' || trailerKey) && (
                                 <span className="flex w-full flex-shrink-0 items-center gap-1.5 sm:ml-auto sm:w-auto">
-                                    {/* First in the cluster, as it is on a watch
-                                        log row: the figure beside it is what the
-                                        row is *about*, and the trailer is an
-                                        aside offered before it, not after. */}
                                     {trailerKey && film && (
                                         <TrailerButton trailerKey={trailerKey} title={film.title} />
                                     )}
@@ -672,21 +729,27 @@ const WallEventRow: React.FC<WallEventRowProps> = ({ row, connected, onEdit }) =
 
                         <ListPosters event={lead} />
 
-                        {/* Where the log page keeps its own pencil: the row's
-                            top-right corner, in the edge column a list's
-                            posters use and a log leaves empty. */}
-                        {onEdit && film && (
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={onEdit}
-                                aria-label={`Edit ${film.title}`}
-                                title="Edit your log entry"
-                                className="col-start-3 row-start-1 -my-1 ml-2 hover:text-blue-300"
-                            >
-                                <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
-                            </Button>
+                        {/* The score at the row's right edge, as a figure, with
+                            the owner's pencil after it. It spans the title and
+                            prose rows from `sm`, as the poster does, so its
+                            height never pushes the review down from the title. */}
+                        {(hasFigure(lead) || (onEdit && film)) && lead.kind !== 'list' && (
+                            <div className="col-start-3 row-start-1 ml-3 flex items-start gap-2 sm:row-span-2">
+                                <WallScore event={lead} />
+                                {onEdit && film && (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={onEdit}
+                                        aria-label={`Edit ${film.title}`}
+                                        title="Edit your log entry"
+                                        className="-my-1 hover:text-blue-300"
+                                    >
+                                        <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
+                                    </Button>
+                                )}
+                            </div>
                         )}
 
                         {/* Full width beneath everything on a phone, back in the
@@ -740,7 +803,7 @@ const WallEventRow: React.FC<WallEventRowProps> = ({ row, connected, onEdit }) =
                         about it, and its stills want the width. `relative` to
                         stack it above the wash, as everything else here is. */}
                     {details && film && (
-                        <div className="relative">
+                        <div className="relative cursor-auto" {...{ [ROW_CLICK_IGNORE]: '' }}>
                             <EntryDetailsPanel
                                 details={details}
                                 panelId={panelId}
@@ -1036,53 +1099,10 @@ const WallDetail: React.FC<{ event: WallEvent }> = ({ event }) => {
 const WallFigure: React.FC<{ event: WallEvent }> = ({ event }) => {
     switch (event.kind) {
         case 'club-watch':
-            return event.average === null ? null : (
-                <span className="flex flex-shrink-0 items-baseline gap-1.5">
-                    {/* Named on a wide screen, and on a phone left to the badge's
-                        own tooltip — the label is twice the width of the number
-                        it explains, and this row has none to spare down there. */}
-                    <span className="hidden text-[10px] uppercase tracking-widest text-slate-400 sm:inline">
-                        Club avg
-                    </span>
-                    <ScoreBadge
-                        score={event.average}
-                        title={`The club's average: ${event.average}/${MAX_SCORE}`}
-                    />
-                </span>
-            );
-
         case 'log':
-            return event.entry.score === null ? null : (
-                <span className="flex flex-shrink-0 items-baseline gap-1.5">
-                    {/* Named for the same reason the screening's average is, and
-                        it is the more important of the two labels: this number
-                        is one person's and counts toward nothing, and the club
-                        average sitting in the identical badge two rows up is
-                        exactly what it must not be read as. */}
-                    <span className="hidden text-[10px] uppercase tracking-widest text-slate-400 sm:inline">
-                        {event.member}'s
-                    </span>
-                    <ScoreBadge
-                        score={event.entry.score}
-                        qualifier={event.entry.scoreQualifier}
-                        title={`${event.member}'s own rating: ${event.entry.score}/${MAX_SCORE}`}
-                    />
-                </span>
-            );
-
         case 'late-review':
-            return event.rating.score === null ? null : (
-                <span className="flex flex-shrink-0 items-baseline gap-1.5">
-                    <span className="hidden text-[10px] uppercase tracking-widest text-slate-400 sm:inline">
-                        {event.member}'s
-                    </span>
-                    <ScoreBadge
-                        score={event.rating.score}
-                        qualifier={event.rating.scoreQualifier}
-                        title={`${event.member}'s score, counted in the club's average: ${event.rating.score}/${MAX_SCORE}`}
-                    />
-                </span>
-            );
+            // Drawn at the row's edge by WallScore instead.
+            return null;
 
         case 'list': {
             const count = event.list.entries.length;

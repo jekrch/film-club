@@ -44,6 +44,7 @@ describe('toProfileValues', () => {
             interview: [{ question: 'First film?', answer: 'Jaws.' }],
             backdropMode: 'top-rated',
             backdropFilms: [],
+            teamName: null,
         });
     });
 
@@ -56,6 +57,7 @@ describe('toProfileValues', () => {
             interview: [],
             backdropMode: 'top-rated',
             backdropFilms: [],
+            teamName: null,
         });
     });
 
@@ -268,5 +270,33 @@ describe('the banner selection', () => {
             backdropMode: 'top-rated',
             backdropFilms: [],
         });
+    });
+});
+
+describe('the fantasy team name', () => {
+    it('reads a team name the member set, and a blank one as unset', () => {
+        expect(toProfileValues({ ...member, teamName: 'Real Criterion' }).teamName).toBe(
+            'Real Criterion'
+        );
+        expect(toProfileValues({ ...member, teamName: '  ' }).teamName).toBeNull();
+    });
+
+    it('tidies it to one spaced line, and takes blank as the name it is given', () => {
+        const parsed = parseProfileForm(form({ teamName: '  Real   Criterion ' }));
+        expect('values' in parsed && parsed.values.teamName).toBe('Real Criterion');
+        const blank = parseProfileForm(form({ teamName: '   ' }));
+        expect('values' in blank && blank.values.teamName).toBeNull();
+    });
+
+    it('turns down one over the limit', () => {
+        expect(parseProfileForm(form({ teamName: 'x'.repeat(41) }))).toEqual({
+            error: "Your team's name is 41 characters; the limit is 40.",
+        });
+    });
+
+    it('patches it only when it changed, and clears it with null', () => {
+        expect(buildProfilePatch(values({ teamName: 'A' }), values())).toEqual({ teamName: 'A' });
+        expect(buildProfilePatch(values(), values({ teamName: 'A' }))).toEqual({ teamName: null });
+        expect(buildProfilePatch(values({ teamName: 'A' }), values({ teamName: 'A' }))).toEqual({});
     });
 });

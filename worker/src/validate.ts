@@ -69,6 +69,8 @@ export const LIMITS = {
     watched: 2000,
     /** A member's role line under their name, e.g. "Filmmaker & Director". */
     title: 80,
+    /** Their fantasy team's name, on the retrospective, set over the one it's given. */
+    teamName: 40,
     /** The profile bio. Markdown, and the longest prose the site asks anyone for. */
     bio: 4000,
     interviewQuestion: 300,
@@ -470,6 +472,7 @@ const PROFILE_FIELDS = [
     'interview',
     'backdropMode',
     'backdropFilms',
+    'teamName',
 ] as const;
 
 /**
@@ -487,6 +490,8 @@ export interface ProfilePatch {
     backdropMode?: BackdropMode;
     /** Whole array or not at all, like {@link ProfilePatch.interview}. */
     backdropFilms?: string[];
+    /** One line; null (or blank) goes back to the name the retrospective makes for them. */
+    teamName?: string | null;
 }
 
 /**
@@ -508,6 +513,7 @@ export function validateProfilePatch(body: unknown): ProfilePatch {
     if ('interview' in raw) patch.interview = validateInterview(raw.interview);
     if ('backdropMode' in raw) patch.backdropMode = validateBackdropMode(raw.backdropMode);
     if ('backdropFilms' in raw) patch.backdropFilms = validateBackdropFilms(raw.backdropFilms);
+    if ('teamName' in raw) patch.teamName = validateTeamName(raw.teamName);
 
     if (Object.keys(patch).length === 0) {
         throw badRequest(
@@ -515,6 +521,17 @@ export function validateProfilePatch(body: unknown): ProfilePatch {
         );
     }
     return patch;
+}
+
+/**
+ * A fantasy team's name: one line of at most {@link LIMITS.teamName}
+ * characters, its inner spaces collapsed, or null to clear it.
+ */
+export function validateTeamName(value: unknown): string | null {
+    const text = optionalText(value, LIMITS.teamName, 'teamName');
+    if (text === null) return null;
+    if (/[\r\n]/.test(text)) throw badRequest('teamName: one line only');
+    return text.replace(/\s+/g, ' ');
 }
 
 /** Validates an IMDb id from a URL path or a list entry. */

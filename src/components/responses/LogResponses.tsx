@@ -12,6 +12,7 @@ import { QUICK_REACTIONS, REACTIONS } from './reactions';
 import { useClubAuth } from '../../auth/GoogleAuth';
 import { useResponses } from '../../contexts/ResponsesContext';
 import { getMemberImage } from '../../types/team';
+import { ROW_CLICK_IGNORE } from '../../utils/rowClick';
 import {
     REACTION_KEYS,
     type ReactionKey,
@@ -226,54 +227,60 @@ const LogResponses: React.FC<LogResponsesProps> = ({
 
             {error && <p className="mt-1.5 text-xs text-rose-300">{error}</p>}
 
-            <Collapse open={trayOpen} id={trayId} innerClassName="pt-1.5">
-                <ReactionTray
-                    thread={thread}
-                    member={member}
-                    onPick={pick}
-                    onClose={() => setTrayOpen(false)}
-                />
-            </Collapse>
-
-            <Collapse open={commentsOpen} id={commentsId} innerClassName="space-y-3 pt-2.5">
-                {reactors.length > 0 && <ReactionRoll reactors={reactors} />}
-                {comments.length > 0 && (
-                    <ol className="space-y-3">
-                        {comments.map((comment) => (
-                            <CommentRow
-                                key={comment.id}
-                                comment={comment}
-                                canEdit={
-                                    canRespond &&
-                                    comment.author.toLowerCase() === member?.toLowerCase()
-                                }
-                                canRemove={
-                                    canRespond &&
-                                    (admin ||
-                                        comment.author.toLowerCase() === member?.toLowerCase() ||
-                                        (owner !== null &&
-                                            owner.toLowerCase() === member?.toLowerCase()))
-                                }
-                                onSave={(body) =>
-                                    saveComment(threadId, body, comment.id).then(() => {})
-                                }
-                                onRemove={() => removeComment(threadId, comment.id)}
-                            />
-                        ))}
-                    </ol>
-                )}
-
-                {canRespond ? (
-                    <CommentComposer
+            {/* The tray and the thread answer their own clicks: on a row that
+                opens its details on a click anywhere, typing a comment or
+                reading one shouldn't. */}
+            <div className="cursor-auto" {...{ [ROW_CLICK_IGNORE]: '' }}>
+                <Collapse open={trayOpen} id={trayId} innerClassName="pt-1.5">
+                    <ReactionTray
+                        thread={thread}
                         member={member}
-                        onPost={(body) => saveComment(threadId, body).then(() => {})}
+                        onPick={pick}
+                        onClose={() => setTrayOpen(false)}
                     />
-                ) : (
-                    comments.length === 0 && (
-                        <p className="text-xs italic text-slate-500">No comments yet.</p>
-                    )
-                )}
-            </Collapse>
+                </Collapse>
+
+                <Collapse open={commentsOpen} id={commentsId} innerClassName="space-y-3 pt-2.5">
+                    {reactors.length > 0 && <ReactionRoll reactors={reactors} />}
+                    {comments.length > 0 && (
+                        <ol className="space-y-3">
+                            {comments.map((comment) => (
+                                <CommentRow
+                                    key={comment.id}
+                                    comment={comment}
+                                    canEdit={
+                                        canRespond &&
+                                        comment.author.toLowerCase() === member?.toLowerCase()
+                                    }
+                                    canRemove={
+                                        canRespond &&
+                                        (admin ||
+                                            comment.author.toLowerCase() ===
+                                                member?.toLowerCase() ||
+                                            (owner !== null &&
+                                                owner.toLowerCase() === member?.toLowerCase()))
+                                    }
+                                    onSave={(body) =>
+                                        saveComment(threadId, body, comment.id).then(() => {})
+                                    }
+                                    onRemove={() => removeComment(threadId, comment.id)}
+                                />
+                            ))}
+                        </ol>
+                    )}
+
+                    {canRespond ? (
+                        <CommentComposer
+                            member={member}
+                            onPost={(body) => saveComment(threadId, body).then(() => {})}
+                        />
+                    ) : (
+                        comments.length === 0 && (
+                            <p className="text-xs italic text-slate-500">No comments yet.</p>
+                        )
+                    )}
+                </Collapse>
+            </div>
         </div>
     );
 };

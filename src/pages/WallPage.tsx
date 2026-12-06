@@ -11,6 +11,15 @@ import WallEventRow from '../components/wall/WallEventRow';
 import LogFilmDialog from '../components/wall/LogFilmDialog';
 import EditLogDialog from '../components/wall/EditLogDialog';
 import WallSearchPanel, { WallSearchToggle } from '../components/wall/WallSearch';
+import WallRail from '../components/wall/WallRail';
+import { RAIL_LAYOUT_CLASS, RailToggle } from '../components/common/SideRail';
+import Collapse from '../components/common/Collapse';
+import {
+    monthSectionId,
+    useActiveMonth,
+    useMonthJump,
+    type RailMonth,
+} from '../hooks/useMonthRail';
 import { KIND_ACCENT } from '../components/wall/wallAccents';
 import type { IconComponent } from '../components/common/trophyIcons';
 import { entryFrameSource, filmFrameSource, type FrameSource } from '../utils/frameSources';
@@ -95,6 +104,9 @@ const usePillarPlacement = (): { width: number; left: number } => {
 /** How many rows a page of the wall shows, and how many more "Show more" adds. */
 const PAGE_SIZE = 40;
 
+/** The rail's panel below `xl`, which the header's toggle opens. */
+const RAIL_PANEL_ID = 'wall-rail-panel';
+
 /** Art for the banner collage, taken from the most recent events that have any. */
 const COLLAGE_SIZE = 12;
 
@@ -168,6 +180,8 @@ const WallPage: React.FC = () => {
     );
 
     const [logOpen, setLogOpen] = useState(false);
+    /** The rail folded under the header below `xl`. Starts closed. */
+    const [panelOpen, setPanelOpen] = useState(false);
 
     // The row under edit outlives the dialog's `isOpen`, so the form is still
     // there to fade out with the panel rather than vanishing ahead of it.
@@ -250,6 +264,37 @@ const WallPage: React.FC = () => {
     }, [ranked, filtered, order, visible]);
     const shown = Math.min(visible, total);
     const { containerRef: timelineRef, prepareReplay } = useListEntrance(sections);
+
+    // Every month of the current view, paged or not, for the rail's jump list.
+    // A ranking has no months, so it has no list either.
+    const railMonths = useMemo<(RailMonth & { end: number })[]>(() => {
+        if (ranked) return [];
+        let end = 0;
+        return groupByMonth(filtered).map((month) => {
+            end += month.events.length;
+            return { key: month.key, count: month.events.length, end };
+        });
+    }, [ranked, filtered]);
+    const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+    // The rail only exists where there's room for it: below `xl` it would be
+    // hidden anyway, and mounting it there costs a scroll listener for nothing.
+    const wide = useMediaQuery('(min-width: 1280px)');
+    const activeMonth = useActiveMonth(
+        wide && !ranked ? sections.map((section) => section.key) : []
+    );
+    // A month past the "Show more" cut is paged in whole before the scroll, with
+    // a page more after it: with nothing below, the month couldn't reach the top.
+    const jumpToMonth = useMonthJump(
+        reduceMotion,
+        (key) => {
+            const month = railMonths.find((candidate) => candidate.key === key);
+            if (!month) return;
+            setVisible((count) =>
+                Math.max(count, Math.ceil(month.end / PAGE_SIZE) * PAGE_SIZE + PAGE_SIZE)
+            );
+        },
+        sections
+    );
 
     // `/` opens the search from anywhere on the page, as it does on most sites
     // that have one, and pulls focus back into it if it's already open.
@@ -342,188 +387,251 @@ const WallPage: React.FC = () => {
                     />
                 </div>
 
-                <HeroBanner sources={collage} className="mb-8">
+                <HeroBanner sources={collage} bleed={false} className="mb-8">
                     <h1 className="text-2xl font-thin text-slate-100 sm:text-3xl">
                         What we've been up to
                     </h1>
                 </HeroBanner>
 
                 <AccentCard className="mb-12">
-                    <div className="mb-6 flex flex-wrap items-center gap-3">
-                        <h4 className="text-xl font-bold text-slate-100">
-                            {loadingLogs ? 'Events' : `${total} Event${total !== 1 ? 's' : ''}`}
-                        </h4>
-                        <span className="h-px flex-grow bg-slate-700/60" />
-                        <div className="flex flex-wrap gap-1.5">
-                            {!loadingLogs && (
-                                <WallSearchToggle
-                                    open={searchOpen}
-                                    refined={refined}
-                                    onToggle={() => {
-                                        setSearchOpen((open) => !open);
-                                        setFocusSignal((count) => count + 1);
-                                    }}
-                                />
-                            )}
-                            {FILTERS.filter((filter) => present.has(filter.kind)).map(
-                                ({ kind, label, Icon }) => (
-                                    <Button
-                                        key={kind}
-                                        variant="chip"
-                                        size="xs"
-                                        accent={KIND_ACCENT[kind]}
-                                        active={kinds.has(kind)}
-                                        aria-pressed={kinds.has(kind)}
-                                        onClick={() => toggle(kind)}
-                                    >
-                                        <Icon className="h-3.5 w-3.5" />
-                                        {label}
-                                    </Button>
-                                )
-                            )}
-                            {canLog && (
-                                <button
-                                    type="button"
-                                    onClick={() => setLogOpen(true)}
-                                    className={LOG_BUTTON_CLASS}
-                                >
-                                    <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                                    Log a film
-                                </button>
-                            )}
-                        </div>
-                    </div>
-
-                    <WallSearchPanel
-                        open={searchOpen}
-                        focusSignal={focusSignal}
-                        query={query}
-                        onQueryChange={(next) => {
-                            setQuery(next);
-                            setVisible(PAGE_SIZE);
-                        }}
-                        members={presentMembers}
-                        selected={members}
-                        onToggleMember={(name) => {
-                            prepareReplay();
-                            setMembers((current) => {
-                                const next = new Set(current);
-                                const key = name.toLowerCase();
-                                if (!next.delete(key)) next.add(key);
-                                return next;
-                            });
-                            setVisible(PAGE_SIZE);
-                        }}
-                        order={order}
-                        onOrderChange={(next) => {
-                            if (next === order) return;
-                            prepareReplay();
-                            setOrder(next);
-                            setVisible(PAGE_SIZE);
-                        }}
-                        refined={refined}
-                        onReset={resetRefinement}
-                        onClose={() => setSearchOpen(false)}
-                    />
-
-                    {canLog && justLogged && (
-                        <p className="mb-6 text-sm text-jade-300" role="status">
-                            Logged {justLogged.title}.{' '}
-                            <Link
-                                to={`${watchedPathFor(member)}#${watchedRowId(justLogged.imdbID)}`}
-                                className="text-jade-200 underline decoration-jade-400/40 underline-offset-4 transition-colors hover:text-white"
-                            >
-                                Add a score or review
-                            </Link>
-                        </p>
-                    )}
-
-                    {logsFailed && (
-                        <p className="mb-6 text-sm text-rose-300">
-                            Couldn't load members' film logs, so only the club's own record is
-                            shown. Try reloading the page.
-                        </p>
-                    )}
-
-                    <div ref={timelineRef}>
-                        {loadingLogs ? (
-                            <p className="py-6 text-center text-sm text-slate-500">Loading…</p>
-                        ) : sections.length === 0 ? (
-                            refined ? (
-                                <div className="flex flex-col items-center gap-2 py-6 text-center">
-                                    <p className="italic text-slate-400">
-                                        {order !== 'newest' && filtered.length > 0
-                                            ? 'Nothing scored matches that.'
-                                            : 'Nothing matches that.'}
-                                    </p>
-                                    <Button variant="link" size="xs" onClick={resetRefinement}>
-                                        Show everything
-                                    </Button>
-                                </div>
-                            ) : (
-                                <p className="py-6 text-center italic text-slate-400">
-                                    Nothing here yet. Watch something.
-                                </p>
-                            )
-                        ) : (
-                            <div className="space-y-8">
-                                {sections.map((month, monthIndex) => (
-                                    <section key={month.key}>
-                                        <div
-                                            data-entrance={`month-${month.key}`}
-                                            className="mb-4 flex items-center gap-3"
+                    {/* From `xl`, the feed keeps to its measure and the rail takes
+                        the rest; see `SideRail`. */}
+                    <div className={RAIL_LAYOUT_CLASS}>
+                        <div className="min-w-0">
+                            <div className="mb-6 flex flex-wrap items-center gap-3">
+                                <h4 className="text-xl font-bold text-slate-100">
+                                    {loadingLogs
+                                        ? 'Events'
+                                        : `${total} Event${total !== 1 ? 's' : ''}`}
+                                </h4>
+                                <span className="h-px flex-grow bg-slate-700/60" />
+                                {/* At the end of the count's rule rather than among the
+                                    filters: on a phone the filters take a line of their
+                                    own, and one more button there wraps them onto two,
+                                    while the count's line has room to spare. */}
+                                {!loadingLogs && events.length > 0 && (
+                                    <RailToggle
+                                        open={panelOpen}
+                                        onToggle={() => setPanelOpen((open) => !open)}
+                                        controls={RAIL_PANEL_ID}
+                                        label="the log's overview"
+                                    />
+                                )}
+                                {/* A step tighter on a phone, chips and gaps both, so
+                                    the search and the three filters still fit one
+                                    line on a 360px screen. */}
+                                <div className="flex flex-wrap gap-1 sm:gap-1.5">
+                                    {!loadingLogs && (
+                                        <WallSearchToggle
+                                            open={searchOpen}
+                                            refined={refined}
+                                            onToggle={() => {
+                                                setSearchOpen((open) => !open);
+                                                setFocusSignal((count) => count + 1);
+                                            }}
+                                        />
+                                    )}
+                                    {FILTERS.filter((filter) => present.has(filter.kind)).map(
+                                        ({ kind, label, Icon }) => (
+                                            <Button
+                                                key={kind}
+                                                variant="chip"
+                                                size="xs"
+                                                accent={KIND_ACCENT[kind]}
+                                                active={kinds.has(kind)}
+                                                aria-pressed={kinds.has(kind)}
+                                                onClick={() => toggle(kind)}
+                                                className="max-sm:!gap-1 max-sm:!px-2.5"
+                                            >
+                                                <Icon className="h-3.5 w-3.5" />
+                                                {label}
+                                            </Button>
+                                        )
+                                    )}
+                                    {canLog && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setLogOpen(true)}
+                                            className={LOG_BUTTON_CLASS}
                                         >
-                                            <h5 className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-                                                {month.label}
-                                            </h5>
-                                            <span className="h-px flex-grow bg-slate-700/60" />
-                                            <span className="text-xs tabular-nums text-slate-600">
-                                                {month.count}
-                                            </span>
-                                        </div>
+                                            <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                                            Log a film
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
 
-                                        {/* Wider than the gap between a row's own
+                            {/* The rail, folded under the header where there's no
+                                column for it. Never open from `xl`, where the rail
+                                itself is showing. */}
+                            <Collapse
+                                open={panelOpen && !wide}
+                                id={RAIL_PANEL_ID}
+                                unclipWhenOpen
+                                innerClassName="mb-6"
+                            >
+                                <WallRail
+                                    variant="panel"
+                                    events={events}
+                                    months={railMonths}
+                                    activeMonth={null}
+                                    onJump={jumpToMonth}
+                                />
+                            </Collapse>
+
+                            <WallSearchPanel
+                                open={searchOpen}
+                                focusSignal={focusSignal}
+                                query={query}
+                                onQueryChange={(next) => {
+                                    setQuery(next);
+                                    setVisible(PAGE_SIZE);
+                                }}
+                                members={presentMembers}
+                                selected={members}
+                                onToggleMember={(name) => {
+                                    prepareReplay();
+                                    setMembers((current) => {
+                                        const next = new Set(current);
+                                        const key = name.toLowerCase();
+                                        if (!next.delete(key)) next.add(key);
+                                        return next;
+                                    });
+                                    setVisible(PAGE_SIZE);
+                                }}
+                                order={order}
+                                onOrderChange={(next) => {
+                                    if (next === order) return;
+                                    prepareReplay();
+                                    setOrder(next);
+                                    setVisible(PAGE_SIZE);
+                                }}
+                                refined={refined}
+                                onReset={resetRefinement}
+                                onClose={() => setSearchOpen(false)}
+                            />
+
+                            {canLog && justLogged && (
+                                <p className="mb-6 text-sm text-jade-300" role="status">
+                                    Logged {justLogged.title}.{' '}
+                                    <Link
+                                        to={`${watchedPathFor(member)}#${watchedRowId(justLogged.imdbID)}`}
+                                        className="text-jade-200 underline decoration-jade-400/40 underline-offset-4 transition-colors hover:text-white"
+                                    >
+                                        Add a score or review
+                                    </Link>
+                                </p>
+                            )}
+
+                            {logsFailed && (
+                                <p className="mb-6 text-sm text-rose-300">
+                                    Couldn't load members' film logs, so only the club's own record
+                                    is shown. Try reloading the page.
+                                </p>
+                            )}
+
+                            <div ref={timelineRef}>
+                                {loadingLogs ? (
+                                    <p className="py-6 text-center text-sm text-slate-500">
+                                        Loading…
+                                    </p>
+                                ) : sections.length === 0 ? (
+                                    refined ? (
+                                        <div className="flex flex-col items-center gap-2 py-6 text-center">
+                                            <p className="italic text-slate-400">
+                                                {order !== 'newest' && filtered.length > 0
+                                                    ? 'Nothing scored matches that.'
+                                                    : 'Nothing matches that.'}
+                                            </p>
+                                            <Button
+                                                variant="link"
+                                                size="xs"
+                                                onClick={resetRefinement}
+                                            >
+                                                Show everything
+                                            </Button>
+                                        </div>
+                                    ) : (
+                                        <p className="py-6 text-center italic text-slate-400">
+                                            Nothing here yet. Watch something.
+                                        </p>
+                                    )
+                                ) : (
+                                    <div className="space-y-8">
+                                        {sections.map((month, monthIndex) => (
+                                            <section
+                                                key={month.key}
+                                                id={ranked ? undefined : monthSectionId(month.key)}
+                                                className="scroll-mt-6"
+                                            >
+                                                <div
+                                                    data-entrance={`month-${month.key}`}
+                                                    className="mb-4 flex items-center gap-3"
+                                                >
+                                                    <h5 className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+                                                        {month.label}
+                                                    </h5>
+                                                    <span className="h-px flex-grow bg-slate-700/60" />
+                                                    <span className="text-xs tabular-nums text-slate-600">
+                                                        {month.count}
+                                                    </span>
+                                                </div>
+
+                                                {/* Wider than the gap between a row's own
                                             caption and its box, so a date reads as
                                             belonging to the box under it rather
                                             than to the one above. */}
-                                        <ol className="space-y-4">
-                                            {month.rows.map((row, index) => (
-                                                <WallEventRow
-                                                    key={row.id}
-                                                    row={row}
-                                                    // The rail stops at the wall's last
-                                                    // visible row, but crosses a month
-                                                    // boundary — the months are headings
-                                                    // over one timeline, not four.
-                                                    connected={
-                                                        monthIndex < sections.length - 1 ||
-                                                        index < month.rows.length - 1
-                                                    }
-                                                    onEdit={editHandler(row.lead)}
-                                                />
-                                            ))}
-                                        </ol>
-                                    </section>
-                                ))}
-                            </div>
-                        )}
+                                                <ol className="space-y-4">
+                                                    {month.rows.map((row, index) => (
+                                                        <WallEventRow
+                                                            key={row.id}
+                                                            row={row}
+                                                            // The rail stops at the wall's last
+                                                            // visible row, but crosses a month
+                                                            // boundary — the months are headings
+                                                            // over one timeline, not four.
+                                                            connected={
+                                                                monthIndex < sections.length - 1 ||
+                                                                index < month.rows.length - 1
+                                                            }
+                                                            onEdit={editHandler(row.lead)}
+                                                        />
+                                                    ))}
+                                                </ol>
+                                            </section>
+                                        ))}
+                                    </div>
+                                )}
 
-                        {shown < total && (
-                            <div
-                                data-entrance="show-more"
-                                className="mt-8 flex flex-col items-center gap-2"
-                            >
-                                <Button
-                                    variant="solid"
-                                    size="sm"
-                                    onClick={() => setVisible((count) => count + PAGE_SIZE)}
-                                >
-                                    Show more
-                                </Button>
-                                <span className="text-xs uppercase tracking-widest text-slate-600">
-                                    {shown} of {total}
-                                </span>
+                                {shown < total && (
+                                    <div
+                                        data-entrance="show-more"
+                                        className="mt-8 flex flex-col items-center gap-2"
+                                    >
+                                        <Button
+                                            variant="solid"
+                                            size="sm"
+                                            onClick={() => setVisible((count) => count + PAGE_SIZE)}
+                                        >
+                                            Show more
+                                        </Button>
+                                        <span className="text-xs uppercase tracking-widest text-slate-600">
+                                            {shown} of {total}
+                                        </span>
+                                    </div>
+                                )}
                             </div>
+                        </div>
+
+                        {wide && (
+                            <aside className="hidden xl:block" aria-label="About the log">
+                                <WallRail
+                                    events={events}
+                                    months={railMonths}
+                                    activeMonth={activeMonth}
+                                    onJump={jumpToMonth}
+                                />
+                            </aside>
                         )}
                     </div>
                 </AccentCard>
