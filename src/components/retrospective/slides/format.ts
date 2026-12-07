@@ -767,8 +767,9 @@ export const faceHandoff = (name: string): string => `face:${name.toLowerCase()}
  * names called at a draft, then the roster read down.
  */
 export const rosterSteps = (picks: number) => {
-    const slices = Array.from({ length: picks }, (_, i) => 1.2 + i * 0.3);
-    const rowsFrom = (slices[slices.length - 1] ?? 1.2) + 0.8;
+    const slices = Array.from({ length: picks }, (_, i) => 1.2 + i * 0.42);
+    // After the last has landed and the light has crossed the photo.
+    const rowsFrom = (slices[slices.length - 1] ?? 1.2) + 1.6;
     const rows = Array.from({ length: picks }, (_, i) => rowsFrom + i * 0.15);
     return { slices, rows, last: rows[rows.length - 1] ?? rowsFrom };
 };
