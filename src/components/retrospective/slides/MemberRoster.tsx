@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import React, { useEffect, useState } from 'react';
+import { animate, AnimatePresence, motion, useMotionValue, useTransform } from 'framer-motion';
 import { PencilSquareIcon, QuestionMarkCircleIcon } from '@heroicons/react/24/outline';
 import { putProfile } from '../../../api/clubApi';
 import { useClubAuth } from '../../../auth/GoogleAuth';
@@ -8,11 +8,11 @@ import type { FantasyRoster } from '../../../utils/retrospectiveUtils';
 import { TEAM_NAME_LIMIT } from '../../../utils/profileEditUtils';
 import { give } from '../../../hooks/useSqueeze';
 import Slide, { Eyebrow, Masked, Reveal } from '../Slide';
-import { SettledContext, useReading, useStill } from '../slideClock';
+import { SettledContext, useArrival, useReading, useStill } from '../slideClock';
 import TeamPhoto from '../TeamPhoto';
 import { saveTeamName, useTeamName } from '../teamNames';
 import { prefersReducedMotion } from '../../../utils/motion';
-import { formatScore, rosterSteps, rosterStrips } from './format';
+import { beat, formatScore, rosterSteps, rosterStrips } from './format';
 
 interface MemberRosterProps {
     /** Whose team it is: who may rename it. */
@@ -23,6 +23,110 @@ interface MemberRosterProps {
 
 /** What's under the name: the team, how it was made, or a new name for it. */
 type View = 'team' | 'how' | 'rename';
+
+/** How long a strip takes to drop into its slot in the team photo. */
+const DROP_S = 0.75;
+/** Fast in, a touch past its slot, and back: a strip landing, not drifting. */
+const DROP_EASE = [0.34, 1.35, 0.64, 1] as const;
+/** How long a strip's number takes to count up to the film's. */
+const TICK_S = 0.8;
+/** How long the light takes to cross the finished photo. */
+const SHEEN_S = 1.1;
+
+/**
+ * A strip of the team photo dropping into its slot at `at` seconds, from
+ * above (`from` -1) or below (1), overshooting a touch, its still settling
+ * from a little larger as it lands. Its picture and its dressing (number,
+ * shade) each drop in one, in step. On a settled slide it's simply there.
+ */
+const StripDrop: React.FC<{ at: number; from: 1 | -1; children: React.ReactNode }> = ({
+    at,
+    from,
+    children,
+}) => {
+    const still = useStill();
+    useArrival(still ? 0 : at + DROP_S);
+    return (
+        <motion.div
+            className="absolute inset-0"
+            initial={still ? false : { transform: `translateY(${from * 125}%) scale(1.18)` }}
+            animate={{ transform: 'translateY(0%) scale(1)', transitionEnd: { transform: 'none' } }}
+            transition={{ duration: DROP_S, ease: DROP_EASE, delay: at }}
+        >
+            {children}
+        </motion.div>
+    );
+};
+
+/** A camera's flash going off over a strip as it lands at `at`. */
+const Flash: React.FC<{ at: number }> = ({ at }) => {
+    const still = useStill();
+    if (still) return null;
+    return (
+        <motion.div
+            className="pointer-events-none absolute inset-0 bg-white"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 0.75, 0] }}
+            transition={{ duration: 0.55, times: [0, 0.12, 1], delay: at + DROP_S * 0.55 }}
+        />
+    );
+};
+
+/**
+ * A strip's number counting up from nothing to its film's place in the
+ * club's count, like a scoreboard, from `at`. On a settled slide, just the
+ * number.
+ */
+const Ticker: React.FC<{ to: number; at: number }> = ({ to, at }) => {
+    const still = useStill();
+    const value = useMotionValue(still ? to : 0);
+    const shown = useTransform(value, (v) => `#${Math.round(v)}`);
+    useArrival(still ? 0 : at + TICK_S);
+    useEffect(() => {
+        if (still) {
+            value.set(to);
+            return;
+        }
+        const run = animate(value, to, { duration: TICK_S, delay: at, ease: [0.16, 1, 0.3, 1] });
+        return () => run.stop();
+    }, [still, to, at, value]);
+    return <motion.span aria-label={`#${to}`}>{shown}</motion.span>;
+};
+
+/** This year's pick's bar, in their colour, sweeping across the top of its strip from `at`. */
+const RookieBar: React.FC<{ at: number; accent: string }> = ({ at, accent }) => {
+    const still = useStill();
+    return (
+        <motion.div
+            className="absolute inset-x-0 top-0 h-1.5 origin-left"
+            style={{ backgroundColor: accent }}
+            initial={still ? false : { transform: 'scaleX(0)' }}
+            animate={{ transform: 'scaleX(1)', transitionEnd: { transform: 'none' } }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: at }}
+        />
+    );
+};
+
+/** A light crossing the whole team photo once, at `at`, leaning with its strips. */
+const PhotoSheen: React.FC<{ at: number }> = ({ at }) => {
+    const still = useStill();
+    useArrival(still ? 0 : at + SHEEN_S);
+    if (still) return null;
+    return (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            <motion.div
+                className="absolute inset-0"
+                style={{
+                    background:
+                        'linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.06) 43%, rgba(255,255,255,0.28) 50%, rgba(255,255,255,0.06) 57%, transparent 65%)',
+                }}
+                initial={{ transform: 'translateX(-100%)' }}
+                animate={{ transform: 'translateX(100%)' }}
+                transition={{ duration: SHEEN_S, delay: at, ease: 'easeInOut' }}
+            />
+        </div>
+    );
+};
 
 /** A small pill of a button, under the team's name. */
 const PILL =
@@ -120,7 +224,10 @@ const MemberRoster: React.FC<MemberRosterProps> = ({ member, roster, accent }) =
                     )}
                 </div>
             </Reveal>
-            <AnimatePresence mode="wait" initial={false}>
+            {/* Not `initial={false}`: that would reach every motion component
+                inside and stop the team's own entrance (the strips dropping in,
+                the rows coming up) from playing the first time. */}
+            <AnimatePresence mode="wait">
                 {view === 'how' ? (
                     <motion.div key="how" {...swap}>
                         <HowItWorks roster={roster} custom={custom} accent={accent} />
@@ -143,40 +250,51 @@ const MemberRoster: React.FC<MemberRosterProps> = ({ member, roster, accent }) =
                 ) : (
                     <motion.div key="team" {...swap}>
                         <SettledContext.Provider value={opened || still}>
-                            <TeamPhoto
-                                strips={rosterStrips(roster)}
-                                style={{
-                                    height: give('15rem', '9rem'),
-                                    marginTop: give('1.5rem', '1rem'),
-                                }}
-                                wrap={(i, picture) => (
-                                    <Reveal step={steps.slices[i]} className="absolute inset-0">
-                                        {picture}
-                                    </Reveal>
-                                )}
-                                overlay={(i, box) => (
-                                    <Reveal step={steps.slices[i]} className="absolute inset-0">
-                                        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-slate-950/90 to-transparent" />
-                                        {i === picks.length - 1 && (
-                                            <div
-                                                className="absolute inset-x-0 top-0 h-1.5"
-                                                style={{ backgroundColor: accent }}
-                                            />
-                                        )}
-                                        <span
-                                            className={`font-figures lining-nums absolute bottom-1.5 -translate-x-1/2 leading-none text-slate-50 sm:bottom-3 sm:text-3xl ${
-                                                crowded ? 'text-[0.8rem]' : 'text-lg'
-                                            }`}
-                                            // The middle of the strip's foot, which leans left of its box's.
-                                            style={{
-                                                left: `${(box.clip[2][0] / 2 + 0.04) * 100}%`,
-                                            }}
-                                        >
-                                            #{picks[i].number}
-                                        </span>
-                                    </Reveal>
-                                )}
-                            />
+                            <div className="relative" style={{ marginTop: give('1.5rem', '1rem') }}>
+                                <TeamPhoto
+                                    strips={rosterStrips(roster)}
+                                    style={{ height: give('15rem', '9rem') }}
+                                    wrap={(i, picture) => (
+                                        <StripDrop at={beat(steps.slices[i])} from={i % 2 ? 1 : -1}>
+                                            {picture}
+                                        </StripDrop>
+                                    )}
+                                    overlay={(i, box) => (
+                                        <>
+                                            <StripDrop
+                                                at={beat(steps.slices[i])}
+                                                from={i % 2 ? 1 : -1}
+                                            >
+                                                <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-slate-950/90 to-transparent" />
+                                                {i === picks.length - 1 && (
+                                                    <RookieBar
+                                                        at={beat(steps.slices[i]) + DROP_S}
+                                                        accent={accent}
+                                                    />
+                                                )}
+                                                <span
+                                                    className={`font-figures lining-nums absolute bottom-1.5 -translate-x-1/2 leading-none text-slate-50 sm:bottom-3 sm:text-3xl ${
+                                                        crowded ? 'text-[0.8rem]' : 'text-lg'
+                                                    }`}
+                                                    // The middle of the strip's foot, which leans left of its box's.
+                                                    style={{
+                                                        left: `${(box.clip[2][0] / 2 + 0.04) * 100}%`,
+                                                    }}
+                                                >
+                                                    <Ticker
+                                                        to={picks[i].number}
+                                                        at={beat(steps.slices[i]) + DROP_S * 0.5}
+                                                    />
+                                                </span>
+                                            </StripDrop>
+                                            <Flash at={beat(steps.slices[i])} />
+                                        </>
+                                    )}
+                                />
+                                <PhotoSheen
+                                    at={beat(steps.slices[picks.length - 1]) + DROP_S + 0.2}
+                                />
+                            </div>
                             <div
                                 role="list"
                                 className="flex flex-col"
