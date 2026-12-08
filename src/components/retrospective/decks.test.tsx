@@ -17,6 +17,9 @@ import { FEATURED_CLUB_REVIEWS } from '../../config/retrospective';
 import {
     buildClubRetrospective,
     buildMemberRetrospective,
+    type PersonJob,
+    type RepeatFilm,
+    type RepeatPerson,
     type RetrospectiveSources,
 } from '../../utils/retrospectiveUtils';
 import {
@@ -198,6 +201,78 @@ describe('retrospective decks', () => {
             'sendoff',
         ]);
         deck.forEach((slide) => expect(renderSlide(slide.node)).toBeTruthy());
+    });
+
+    it('gives a member a slide for each kind of person they kept coming back to', () => {
+        const report = buildMemberRetrospective(2026, 'Jacob', sources, NOW)!;
+        const film = (imdbID: string, title: string) => ({
+            film: { imdbID, title, year: '1982', poster: null, stills: [], isClubFilm: false },
+            withClub: false,
+            score: null as number | null,
+        });
+        const thing = film('tt9000001', 'The Thing');
+        const halloween = film('tt9000002', 'Halloween');
+        const fog = film('tt9000003', 'The Fog');
+        const person = (name: string, films: RepeatFilm[]): RepeatPerson => ({
+            name,
+            roles: [...new Set(films.flatMap((f) => f.roles))],
+            withClub: 0,
+            onOwn: films.length,
+            films,
+            average: null,
+            profileUrl: null,
+        });
+        const director = person(
+            'John Carpenter',
+            [thing, halloween, fog, thing, halloween, fog].map((f, i) => ({
+                ...f,
+                film: { ...f.film, imdbID: `${f.film.imdbID}-${i}` },
+                roles: ['Director'],
+            }))
+        );
+        const actor = {
+            ...person('Kurt Russell', [
+                { ...thing, roles: ['Actor'], character: 'MacReady', score: 8 },
+                { ...fog, roles: ['Actor'], score: 7 },
+            ]),
+            average: 7.5,
+        };
+        const crew = {
+            ...person('Dean Cundey', [
+                { ...thing, roles: ['Cinematographer'] },
+                { ...halloween, roles: ['Writer', 'Cinematographer'] },
+            ]),
+            roles: ['Writer', 'Cinematographer'] as PersonJob[],
+        };
+        const deck = memberDeck(
+            {
+                ...report,
+                people: { directors: [director], cast: [actor], crew: [crew], logAverage: 6.1 },
+            },
+            [],
+            '#7dd3fc'
+        );
+        const ids = deck.map((s) => s.id);
+        expect(ids.slice(ids.indexOf('taste'), ids.indexOf('taste') + 4)).toEqual([
+            'taste',
+            'directors',
+            'cast',
+            'crew',
+        ]);
+        const text = (id: string) => renderSlide(deck.find((s) => s.id === id)!.node);
+        // Five posters for the lead, and a count for the rest.
+        expect(text('directors')).toContain('John Carpenter6 films');
+        expect(text('directors')).toContain('+1');
+        expect(text('cast')).toContain('as MacReady');
+        // Each score on its poster, their average against the log's, and who did best.
+        expect(text('cast')).toContain('7.5avg');
+        expect(text('cast')).toContain('1.4 above your log');
+        expect(text('cast')).toContain('MacReady');
+        expect(text('cast')).toContain(
+            'Your log averaged 6.1 this year. Kurt Russell’s films did best with you, at 7.5.'
+        );
+        expect(text('directors')).not.toContain('Your log averaged');
+        expect(text('crew')).toContain('Writer and Cinematographer · 2 films');
     });
 
     it('gives a member their film age, character and team, and turns the closing card to each', async () => {
