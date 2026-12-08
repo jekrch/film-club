@@ -595,7 +595,7 @@ export const memberDeck = (
             id: 'roster',
             images: rosterStrips(roster).flatMap((s) => s.stills.slice(0, 1)),
             // The picks are cut in one by one, then read down.
-            holdMs: holdFor(rosterSteps(roster.picks.length).last),
+            holdMs: holdFor(rosterSteps(roster.picks.length, !!roster.coach).last),
             node: <MemberRoster member={report.member.name} roster={roster} accent={accent} />,
         }
     );

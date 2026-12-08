@@ -368,6 +368,7 @@ describe('retrospective decks', () => {
                             score: null,
                         },
                     ],
+                    coach: null,
                 },
             },
         };

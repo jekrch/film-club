@@ -13,6 +13,7 @@ import TeamPhoto from '../TeamPhoto';
 import { saveTeamName, useTeamName } from '../teamNames';
 import { prefersReducedMotion } from '../../../utils/motion';
 import { beat, formatScore, rosterSteps, rosterStrips } from './format';
+import { Headshot } from './shared';
 
 interface MemberRosterProps {
     /** Whose team it is: who may rename it. */
@@ -139,8 +140,8 @@ const PILL =
  * (see {@link TeamPhoto}), each strip wearing their film's number in the
  * club's count; then the roster read
  * down, each pick with their film, the year they were drafted and their
- * points (what the member scored the film). All their own: nobody else's
- * team is on it.
+ * points (what the member scored the film); then their coach, their age
+ * twin from the slide before. All their own: nobody else's team is on it.
  *
  * Buttons under the name swap the photo and roster for how the team was
  * made (see {@link HowItWorks}), or for a new name for it (see
@@ -150,10 +151,10 @@ const PILL =
  * on whichever is showing rather than jumping (see `useGlide`).
  */
 const MemberRoster: React.FC<MemberRosterProps> = ({ member, roster, accent }) => {
-    const { picks } = roster;
+    const { picks, coach } = roster;
     const { team, custom } = useTeamName(member, roster);
     const { status, canEditAs } = useClubAuth();
-    const steps = rosterSteps(picks.length);
+    const steps = rosterSteps(picks.length, !!coach);
     const crowded = picks.length > 4;
     const [view, setView] = useState<View>('team');
     /** Whether anything's been opened, after which the team is simply there. */
@@ -338,6 +339,35 @@ const MemberRoster: React.FC<MemberRosterProps> = ({ member, roster, accent }) =
                                     );
                                 })}
                             </div>
+                            {coach && steps.coach !== null && (
+                                <Reveal step={steps.coach}>
+                                    <div
+                                        className="flex items-center gap-3 border-t border-slate-100/10 sm:gap-4"
+                                        style={{
+                                            marginTop: give('1rem', '0.5rem'),
+                                            paddingTop: give('1rem', '0.5rem'),
+                                        }}
+                                    >
+                                        <Headshot
+                                            src={coach.profileUrl}
+                                            name={coach.name}
+                                            accent={accent}
+                                            size="h-10 w-10 sm:h-12 sm:w-12"
+                                        />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="font-serif text-lg leading-tight text-slate-50 sm:text-xl">
+                                                {coach.name}
+                                            </span>
+                                            <span className="block text-xs leading-snug text-slate-400 sm:ml-2 sm:inline sm:text-sm">
+                                                your age twin
+                                            </span>
+                                        </span>
+                                        <span className="shrink-0 whitespace-nowrap text-sm uppercase tracking-[0.14em] text-slate-300">
+                                            Head coach
+                                        </span>
+                                    </div>
+                                </Reveal>
+                            )}
                         </SettledContext.Provider>
                     </motion.div>
                 )}
@@ -505,7 +535,7 @@ const HowItWorks: React.FC<{
     /** Whether they've named it themselves, as of this visit (see `useTeamName`). */
     custom: boolean;
     accent: string;
-}> = ({ roster: { generated, naming, picks }, custom, accent }) => {
+}> = ({ roster: { generated, naming, picks, coach }, custom, accent }) => {
     const first = picks[0];
     const film = <em>{first.character.film.title}</em>;
     const chosen = picks.filter((p) => p.character.chosen);
@@ -559,6 +589,12 @@ const HowItWorks: React.FC<{
                 What you scored their film
                 {picks.some((p) => p.score === null) && ', and pre-season until you have'}.
             </Part>
+            {coach && (
+                <Part label="The coach" accent={accent}>
+                    {coach.name}, your age twin: the star nearest your film age. Your film age moves
+                    with what you watch, so coaches come and go.
+                </Part>
+            )}
         </div>
     );
 };

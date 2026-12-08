@@ -54,6 +54,7 @@ const roster = (own?: string): FantasyRoster => ({
         mascot: 'Champs',
     },
     picks: [pick(2020, 1, 'Johnny'), pick(2021, 29, 'Monsieur Hulot'), pick(2022, 39, 'Tom')],
+    coach: null,
 });
 
 const renderSlide = (r = roster()) =>
@@ -161,6 +162,31 @@ describe('MemberRoster', () => {
         });
         await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
         expect(putProfile).not.toHaveBeenCalled();
+    });
+
+    it('puts their age twin on the sideline, and says why', async () => {
+        renderSlide({
+            ...roster(),
+            coach: {
+                name: 'Keanu Reeves',
+                age: 62,
+                profileUrl: 'keanu.jpg',
+                film: { title: 'Johnny Mnemonic', year: '1995' },
+                seen: true,
+            },
+        });
+        expect(screen.getByText('Head coach')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Keanu Reeves' })).toHaveAttribute(
+            'src',
+            'keanu.jpg'
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'How this team was picked' }));
+        expect(await screen.findByText(/Keanu Reeves, your age twin/)).toBeInTheDocument();
+    });
+
+    it('has no coach without an age twin', () => {
+        renderSlide();
+        expect(screen.queryByText('Head coach')).toBeNull();
     });
 
     it('shows what went wrong when the save fails', async () => {
