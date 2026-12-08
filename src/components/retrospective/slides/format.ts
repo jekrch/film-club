@@ -826,14 +826,17 @@ export const faceHandoff = (name: string): string => `face:${name.toLowerCase()}
 
 /**
  * The roster slide: the picks cut into the team photo one after another, like
- * names called at a draft, then the roster read down.
+ * names called at a draft, then the roster read down, then the coach, if
+ * they have one, a beat after the last pick.
  */
-export const rosterSteps = (picks: number) => {
+export const rosterSteps = (picks: number, coached = false) => {
     const slices = Array.from({ length: picks }, (_, i) => 1.2 + i * 0.42);
     // After the last has landed and the light has crossed the photo.
     const rowsFrom = (slices[slices.length - 1] ?? 1.2) + 1.6;
     const rows = Array.from({ length: picks }, (_, i) => rowsFrom + i * 0.15);
-    return { slices, rows, last: rows[rows.length - 1] ?? rowsFrom };
+    const lastRow = rows[rows.length - 1] ?? rowsFrom;
+    const coach = coached ? lastRow + 0.5 : null;
+    return { slices, rows, coach, last: coach ?? lastRow };
 };
 
 /**

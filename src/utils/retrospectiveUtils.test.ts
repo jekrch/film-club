@@ -2069,6 +2069,24 @@ describe('the fantasy roster', () => {
         ]);
     });
 
+    it('is coached by their age twin', () => {
+        // Enough films they liked for a film age, so a twin; scored under
+        // their favourite, so it stays 2024's pick.
+        const liked = [1, 2, 3, 4, 5].map((n) =>
+            film(`tt240010${n}`, `Liked ${n}`, `0${n}/02/2024`, 'Andy', four(5, 5, 8, 5), {
+                year: '1980',
+            })
+        );
+        const report = buildMemberRetrospective(
+            2026,
+            'jacob',
+            withCast([firstYear, ...liked]),
+            NOW
+        )!;
+        expect(report.persona.age!.twin).not.toBeNull();
+        expect(report.persona.roster!.coach).toEqual(report.persona.age!.twin);
+    });
+
     it('leaves out later years, and fields no team of fewer than three', () => {
         expect(
             buildMemberRetrospective(2025, 'jacob', withCast([firstYear]), NOW)!.persona.roster

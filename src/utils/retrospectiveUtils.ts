@@ -213,6 +213,8 @@ export interface FantasyRoster {
     naming: TeamNaming | null;
     /** Earliest first: the order they were drafted in. */
     picks: RosterPick[];
+    /** Their age twin (see {@link FilmAge}), on the sideline; null when they have none. */
+    coach: AgeTwin | null;
 }
 
 /** One year's character on a member's fantasy team: drafted the year they were theirs. */
@@ -2599,7 +2601,8 @@ const rosterThrough = (
     year: number,
     member: TeamMember,
     sources: RetrospectiveSources,
-    clubIndex: Map<string, Film>
+    clubIndex: Map<string, Film>,
+    coach: AgeTwin | null
 ): FantasyRoster | null => {
     const screened = sortByWatchDate(sources.films).map((f) => f.imdbID);
     const unscreened = sources.films.map((f) => f.imdbID).filter((id) => !screened.includes(id));
@@ -2638,7 +2641,7 @@ const rosterThrough = (
         first ?? {},
         sources.members.map((m) => m.name)
     );
-    return { team, generated, custom, naming, picks: roster };
+    return { team, generated, custom, naming, picks: roster, coach };
 };
 
 /**
@@ -3364,7 +3367,7 @@ export const buildMemberRetrospective = (
     };
 
     const character = characterIn(year, name, sources, clubIndex);
-    const roster = rosterThrough(year, member, sources, clubIndex);
+    const roster = rosterThrough(year, member, sources, clubIndex, age?.twin ?? null);
 
     // Lists
     const made = sources.lists.filter(
