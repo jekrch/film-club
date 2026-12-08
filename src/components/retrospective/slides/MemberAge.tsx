@@ -63,12 +63,13 @@ export const RollUp: React.FC<{
  */
 /**
  * The twin's face, faded into the slide's bottom right corner and running off
- * it, as it is on the closing card; in with the line that names them. A dark
- * plate under it, faded the same way, keeps the deck's stills from showing
- * through: a face over someone else's is a muddle.
+ * it, as it is on the closing card; in at `step`, with the line that names
+ * them. A dark plate under it, faded the same way, keeps the deck's stills
+ * from showing through: a face over someone else's is a muddle. The roster
+ * slide puts it behind the team's coach too.
  */
-const TwinFace: React.FC<{ src: string }> = ({ src }) => (
-    <Reveal step={3.8} className="pointer-events-none absolute inset-0">
+export const TwinFace: React.FC<{ src: string; step: number }> = ({ src, step }) => (
+    <Reveal step={step} className="pointer-events-none absolute inset-0">
         <div
             className="absolute -bottom-[3%] -right-[16%] aspect-[2/3] h-[42%] sm:-bottom-[6%] sm:-right-[4%] sm:h-[min(68%,44rem)]"
             style={{ maskImage: TWIN_FADE, WebkitMaskImage: TWIN_FADE }}
@@ -90,7 +91,7 @@ const TwinFace: React.FC<{ src: string }> = ({ src }) => (
 const MemberAge: React.FC<MemberAgeProps> = ({ age, accent }) => {
     const face = age.twin && twinPortrait(age.twin);
     return (
-        <Slide backdrop={face ? <TwinFace src={face} /> : undefined}>
+        <Slide backdrop={face ? <TwinFace src={face} step={3.8} /> : undefined}>
             <Reveal>
                 <Eyebrow color={accent}>Your film age</Eyebrow>
                 <p className="mt-4 max-w-md font-serif text-2xl leading-snug text-slate-200 sm:text-3xl">

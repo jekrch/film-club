@@ -558,7 +558,8 @@ const CharacterBody: React.FC<{
 /**
  * The team's middle: what it is, its name as a title card, when it was
  * founded and how many it's drafted, then the roster, each pick's number in
- * their colour, in one column or two (see `teamBody`, which draws the same).
+ * their colour, in one column or two, and who coaches them (see `teamBody`,
+ * which draws the same).
  */
 const TeamBody: React.FC<{
     face: Extract<PosterFace, { kind: 'team' }>;
@@ -612,6 +613,13 @@ const TeamBody: React.FC<{
                     ))}
                 </ol>
             </Print>
+            {face.coach && (
+                <Print at={from + 1.1} motionAs="whisper">
+                    <p className="mt-[3cqw] font-serif text-[3.5cqw] text-slate-300">
+                        Coached by <span className="text-slate-50">{face.coach.name}</span>
+                    </p>
+                </Print>
+            )}
         </div>
     );
 };
@@ -728,6 +736,9 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                         number: p.number,
                         name: p.character.name,
                     })),
+                    coach: roster.coach
+                        ? { name: roster.coach.name, face: twinPortrait(roster.coach) }
+                        : null,
                 },
             };
         }
@@ -864,6 +875,14 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
     // before is simply there.
     const from = left.size ? FACE_PRINT_AT : PRINT.shelf;
     const replay = left.has(face);
+    // The age twin's face, faded into the corner: on the age face, and on the
+    // team's, where they're its coach.
+    const cornerFace =
+        content.face.kind === 'age'
+            ? content.face.twin?.face
+            : content.face.kind === 'team'
+              ? content.face.coach?.face
+              : null;
     const middle =
         content.face.kind === 'sheet' ? (
             <SheetBody
@@ -946,15 +965,15 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                             aria-hidden="true"
                         />
 
-                        {content.face.kind === 'age' && content.face.twin?.face && (
+                        {cornerFace && (
                             <Print
-                                key={content.face.twin.face}
-                                at={from + 0.3}
+                                key={cornerFace}
+                                at={from + (content.face.kind === 'team' ? 1.1 : 0.3)}
                                 motionAs="whisper"
                                 className="pointer-events-none absolute inset-0"
                             >
                                 <img
-                                    src={canvasUrl(content.face.twin.face)}
+                                    src={canvasUrl(cornerFace)}
                                     crossOrigin="anonymous"
                                     alt=""
                                     className="absolute max-w-none object-cover"

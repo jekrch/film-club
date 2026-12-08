@@ -165,21 +165,21 @@ describe('MemberRoster', () => {
     });
 
     it('puts their age twin on the sideline, and says why', async () => {
-        renderSlide({
+        const { container } = renderSlide({
             ...roster(),
             coach: {
                 name: 'Keanu Reeves',
                 age: 62,
-                profileUrl: 'keanu.jpg',
+                profileUrl: 'https://image.tmdb.org/t/p/w185/keanu.jpg',
                 film: { title: 'Johnny Mnemonic', year: '1995' },
                 seen: true,
             },
         });
         expect(screen.getByText('Head coach')).toBeInTheDocument();
-        expect(screen.getByRole('img', { name: 'Keanu Reeves' })).toHaveAttribute(
-            'src',
-            'keanu.jpg'
-        );
+        // Their face, faded into the corner at the larger cut, as on the age slide.
+        expect(
+            container.querySelector('img[src="https://image.tmdb.org/t/p/w342/keanu.jpg"]')
+        ).not.toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'How this team was picked' }));
         expect(await screen.findByText(/Keanu Reeves, your age twin/)).toBeInTheDocument();
     });
