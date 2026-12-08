@@ -1908,6 +1908,110 @@
     ],
     "tmdbVersion": 4
   },
+  "tt0043132": {
+    "imdbID": "tt0043132",
+    "title": "Where the Sidewalk Ends",
+    "year": "1950",
+    "poster": "https://m.media-amazon.com/images/M/MV5BYWZlNjRiMzktOTNiNS00OGFmLTgzNmItZjQxMTUwMWQ2YWZhXkEyXkFqcGc@._V1_QL75_UX380_CR0,10,380,562_.jpg",
+    "runtime": "95 min",
+    "genre": "Crime, Drama, Film-Noir",
+    "director": "Otto Preminger",
+    "writer": "Ben Hecht, Victor Trivas, Frank P. Rosenberg",
+    "imdbRating": "7.5",
+    "ratings": [
+      {
+        "source": "Internet Movie Database",
+        "value": "7.5/10"
+      },
+      {
+        "source": "Rotten Tomatoes",
+        "value": "100%"
+      }
+    ],
+    "omdbVersion": 2,
+    "trailerKey": "KLbFTJsDhkU",
+    "tagline": "Only a woman's heart could reach out for such a man!",
+    "plot": "A police detective's violent nature keeps him from being a good cop.",
+    "cast": [
+      {
+        "name": "Dana Andrews",
+        "character": "Det. Sgt. Mark Dixon",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/gTZaqIS441ejTsQmfZff6SHvWja.jpg",
+        "tmdbId": 13578
+      },
+      {
+        "name": "Gene Tierney",
+        "character": "Morgan Taylor",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/sexaQ4TPHEnwaiEAGpJDGlmEjF3.jpg",
+        "tmdbId": 20124
+      },
+      {
+        "name": "Bert Freed",
+        "character": "Det. Sgt. Paul Klein",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/2TLuIMSx3NaCgfhoQBsicbdEIBE.jpg",
+        "tmdbId": 31503
+      },
+      {
+        "name": "Gary Merrill",
+        "character": "Tommy Scalise",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/sMmRlBwu1lS8qJW6t9iRNn8qBxA.jpg",
+        "tmdbId": 10608
+      },
+      {
+        "name": "Karl Malden",
+        "character": "Det. Lt. Thomas",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/njDua2jZ1X1f5SYLzpxDt0hIhYu.jpg",
+        "tmdbId": 9857
+      },
+      {
+        "name": "Tom Tully",
+        "character": "Jiggs Taylor",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/qi73NpsUzob7d7J1QedheooTZgE.jpg",
+        "tmdbId": 19414
+      },
+      {
+        "name": "Ruth Donnelly",
+        "character": "Martha",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/xg5Gq8nBGddGv4n2DQvgxZbtRNK.jpg",
+        "tmdbId": 30214
+      },
+      {
+        "name": "Craig Stevens",
+        "character": "Ken Paine",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/pUql174UjOqrMLcHyzwhdho2goq.jpg",
+        "tmdbId": 29643
+      }
+    ],
+    "backdropImages": [
+      "https://image.tmdb.org/t/p/w1280/baa8BwCJblUiVRmCEyo6Sw7yyfS.jpg",
+      "https://image.tmdb.org/t/p/w1280/tixnPjgzG13m9gZ5u8MwQlPAoWe.jpg",
+      "https://image.tmdb.org/t/p/w1280/3Pq5e4GpcpIJoKMTusO7Ntn3x0q.jpg",
+      "https://image.tmdb.org/t/p/w1280/5UvqamGeKGT6KbZ8c2GJxL3siyg.jpg",
+      "https://image.tmdb.org/t/p/w1280/qSBgbl5iM3gUbdgBihMoObc9R4B.jpg",
+      "https://image.tmdb.org/t/p/w1280/2xHaa3QMuis4u6BeOI82RAOWJ69.jpg"
+    ],
+    "crew": [
+      {
+        "name": "Otto Preminger",
+        "job": "Director",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/zmJuWBIbWURkB138eD9IPVzpAUt.jpg",
+        "tmdbId": 834
+      },
+      {
+        "name": "Ben Hecht",
+        "job": "Screenplay",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/uYYvAfPiSx5BoWA0CrUS32p3qI5.jpg",
+        "tmdbId": 4341
+      },
+      {
+        "name": "Joseph LaShelle",
+        "job": "Director of Photography",
+        "profileUrl": null,
+        "tmdbId": 4101
+      }
+    ],
+    "tmdbVersion": 4
+  },
   "tt0045564": {
     "imdbID": "tt0045564",
     "title": "The Blue Gardenia",
