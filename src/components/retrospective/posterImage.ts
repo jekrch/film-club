@@ -94,6 +94,8 @@ export type PosterFace =
           since: number;
           /** Each pick's number (their film's in the club's count) and name, in draft order. */
           picks: { number: number; name: string }[];
+          /** Their age twin, on the sideline, and their headshot. */
+          coach: { name: string; face: string | null } | null;
       }
     | {
           kind: 'character';
@@ -608,7 +610,9 @@ const bodyImages = (face: PosterFace): Promise<Loaded[]> => {
             : face.kind === 'age'
               ? // The twin's face last, after the shelf's.
                 [...face.shelf.map((f) => f.poster), face.twin?.face ?? null]
-              : [];
+              : face.kind === 'team'
+                ? [face.coach?.face ?? null]
+                : [];
     return Promise.all(posters.map((poster) => (poster ? loadImage(poster) : null)));
 };
 
@@ -915,22 +919,33 @@ const characterBody = (
 /** How many columns a team's roster runs to on the card. */
 export const rosterColumns = (picks: number): number => (picks > 4 ? 2 : 1);
 
+/** What goes before the coach's name on the card. */
+const COACH_LEAD = 'Coached by ';
+
 /**
  * The team's middle: what it is, its name as a title card, when it was
  * founded and how many it's drafted, then the roster, each pick's number in
- * their colour, in one column or two.
+ * their colour, in one column or two, and who coaches them, with the coach's
+ * face faded into the card's bottom corner as the age face has it.
  */
 const teamBody = (
     ctx: CanvasRenderingContext2D,
     face: Extract<PosterFace, { kind: 'team' }>,
     accent: string,
+    images: Loaded[],
     bottom: number
 ): Body => {
     const cx = WIDTH / 2;
     const columns = rosterColumns(face.picks.length);
     const rows = Math.ceil(face.picks.length / columns);
     const ROW_LH = 54;
-    const rosterTop = bottom - 70 - (rows - 1) * ROW_LH;
+    const coachY = bottom - 70;
+    const coachFace = face.coach ? images[0] : null;
+    ctx.font = FONTS.twin;
+    const coachName = face.coach
+        ? fitText(ctx, face.coach.name, WIDTH - 200 - ctx.measureText(COACH_LEAD).width)
+        : null;
+    const rosterTop = (coachName ? coachY - 84 : bottom - 70) - (rows - 1) * ROW_LH;
     const COLUMN_W = 420;
     const NUMBER_W = 82;
 
@@ -952,6 +967,11 @@ const teamBody = (
     const top = labelY - ascent(ctx, 'FANTASY TEAM');
 
     const draw = () => {
+        // The coach's face first, faded into the card's foot, under everything else.
+        if (coachFace) {
+            const { width: w, height: h, right, bottom: below } = TWIN_FACE;
+            drawFadedFace(ctx, coachFace, WIDTH - right - w, HEIGHT - below - h, TWIN_FACE);
+        }
         ctx.fillStyle = SLATE_400;
         ctx.font = FONTS.label;
         setTracking(ctx, 6);
@@ -983,6 +1003,15 @@ const teamBody = (
             ctx.font = FONTS.roster;
             ctx.fillText(nameText, x + NUMBER_W, y);
         });
+        if (coachName) {
+            ctx.font = FONTS.twin;
+            const leadW = ctx.measureText(COACH_LEAD).width;
+            const coachLeft = cx - (leadW + ctx.measureText(coachName).width) / 2;
+            ctx.fillStyle = SLATE_300;
+            ctx.fillText(COACH_LEAD, coachLeft, coachY);
+            ctx.fillStyle = SLATE_50;
+            ctx.fillText(coachName, coachLeft + leadW, coachY);
+        }
         ctx.textAlign = 'center';
     };
     return { top, draw };
@@ -1024,7 +1053,7 @@ export const renderPoster = async (content: PosterContent): Promise<RenderedPost
             : face.kind === 'age'
               ? ageBody(ctx, face, content.accent, images, BILLING_Y)
               : face.kind === 'team'
-                ? teamBody(ctx, face, content.accent, BILLING_Y)
+                ? teamBody(ctx, face, content.accent, images, BILLING_Y)
                 : characterBody(ctx, face, BILLING_Y);
 
     ctx.font = FONTS.year;

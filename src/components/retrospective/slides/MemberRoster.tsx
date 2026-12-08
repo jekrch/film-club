@@ -12,8 +12,8 @@ import { SettledContext, useArrival, useReading, useStill } from '../slideClock'
 import TeamPhoto from '../TeamPhoto';
 import { saveTeamName, useTeamName } from '../teamNames';
 import { prefersReducedMotion } from '../../../utils/motion';
-import { beat, formatScore, rosterSteps, rosterStrips } from './format';
-import { Headshot } from './shared';
+import { beat, formatScore, rosterSteps, rosterStrips, twinPortrait } from './format';
+import { TwinFace } from './MemberAge';
 
 interface MemberRosterProps {
     /** Whose team it is: who may rename it. */
@@ -141,7 +141,8 @@ const PILL =
  * club's count; then the roster read
  * down, each pick with their film, the year they were drafted and their
  * points (what the member scored the film); then their coach, their age
- * twin from the slide before. All their own: nobody else's team is on it.
+ * twin from the slide before, their face faded into the corner as it was
+ * there. All their own: nobody else's team is on it.
  *
  * Buttons under the name swap the photo and roster for how the team was
  * made (see {@link HowItWorks}), or for a new name for it (see
@@ -155,6 +156,7 @@ const MemberRoster: React.FC<MemberRosterProps> = ({ member, roster, accent }) =
     const { team, custom } = useTeamName(member, roster);
     const { status, canEditAs } = useClubAuth();
     const steps = rosterSteps(picks.length, !!coach);
+    const coachFace = coach && steps.coach !== null && twinPortrait(coach);
     const crowded = picks.length > 4;
     const [view, setView] = useState<View>('team');
     /** Whether anything's been opened, after which the team is simply there. */
@@ -180,7 +182,10 @@ const MemberRoster: React.FC<MemberRosterProps> = ({ member, roster, accent }) =
         transition: { duration: calm ? 0 : 0.35 },
     } as const;
     return (
-        <Slide glideKey={view}>
+        <Slide
+            glideKey={view}
+            backdrop={coachFace ? <TwinFace src={coachFace} step={steps.coach!} /> : undefined}
+        >
             <Reveal>
                 <Eyebrow color={accent}>Your fantasy team</Eyebrow>
             </Reveal>
@@ -342,18 +347,12 @@ const MemberRoster: React.FC<MemberRosterProps> = ({ member, roster, accent }) =
                             {coach && steps.coach !== null && (
                                 <Reveal step={steps.coach}>
                                     <div
-                                        className="flex items-center gap-3 border-t border-slate-100/10 sm:gap-4"
+                                        className="flex items-baseline gap-3 border-t border-slate-100/10 sm:gap-4"
                                         style={{
                                             marginTop: give('1rem', '0.5rem'),
                                             paddingTop: give('1rem', '0.5rem'),
                                         }}
                                     >
-                                        <Headshot
-                                            src={coach.profileUrl}
-                                            name={coach.name}
-                                            accent={accent}
-                                            size="h-10 w-10 sm:h-12 sm:w-12"
-                                        />
                                         <span className="min-w-0 flex-1">
                                             <span className="font-serif text-lg leading-tight text-slate-50 sm:text-xl">
                                                 {coach.name}
