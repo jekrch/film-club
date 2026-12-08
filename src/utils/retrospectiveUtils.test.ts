@@ -1,6 +1,7 @@
 import {
     buildClubRetrospective,
     buildMemberRetrospective,
+    logFilmsForPeople,
     busiestMonth,
     filmAge,
     leadOf,
@@ -1576,15 +1577,109 @@ describe('buildMemberRetrospective', () => {
     });
 
     it('reads taste across both sources, and countries from club films alone', () => {
-        const { taste, director } = jacob2026();
+        const { taste } = jacob2026();
         expect(taste!.genres[0]).toEqual({ name: 'Drama', count: 9 });
         expect(taste!.genres.find((g) => g.name === 'Horror')).toEqual({
             name: 'Horror',
             count: 2,
         });
         expect(taste!.countries.reduce((n, c) => n + c.count, 0)).toBe(7);
-        expect(director).toMatchObject({ name: 'John Carpenter', withClub: 0, onOwn: 2 });
-        expect(director!.imdbIDs).toHaveLength(2);
+    });
+
+    describe('people', () => {
+        const credits: Record<string, ListFilmSummary> = {
+            tt9000001: {
+                ...summaries.tt9000001,
+                crew: [
+                    { name: 'John Carpenter', job: 'Director', profileUrl: 'carpenter.jpg' },
+                    { name: 'Bill Lancaster', job: 'Screenplay' },
+                    { name: 'Dean Cundey', job: 'Director of Photography' },
+                ],
+                cast: [
+                    { name: 'Kurt Russell', character: 'MacReady' },
+                    { name: 'Maggie Cheung', character: 'A cameo' },
+                    { name: 'Old Footage', character: 'Self (archive footage)' },
+                ],
+            },
+            tt9000002: {
+                ...summaries.tt9000002,
+                crew: [
+                    { name: 'John Carpenter', job: 'Director' },
+                    { name: 'John Carpenter', job: 'Writer' },
+                    { name: 'Dean Cundey', job: 'Director of Photography' },
+                    { name: 'Dean Cundey', job: 'Story' },
+                ],
+                cast: [
+                    { name: 'Jamie Lee Curtis', character: 'Laurie' },
+                    { name: 'Kurt Russell', character: 'A cameo' },
+                    { name: 'Old Footage', character: 'Self (archive footage)' },
+                ],
+            },
+        };
+        const withCredits = (watched = sources.watched) =>
+            buildMemberRetrospective(2026, 'jacob', { ...sources, watched, credits }, NOW)!;
+
+        it('counts directors from the slim summaries, and cast from club films', () => {
+            const { people } = jacob2026();
+            expect(people!.directors).toEqual([
+                expect.objectContaining({ name: 'John Carpenter', withClub: 0, onOwn: 2 }),
+            ]);
+            // Irma Vep and Nadja, both with the club.
+            expect(people!.cast).toEqual([
+                expect.objectContaining({ name: 'Maggie Cheung', withClub: 2, onOwn: 0 }),
+            ]);
+        });
+
+        it('counts cast and crew from fetched credits, each person once', () => {
+            const { people } = withCredits();
+            // A writer-director is a director, and not counted again as a writer.
+            expect(people!.directors.map((p) => p.name)).toEqual(['John Carpenter']);
+            expect(people!.directors[0].profileUrl).toBe('carpenter.jpg');
+            // Club films and log films together; archive footage doesn't count.
+            expect(people!.cast).toEqual([
+                expect.objectContaining({ name: 'Maggie Cheung', withClub: 2, onOwn: 1 }),
+                expect.objectContaining({ name: 'Kurt Russell', withClub: 0, onOwn: 2 }),
+            ]);
+            expect(people!.cast[1].films.map((f) => [f.film.title, f.character])).toEqual([
+                ['The Thing', 'MacReady'],
+                ['Halloween', 'A cameo'],
+            ]);
+            // His scores: 8 on The Thing, 6 on Halloween; his log averages 7.
+            expect(people!.cast[1].films.map((f) => f.score)).toEqual([8, 6]);
+            expect(people!.cast[1].average).toBe(7);
+            expect(people!.logAverage).toBe(7);
+            const [cundey] = people!.crew;
+            expect(cundey).toMatchObject({
+                name: 'Dean Cundey',
+                roles: ['Writer', 'Cinematographer'],
+            });
+            expect(cundey.films.map((f) => [f.film.imdbID, f.roles])).toEqual([
+                ['tt9000001', ['Cinematographer']],
+                ['tt9000002', ['Writer', 'Cinematographer']],
+            ]);
+        });
+
+        it('needs more than three films on their log', () => {
+            const short = jacobLog.filter((e) => e.imdbID !== 'tt9000004');
+            expect(withCredits({ ...sources.watched, Jacob: short }).people).toBeNull();
+            // A rewatch is the same film again.
+            const rewatched = [...short, { ...short[0], watchDate: '2026-11-01' }];
+            expect(withCredits({ ...sources.watched, Jacob: rewatched }).people).toBeNull();
+        });
+
+        it('names the log films whose credits the page should fetch', () => {
+            expect(logFilmsForPeople(2026, 'jacob', sources).sort()).toEqual([
+                'tt9000001',
+                'tt9000002',
+                'tt9000004',
+            ]);
+            expect(
+                logFilmsForPeople(2026, 'jacob', {
+                    ...sources,
+                    watched: { Jacob: jacobLog.slice(1) },
+                })
+            ).toEqual([]);
+        });
     });
 
     it('collects their words', () => {

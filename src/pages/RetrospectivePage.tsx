@@ -5,6 +5,7 @@ import { PlayIcon } from '@heroicons/react/24/solid';
 import { SOUNDTRACKS, playOrder, soundtrackChoices } from '../config/retrospective';
 import { useResponses } from '../contexts/ResponsesContext';
 import { useTrophies } from '../contexts/TrophiesContext';
+import { useFullFilmSummaries } from '../hooks/useFullFilmSummaries';
 import { useSoundtrack } from '../hooks/useSoundtrack';
 import { ALL_MEMBERS, useWatchedLog } from '../hooks/useWatchedLog';
 import { filmData } from '../types/film';
@@ -16,6 +17,7 @@ import { yearArt } from '../utils/retrospectiveArt';
 import {
     buildClubRetrospective,
     buildMemberRetrospective,
+    logFilmsForPeople,
     memberYears,
     yearsWithData,
     type RetrospectiveSources,
@@ -293,12 +295,20 @@ const RetrospectivePage: React.FC = () => {
         () => (Number.isNaN(year) || memberName ? null : buildClubRetrospective(year, sources)),
         [year, memberName, sources]
     );
+    // A member's people slide counts the cast and crew of their log films,
+    // which the bundle doesn't carry: fetched once the log is long enough.
+    const peopleIds = useMemo(
+        () =>
+            Number.isNaN(year) || !memberName ? [] : logFilmsForPeople(year, memberName, sources),
+        [year, memberName, sources]
+    );
+    const { summaries: credits, ready: creditsReady } = useFullFilmSummaries(peopleIds);
     const mine = useMemo(
         () =>
             Number.isNaN(year) || !memberName
                 ? null
-                : buildMemberRetrospective(year, memberName, sources),
-        [year, memberName, sources]
+                : buildMemberRetrospective(year, memberName, { ...sources, credits }),
+        [year, memberName, sources, credits]
     );
 
     const accent = COPPER;
@@ -407,8 +417,10 @@ const RetrospectivePage: React.FC = () => {
         setIris(rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : null);
     }, []);
     const slideParam = params.get('slide');
-    // Held until the logs are in, so a linked slide is counted in the full deck.
-    const playing = started && slideParam !== null && slides.length > 0 && logsReady;
+    // Held until the logs and their films' credits are in, so a linked slide
+    // is counted in the full deck.
+    const playing =
+        started && slideParam !== null && slides.length > 0 && logsReady && creditsReady;
     const index = Math.min(Math.max((Number(slideParam) || 1) - 1, 0), slides.length - 1);
 
     const setSlide = useCallback(
@@ -531,7 +543,7 @@ const RetrospectivePage: React.FC = () => {
     }
 
     const title = mine ? `${mine.member.name}'s ${year}` : String(year);
-    // Play was pressed, and the deck is waiting on the logs to open.
+    // Play was pressed, and the deck is waiting on the logs (and credits) to open.
     const waiting = started && slideParam !== null && !playing;
 
     return (

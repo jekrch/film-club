@@ -62,8 +62,9 @@ import { getClubTrophies, groupByRecipient, groupTrophies, type MemberTrophy } f
  * **The club/personal divide.** The sources keep `films` and `watched` apart,
  * and so do the outputs: a member's count is two figures, not a total with a
  * flag, and no log entry is ever handed to a function that takes `Film`. The
- * two meet only in a member's taste and director, through {@link TasteInput},
- * which both are mapped *into* — the same move `FrameSource` makes for art.
+ * two meet only in a member's taste, through {@link TasteInput}, and their
+ * people, through {@link FilmCredit}: both sources are mapped *into* those, the
+ * same move `FrameSource` makes for art.
  *
  * **Empty is null.** Each field of a report is one slide, and a slide with
  * nothing to say for that year is null rather than a zero. The page renders the
@@ -81,6 +82,13 @@ export interface RetrospectiveSources {
     watched: WatchedLog;
     /** Summaries for logged films that aren't club films. */
     summaries: Record<string, ListFilmSummary>;
+    /**
+     * Whole summaries, cast and crew included, for the log films
+     * {@link logFilmsForPeople} names. The bundled `summaries` are a slim
+     * index without either, so the page fetches these; without them a log
+     * film counts toward its directors and writers alone.
+     */
+    credits?: Record<string, ListFilmSummary>;
     /** `trophies.json`'s `films` map, live where the page has it. */
     trophies: Record<string, Trophy[]>;
     responses: ResponsesFile;
@@ -219,6 +227,35 @@ export interface RetrospectiveReview {
 export interface FutureReview extends RetrospectiveReview {
     writtenAt: string;
 }
+
+/** Someone on more than one of a member's films in the year. */
+export interface RepeatPerson {
+    name: string;
+    /** What they did on those films: `Director`, `Actor`, `Writer`, `Cinematographer`. */
+    roles: PersonJob[];
+    /** Films watched with the club, and on their own, each film once. */
+    withClub: number;
+    onOwn: number;
+    /** Those films, in the order they watched them: club films first. */
+    films: RepeatFilm[];
+    /** The member's average score across those films; null with fewer than two scored. */
+    average: number | null;
+    /** TMDb headshot from one of those films, when any has one. */
+    profileUrl: string | null;
+}
+
+/** One of a {@link RepeatPerson}'s films, and what they did on it. */
+export interface RepeatFilm {
+    film: WorldFilm;
+    withClub: boolean;
+    /** The member's score: their club score on a club film, else their log's latest. */
+    score: number | null;
+    roles: PersonJob[];
+    /** Who they played, when they acted and the cast names the part. */
+    character?: string;
+}
+
+export type PersonJob = 'Director' | 'Actor' | 'Writer' | 'Cinematographer';
 
 /** One person's work on one film, as the film's credits list it. */
 export interface Credit {
@@ -621,12 +658,18 @@ export interface MemberRetrospective {
         countries: Tally[];
     } | null;
 
-    director: {
-        name: string;
-        withClub: number;
-        onOwn: number;
-        /** Their films among the member's year, for finding a headshot. */
-        imdbIDs: string[];
+    /**
+     * The people on more than one of their films this year, club and logged
+     * together: directors, then actors, then writers and cinematographers,
+     * each person under the first of those they qualify for. Null with too
+     * short a log ({@link PEOPLE_MIN_LOG}) or nobody twice.
+     */
+    people: {
+        directors: RepeatPerson[];
+        cast: RepeatPerson[];
+        crew: RepeatPerson[];
+        /** Their average across every score on their log this year, to measure each person against. */
+        logAverage: number | null;
     } | null;
 
     words: {
@@ -952,7 +995,7 @@ const offDocketLogs = (
 // ---------------------------------------------------------------------------
 
 /**
- * What taste and director slides read from a film, whichever source it came
+ * What the taste slide reads from a film, whichever source it came
  * from. Both a `Film` and a {@link LoggedFilm} are mapped into this, so neither
  * reaches a function written for the other.
  */
@@ -961,7 +1004,6 @@ interface TasteInput {
     imdbID: string;
     genres: string[];
     decade: string | null;
-    directors: string[];
     /** Club films only. */
     country: string | null;
 }
@@ -971,7 +1013,6 @@ const tasteOfFilm = (film: Film): TasteInput => ({
     imdbID: film.imdbID,
     genres: listed(film.genre),
     decade: decadeOf(film.year),
-    directors: listed(film.director),
     country: listed(film.country)[0] ?? null,
 });
 
@@ -980,9 +1021,209 @@ const tasteOfLogged = (logged: LoggedFilm): TasteInput => ({
     imdbID: logged.imdbID,
     genres: listed(logged.genre),
     decade: decadeOf(logged.year),
-    directors: listed(logged.director),
     country: null,
 });
+
+// ---------------------------------------------------------------------------
+// People: who a member kept coming back to
+// ---------------------------------------------------------------------------
+
+/**
+ * How many different films a member's log needs in the year before their
+ * people are counted. With fewer, "twice" is mostly the club's films
+ * crediting someone twice, which the club's own deck already says.
+ */
+export const PEOPLE_MIN_LOG = 4;
+
+/**
+ * How far down the billing an actor counts: where CI caps a log film's cast,
+ * so a club film's longer cast doesn't count for more than a log film's.
+ */
+const CAST_DEPTH = 8;
+
+/** People shown in each of directors, cast and crew. */
+const PEOPLE_LIMIT = 3;
+
+/** A log film's TMDb crew jobs, as the slide names them; others aren't counted. */
+const CREW_JOBS: Record<string, PersonJob> = {
+    Director: 'Director',
+    Screenplay: 'Writer',
+    Writer: 'Writer',
+    Story: 'Writer',
+    'Director of Photography': 'Cinematographer',
+};
+
+/** One person's job on one film, whichever source credited it. */
+interface FilmCredit {
+    name: string;
+    job: PersonJob;
+    profileUrl: string | null;
+    character?: string;
+}
+
+/** An actor's credit, with the part when the cast names one. */
+const actorCredit = (
+    name: string,
+    character: string | null | undefined,
+    profileUrl: string | null
+): FilmCredit => {
+    const part = character?.trim();
+    return part
+        ? { name: name.trim(), job: 'Actor', profileUrl, character: part }
+        : { name: name.trim(), job: 'Actor', profileUrl };
+};
+
+/** OMDb's names, without the "(screenplay)" it sometimes adds after one. */
+const namesIn = (field: string | null | undefined): string[] =>
+    listed(field)
+        .map((name) => name.replace(/\s*\([^)]*\)/g, '').trim())
+        .filter(Boolean);
+
+/** The top of a cast, without anyone there only in archive footage or uncredited. */
+const billed = <T extends { name?: string | null; character?: string | null }>(
+    cast: T[] | undefined
+): (T & { name: string })[] =>
+    (cast ?? [])
+        .slice(0, CAST_DEPTH)
+        .filter(
+            (c): c is T & { name: string } => !!c.name?.trim() && !NOT_CAST.test(c.character ?? '')
+        );
+
+/**
+ * A club film's people. Only the jobs a log film's summary also credits, so a
+ * club film's editor or composer doesn't count where a log film's can't.
+ */
+const creditsOfClubFilm = (film: Film): FilmCredit[] => {
+    const profile = (name: string) =>
+        film.personProfiles?.[name.trim().toLowerCase()]?.profileUrl ?? null;
+    const named = (field: string | undefined, job: PersonJob): FilmCredit[] =>
+        namesIn(field).map((name) => ({ name, job, profileUrl: profile(name) }));
+    const cast: FilmCredit[] = film.cast?.length
+        ? billed(film.cast).map((c) =>
+              actorCredit(c.name, c.character, c.profileUrl ?? profile(c.name))
+          )
+        : named(film.actors, 'Actor');
+    return [
+        ...named(film.director, 'Director'),
+        ...cast,
+        ...named(film.writer, 'Writer'),
+        ...named(film.cinematographer, 'Cinematographer'),
+    ];
+};
+
+/**
+ * A log film's people, from its whole summary: TMDb's crew and cast, and
+ * OMDb's director and writer where TMDb credits none. A slim summary has only
+ * the OMDb names.
+ */
+const creditsOfSummary = (summary: ListFilmSummary): FilmCredit[] => {
+    const crew = (summary.crew ?? []).flatMap((c): FilmCredit[] => {
+        const job = c.job ? CREW_JOBS[c.job] : undefined;
+        const name = c.name?.trim();
+        return job && name ? [{ name, job, profileUrl: c.profileUrl ?? null }] : [];
+    });
+    const credited = (job: PersonJob) => crew.some((c) => c.job === job);
+    const fallback = (field: string | null | undefined, job: PersonJob): FilmCredit[] =>
+        credited(job) ? [] : namesIn(field).map((name) => ({ name, job, profileUrl: null }));
+    return [
+        ...crew,
+        ...fallback(summary.director, 'Director'),
+        ...fallback(summary.writer, 'Writer'),
+        ...billed(summary.cast).map((c) => actorCredit(c.name, c.character, c.profileUrl ?? null)),
+    ];
+};
+
+/**
+ * The people on two or more of these films, in three groups. Each film counts
+ * once per person however many jobs they had on it, and each person appears
+ * once, in the first group they make: a writer-director among the directors,
+ * not again among the writers.
+ */
+const repeatPeople = (
+    films: { film: WorldFilm; withClub: boolean; score: number | null; credits: FilmCredit[] }[],
+    logAverage: number | null
+): MemberRetrospective['people'] => {
+    interface Tallied {
+        name: string;
+        /** By imdbID, in the films' order. */
+        on: Map<string, RepeatFilm>;
+        profileUrl: string | null;
+    }
+    const people = new Map<string, Tallied>();
+    films.forEach(({ film, withClub, score, credits }) =>
+        credits.forEach(({ name, job, profileUrl, character }) => {
+            const key = name.toLowerCase();
+            const person = people.get(key) ?? { name, on: new Map(), profileUrl: null };
+            const on = person.on.get(film.imdbID) ?? { film, withClub, score, roles: [] };
+            if (!on.roles.includes(job)) on.roles.push(job);
+            if (character && !on.character) on.character = character;
+            person.on.set(film.imdbID, on);
+            person.profileUrl ??= profileUrl;
+            people.set(key, person);
+        })
+    );
+
+    const placed = new Set<string>();
+    const group = (jobs: PersonJob[]): RepeatPerson[] => {
+        const ranked = [...people.entries()]
+            .filter(([key]) => !placed.has(key))
+            .map(([key, person]) => ({
+                key,
+                person,
+                films: [...person.on.values()]
+                    .filter((f) => f.roles.some((role) => jobs.includes(role)))
+                    .map((f) => ({ ...f, roles: jobs.filter((job) => f.roles.includes(job)) })),
+            }))
+            .filter(({ films }) => films.length >= 2)
+            .sort(
+                (a, b) =>
+                    b.films.length - a.films.length || a.person.name.localeCompare(b.person.name)
+            )
+            .slice(0, PEOPLE_LIMIT);
+        return ranked.map(({ key, person, films }) => {
+            placed.add(key);
+            const withClub = films.filter((f) => f.withClub).length;
+            const scores = films.map((f) => f.score).filter(validScore);
+            return {
+                name: person.name,
+                roles: jobs.filter((job) => films.some((f) => f.roles.includes(job))),
+                withClub,
+                onOwn: films.length - withClub,
+                films,
+                average: scores.length >= 2 ? mean(scores) : null,
+                profileUrl: person.profileUrl,
+            };
+        });
+    };
+    const directors = group(['Director']);
+    const cast = group(['Actor']);
+    const crew = group(['Writer', 'Cinematographer']);
+    return directors.length || cast.length || crew.length
+        ? { directors, cast, crew, logAverage }
+        : null;
+};
+
+/**
+ * The films on a member's log in the year whose cast and crew the page has to
+ * fetch for {@link RetrospectiveSources.credits}: the ones that aren't club
+ * films, and none when the log is too short for people to be counted.
+ */
+export const logFilmsForPeople = (
+    year: number,
+    memberName: string,
+    sources: Pick<RetrospectiveSources, 'films' | 'watched'>
+): string[] => {
+    const ids = [
+        ...new Set(
+            logOf(sources.watched, memberName)
+                .filter((entry) => logYear(entry) === year)
+                .map((entry) => entry.imdbID)
+        ),
+    ];
+    if (ids.length < PEOPLE_MIN_LOG) return [];
+    const clubIds = new Set(sources.films.map((film) => film.imdbID));
+    return ids.filter((id) => !clubIds.has(id));
+};
 
 // ---------------------------------------------------------------------------
 // Reviews and reactions
@@ -2807,7 +3048,7 @@ export const buildMemberRetrospective = (
           }
         : null;
 
-    // Taste and director
+    // Taste
     const inputs: TasteInput[] = [...club.map(tasteOfFilm), ...log.map(tasteOfLogged)];
     const genres = tally(inputs.flatMap((t) => t.genres));
     const decades = tally(inputs.map((t) => t.decade).filter((d): d is string => !!d));
@@ -2815,29 +3056,54 @@ export const buildMemberRetrospective = (
     const taste: MemberRetrospective['taste'] =
         genres.length || decades.length || countries.length ? { genres, decades, countries } : null;
 
-    const directorCounts = new Map<string, NonNullable<MemberRetrospective['director']>>();
-    inputs.forEach((t) =>
-        t.directors.forEach((director) => {
-            const key = director.toLowerCase();
-            const entry = directorCounts.get(key) ?? {
-                name: director,
-                withClub: 0,
-                onOwn: 0,
-                imdbIDs: [],
-            };
-            if (t.source === 'club') entry.withClub++;
-            else entry.onOwn++;
-            if (!entry.imdbIDs.includes(t.imdbID)) entry.imdbIDs.push(t.imdbID);
-            directorCounts.set(key, entry);
-        })
-    );
-    const director =
-        [...directorCounts.values()]
-            .filter((d) => d.withClub + d.onOwn >= 2)
-            .sort(
-                (a, b) =>
-                    b.withClub + b.onOwn - (a.withClub + a.onOwn) || a.name.localeCompare(b.name)
-            )[0] ?? null;
+    // People
+    // Each film once: a club film they also logged is a club film, and a
+    // rewatch is the same film.
+    const loggedIds = new Set(log.map((l) => l.imdbID));
+    const clubIds = new Set(club.map((film) => film.imdbID));
+    const peopleFilms = [
+        ...club.map((film) => ({
+            film: worldFilmOf(film),
+            withClub: true,
+            score: scoreOf(film),
+            credits: creditsOfClubFilm(film),
+        })),
+        ...[...loggedIds]
+            .filter((id) => !clubIds.has(id))
+            .map((id) => {
+                const entries = log.filter((l) => l.imdbID === id);
+                const logged = entries[0];
+                // Their latest word on it, the log being earliest first.
+                const score =
+                    entries
+                        .map((l) => l.entry.score)
+                        .filter(validScore)
+                        .pop() ?? null;
+                const clubFilm = clubIndex.get(id);
+                const summary = sources.credits?.[id] ?? findFilmSummary(id, sources.summaries);
+                return {
+                    film: {
+                        imdbID: id,
+                        title: logged.title ?? id,
+                        year: logged.year,
+                        poster: logged.poster,
+                        stills: logged.stills,
+                        isClubFilm: logged.isClubFilm,
+                    },
+                    withClub: false,
+                    score,
+                    credits: clubFilm
+                        ? creditsOfClubFilm(clubFilm)
+                        : summary
+                          ? creditsOfSummary(summary)
+                          : [],
+                };
+            }),
+    ];
+    const people =
+        loggedIds.size >= PEOPLE_MIN_LOG
+            ? repeatPeople(peopleFilms, mean(log.map((l) => l.entry.score).filter(validScore)))
+            : null;
 
     // Words
     const reviews = [
@@ -2929,7 +3195,7 @@ export const buildMemberRetrospective = (
         standout: memberStandoutIn(year, member, sources),
         log: logSlide,
         taste,
-        director,
+        people,
         words,
         trophies,
         lists: made.length ? made : null,

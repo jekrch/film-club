@@ -2,7 +2,8 @@ import type { TargetAndTransition } from 'framer-motion';
 import type { Film } from '../../../types/film';
 import { prefersReducedMotion } from '../../../utils/motion';
 import { memberSlug } from '../../../types/watched';
-import type { FantasyRoster, Standout } from '../../../utils/retrospectiveUtils';
+import type { FantasyRoster, RepeatPerson, Standout } from '../../../utils/retrospectiveUtils';
+import { getPersonProfileByName } from '../../../utils/personUtils';
 import { isImageSource } from '../../../utils/imageUrl';
 import { FILM_AGE } from '../../../config/retrospective';
 import type { TeamStripArt } from '../posterImage';
@@ -128,6 +129,30 @@ export const oneByOne = (
 /** The faces slide: each face, then the films they were on, one at a time. */
 export const faceSteps = (creditCounts: number[]) =>
     oneByOne(creditCounts, { every: 1, next: 1.2 });
+
+/** Posters shown for the first person, and for each after; the rest are a count. */
+const LEAD_POSTERS = 5;
+const POSTERS = 4;
+
+/** The posters a person shows, before the "+2" for the rest. */
+export const shownFilms = (person: RepeatPerson, lead: boolean): number =>
+    Math.min(person.films.length, lead ? LEAD_POSTERS : POSTERS);
+
+/**
+ * When each person on a member's people slide and each of their posters
+ * comes in, at the club's faces' pace, then the verdict line under them. The
+ * deck holds the slide until the last.
+ */
+export const peopleSteps = (people: RepeatPerson[]) => {
+    const steps = faceSteps(people.map((person, i) => shownFilms(person, i === 0)));
+    // The line weighing them against the member's log, once everyone's in.
+    const verdict = steps.last + 1.4;
+    return { people: steps.people, verdict, last: verdict };
+};
+
+/** Where a headshot comes from: their film's credits, failing that the club's index. */
+export const headshotOf = (person: RepeatPerson): string | null =>
+    person.profileUrl ?? getPersonProfileByName(person.name)?.profileUrl ?? null;
 
 /**
  * The returning slide: each person with this year's credits, then their

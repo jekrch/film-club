@@ -32,6 +32,7 @@ import MemberClosing from './slides/MemberClosing';
 import MemberCount from './slides/MemberCount';
 import MemberFavourites from './slides/MemberFavourites';
 import MemberLog from './slides/MemberLog';
+import MemberPeople from './slides/MemberPeople';
 import MemberPicks from './slides/MemberPicks';
 import MemberRoster from './slides/MemberRoster';
 import MemberScores from './slides/MemberScores';
@@ -45,9 +46,11 @@ import WordsSlide from './slides/WordsSlide';
 import {
     faceSteps,
     headshotFor,
+    headshotOf,
     holdFor,
     isScoreStandout,
     offDocketSteps,
+    peopleSteps,
     returningSteps,
     rosterSteps,
     rosterStrips,
@@ -510,9 +513,33 @@ export const memberDeck = (
     add(
         !!report.taste && {
             id: 'taste',
-            node: <MemberTaste taste={report.taste} director={report.director} accent={accent} />,
+            node: <MemberTaste taste={report.taste} accent={accent} />,
         }
     );
+    // Who they kept coming back to: a slide each for directors, actors, and
+    // writers and cinematographers, where any came back.
+    (['directors', 'cast', 'crew'] as const).forEach((kind) => {
+        const people = report.people?.[kind] ?? [];
+        if (!people.length) return;
+        const films = people.flatMap((person) => person.films.map((f) => f.film));
+        const reel = stillsOfFilms([...new Map(films.map((f) => [f.imdbID, f])).values()]);
+        slides.push({
+            id: kind,
+            images: [...people.map(headshotOf).filter(isImageSource), ...postersOf(films)],
+            reel,
+            stills: reel,
+            holdMs: holdFor(peopleSteps(people).last),
+            node: (
+                <MemberPeople
+                    kind={kind}
+                    people={people}
+                    logAverage={report.people!.logAverage}
+                    reel={reel}
+                    accent={accent}
+                />
+            ),
+        });
+    });
     if (report.words) {
         const clips = report.words.highlights;
         slides.push({
