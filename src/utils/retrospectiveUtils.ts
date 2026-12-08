@@ -1,4 +1,5 @@
 import {
+    AGE_TWIN_STARS,
     CHARACTER_FILMS,
     CLUB_YEARS,
     DEFAULT_WELCOME,
@@ -8,12 +9,13 @@ import {
     PLAYING_THEMSELVES,
     WORDS_NEVER_FIRST,
     WELCOMES,
+    type AgeTwinStar,
     type FeaturedReview,
 } from '../config/retrospective';
 import { findFilmSummary } from '../api/filmSummaries';
 import { fantasyTeam, generatedTeam, type TeamNaming } from './fantasyTeam';
-import type { ClubRating, Film } from '../types/film';
-import type { FilmListDefinition, ListFilmSummary } from '../types/list';
+import type { ClubRating, Film, PersonInfo } from '../types/film';
+import type { FilmListDefinition, ListCastMember, ListFilmSummary } from '../types/list';
 import {
     clubThreadId,
     listThreadId,
@@ -41,6 +43,7 @@ import {
     isPodFilm,
     parseWatchDate,
 } from './filmUtils';
+import { getPersonInfo } from './personUtils';
 import { addedLate } from './ratingUtils';
 import { calculateMemberStats, parseRuntime } from './statUtils';
 import { getClubTrophies, groupByRecipient, groupTrophies, type MemberTrophy } from './trophyUtils';
@@ -157,6 +160,28 @@ export interface FilmAge {
     span: { from: number; to: number };
     /** Their three highest scored of those films, highest first, with their scores. */
     shelf: { film: WorldFilm; score: number }[];
+    /** A star their age, from the films they'd seen where there is one (see {@link ageTwin}). */
+    twin: AgeTwin | null;
+}
+
+/**
+ * An actor the same age as a member's film age, and the film they saw them
+ * in, or, for a star they hadn't, the one the star is best known for.
+ */
+export interface AgeTwin {
+    name: string;
+    /** Their age: the film age itself, or the nearest anyone was when nobody was it. */
+    age: number;
+    profileUrl: string | null;
+    film: Pick<WorldFilm, 'title' | 'year'>;
+    /** True when it's a film the member scored. */
+    seen: boolean;
+}
+
+/** A log film a member scored, with its cast, for {@link ageTwin}. */
+export interface LoggedCast {
+    film: WorldFilm;
+    cast: ListCastMember[];
 }
 
 /** The lead of a member's favourite film, as their character for the year. */
@@ -2329,7 +2354,7 @@ export interface AgeInput<T> {
 export const filmAge = <T>(
     inputs: AgeInput<T>[],
     reportYear: number
-): (Omit<FilmAge, 'shelf'> & { shelf: { item: T; score: number }[] }) | null => {
+): (Omit<FilmAge, 'shelf' | 'twin'> & { shelf: { item: T; score: number }[] }) | null => {
     const liked = inputs.filter(
         (i) =>
             Number.isFinite(i.released) &&
@@ -2367,6 +2392,144 @@ export const filmAge = <T>(
         span: { from: Math.min(...released), to: Math.max(...released) },
         shelf,
     };
+};
+
+/** Someone's age on a day, from a `YYYY-MM-DD` birthday; null when it doesn't parse. */
+export const ageOn = (birthday: string, on: Date): number | null => {
+    const [y, m, d] = birthday.split('-').map((n) => parseInt(n, 10));
+    if (!y || !m || !d) return null;
+    const before = on.getUTCMonth() + 1 < m || (on.getUTCMonth() + 1 === m && on.getUTCDate() < d);
+    return on.getUTCFullYear() - y - (before ? 1 : 0);
+};
+
+/** The furthest from a film age an age twin may be, when nobody is it exactly. */
+const TWIN_REACH = 10;
+
+/**
+ * What a twin gives up in the ranking, in years of age: a star
+ * (`AGE_TWIN_STARS`) the member hadn't seen in anything, against one they
+ * had (under a year, so it only settles a tie); and anyone who isn't a star,
+ * against a star they'd seen.
+ */
+const TWIN_UNSEEN = 0.5;
+const TWIN_NOT_STAR = 3;
+
+/**
+ * The actor nearest `age` on `on`, steered to stars: one of `stars` in a film
+ * the member scored (a club film in `films`, or a log film in `logged`), with
+ * the film they're best known from among them; failing one their age, any of
+ * `stars` their age, with the film `stars` names; failing that, the nearest
+ * star either way, then anyone from those films. Null when nobody is within {@link TWIN_REACH} years.
+ *
+ * Ranked by how far they are from `age`, plus {@link TWIN_UNSEEN} for a star
+ * they hadn't seen and {@link TWIN_NOT_STAR} for anyone else, so their age
+ * comes first: a star they hadn't seen who's exactly it beats one they had a
+ * year off, and any star beats anyone else their age.
+ *
+ * Ties go to the better known by how often and how high they're billed on
+ * films people have seen: each film adds its IMDb votes over their place in
+ * its billing, so a lead in a famous film outweighs a bit part in one, and two
+ * films outweigh one. A log film has no votes, so counts by billing alone.
+ * Only the living count, and outside `stars`, only those whose birthday TMDb
+ * has.
+ */
+export const ageTwin = (
+    films: Film[],
+    age: number,
+    on: Date,
+    {
+        logged = [],
+        stars = AGE_TWIN_STARS,
+        personOf = getPersonInfo,
+    }: {
+        logged?: LoggedCast[];
+        stars?: AgeTwinStar[];
+        personOf?: (tmdbId: number) => PersonInfo | undefined;
+    } = {}
+): AgeTwin | null => {
+    const starOf = new Map(stars.map((star) => [star.tmdbId, star]));
+    const known = new Map<
+        number,
+        {
+            name: string;
+            age: number;
+            profileUrl: string | null;
+            weight: number;
+            best: number;
+            film: AgeTwin['film'];
+            seen: boolean;
+            star: boolean;
+        }
+    >();
+    const credit = (tmdbId: number, face: string | null, film: AgeTwin['film'], weight: number) => {
+        const star = starOf.get(tmdbId);
+        const person = star ? undefined : personOf(tmdbId);
+        const birthday = star?.birthday ?? person?.birthday;
+        const theirs = birthday ? ageOn(birthday, on) : null;
+        if (theirs === null || Math.abs(theirs - age) > TWIN_REACH) return;
+        if (person?.deathday && new Date(person.deathday) <= on) return;
+        const had = known.get(tmdbId);
+        if (!had) {
+            known.set(tmdbId, {
+                name: star?.name ?? person!.name,
+                age: theirs,
+                profileUrl: star?.profileUrl ?? person?.profileUrl ?? face,
+                weight,
+                best: weight,
+                film,
+                seen: true,
+                star: !!star,
+            });
+            return;
+        }
+        had.weight += weight;
+        if (weight > had.best) Object.assign(had, { best: weight, film });
+    };
+    films.forEach((film) => {
+        const votes = parseInt((film.imdbVotes ?? '').replace(/,/g, ''), 10) || 0;
+        const world = worldFilmOf(film);
+        billed(film.cast).forEach((c, place) => {
+            const profile = film.personProfiles?.[c.name.trim().toLowerCase()];
+            if (profile?.tmdbId === undefined) return;
+            // One vote's worth more, so a film with none still counts by billing.
+            credit(profile.tmdbId, profile.profileUrl ?? null, world, (votes + 1) / (place + 1));
+        });
+    });
+    logged.forEach(({ film, cast }) =>
+        billed(cast).forEach((c, place) => {
+            if (c.tmdbId == null) return;
+            credit(c.tmdbId, c.profileUrl ?? null, film, 1 / (place + 1));
+        })
+    );
+    stars.forEach((star) => {
+        if (known.has(star.tmdbId)) return;
+        const theirs = ageOn(star.birthday, on);
+        if (theirs === null || Math.abs(theirs - age) > TWIN_REACH) return;
+        known.set(star.tmdbId, {
+            name: star.name,
+            age: theirs,
+            profileUrl: star.profileUrl,
+            weight: 0,
+            best: 0,
+            film: star.knownFor,
+            seen: false,
+            star: true,
+        });
+    });
+    const cost = (c: { age: number; seen: boolean; star: boolean }) =>
+        Math.abs(c.age - age) + (c.seen ? 0 : TWIN_UNSEEN) + (c.star ? 0 : TWIN_NOT_STAR);
+    const top = [...known.values()].sort(
+        (a, b) => cost(a) - cost(b) || b.weight - a.weight || a.name.localeCompare(b.name)
+    )[0];
+    return top
+        ? {
+              name: top.name,
+              age: top.age,
+              profileUrl: top.profileUrl,
+              film: { title: top.film.title, year: top.film.year },
+              seen: top.seen,
+          }
+        : null;
 };
 
 /** Parts a lead never is: a film's credits for someone playing themselves. */
@@ -2465,7 +2628,16 @@ const rosterThrough = (
         });
     if (roster.length < 3) return null;
     const first = clubIndex.get(roster[0].character.film.imdbID);
-    const { name: team, generated, custom, naming } = fantasyTeam(member, first ?? {});
+    const {
+        name: team,
+        generated,
+        custom,
+        naming,
+    } = fantasyTeam(
+        member,
+        first ?? {},
+        sources.members.map((m) => m.name)
+    );
     return { team, generated, custom, naming, picks: roster };
 };
 
@@ -2493,7 +2665,11 @@ export const givenTeamName = (
     for (const year of memberYears(member.name, sources)) {
         const character = characterIn(year, member.name, sources, clubIndex);
         if (character) {
-            return generatedTeam(member.name, clubIndex.get(character.film.imdbID) ?? {}).name;
+            return generatedTeam(
+                member.name,
+                clubIndex.get(character.film.imdbID) ?? {},
+                members.map((m) => m.name)
+            ).name;
         }
     }
     return null;
@@ -3132,6 +3308,8 @@ export const buildMemberRetrospective = (
     // each: the club's score where they did both, else their latest log's.
     const ageInputs: AgeInput<WorldFilm>[] = [];
     const counted = new Set<string>();
+    // The log films whose cast the page fetched (see `logFilmsForPeople`).
+    const loggedCasts: LoggedCast[] = [];
     sources.films.forEach((film) => {
         const watched = clubYear(film);
         const score = scoreOf(film);
@@ -3153,24 +3331,36 @@ export const buildMemberRetrospective = (
             const logged = resolveLogged(name, entry, sources, clubIndex);
             if (!logged.title) return;
             counted.add(entry.imdbID);
+            const item: WorldFilm = {
+                imdbID: logged.imdbID,
+                title: logged.title,
+                year: logged.year,
+                poster: logged.poster,
+                stills: logged.stills,
+                isClubFilm: logged.isClubFilm,
+            };
+            const cast = sources.credits?.[entry.imdbID]?.cast;
+            if (cast?.length) loggedCasts.push({ film: item, cast });
             ageInputs.push({
-                item: {
-                    imdbID: logged.imdbID,
-                    title: logged.title,
-                    year: logged.year,
-                    poster: logged.poster,
-                    stills: logged.stills,
-                    isClubFilm: logged.isClubFilm,
-                },
+                item,
                 released: parseInt(logged.year ?? '', 10),
                 score: entry.score,
                 ago: year - watched,
             });
         });
     const aged = filmAge(ageInputs, year);
+    // How old the twin is today, or was at the end of a year gone by, as the
+    // film age is: from the films they'd scored by then, club or logged.
+    const ageDay = year >= now.getFullYear() ? now : new Date(Date.UTC(year, 11, 31));
     const age: FilmAge | null = aged && {
         ...aged,
         shelf: aged.shelf.map(({ item, score }) => ({ film: item, score })),
+        twin: ageTwin(
+            sources.films.filter((film) => counted.has(film.imdbID) && clubYear(film) !== null),
+            aged.age,
+            ageDay,
+            { logged: loggedCasts }
+        ),
     };
 
     const character = characterIn(year, name, sources, clubIndex);

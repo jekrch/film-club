@@ -45,14 +45,13 @@ const pick = (year: number, number: number, name: string) => ({
 });
 
 const roster = (own?: string): FantasyRoster => ({
-    team: own ?? 'Leigh United',
-    generated: 'Leigh United',
+    team: own ?? 'Leigh Champs',
+    generated: 'Leigh Champs',
     custom: !!own,
     naming: {
         director: 'Mike Leigh',
         surname: 'Leigh',
-        country: 'United Kingdom',
-        clubs: ['Leigh United', 'Leigh Hotspur'],
+        mascot: 'Champs',
     },
     picks: [pick(2020, 1, 'Johnny'), pick(2021, 29, 'Monsieur Hulot'), pick(2022, 39, 'Tom')],
 });
@@ -98,7 +97,7 @@ describe('MemberRoster', () => {
         renderSlide();
         fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
         const field = await screen.findByRole('textbox', { name: 'Team name' });
-        expect(field).toHaveValue('Leigh United');
+        expect(field).toHaveValue('Leigh Champs');
         fireEvent.change(field, { target: { value: '  Real   Criterion ' } });
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -115,16 +114,16 @@ describe('MemberRoster', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'How this team was picked' }));
         await screen.findByText(/You named this one yourself/);
-        expect(screen.getByText(/it would be Leigh United/)).toBeInTheDocument();
+        expect(screen.getByText(/it would be Leigh Champs/)).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Back to the team' }));
 
         // Once the team is back, the explainer gone.
         await waitFor(() => expect(screen.queryByText(/You named this one yourself/)).toBeNull());
         fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
-        fireEvent.click(await screen.findByRole('button', { name: 'Go back to Leigh United' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Go back to Leigh Champs' }));
         await screen.findByRole('status');
         expect(putProfile).toHaveBeenCalledWith('token', { teamName: null });
-        expect(screen.getByRole('heading')).toHaveTextContent('Leigh United');
+        expect(screen.getByRole('heading')).toHaveTextContent('Leigh Champs');
     });
 
     it('lets an admin rename a member’s team for them', async () => {
@@ -154,7 +153,7 @@ describe('MemberRoster', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
         await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
-        expect(screen.getByRole('heading')).toHaveTextContent('Leigh United');
+        expect(screen.getByRole('heading')).toHaveTextContent('Leigh Champs');
 
         fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
         fireEvent.keyDown(await screen.findByRole('textbox', { name: 'Team name' }), {

@@ -166,6 +166,271 @@ export const FILM_AGE = {
 } as const;
 
 /**
+ * The stars a member's age twin is steered to (see `ageTwin` in
+ * `retrospectiveUtils`): household-name Hollywood actors, about one a year of
+ * age from the early forties to the late seventies, where film ages fall. Meant
+ * to be a little hokey (Keanu in Johnny Mnemonic): pick the fun star over the
+ * prestigious one, and their silliest hit for what they're known for.
+ *
+ * The nearest to the member's age wins. At the same age, one in a film the
+ * member scored, club or logged, beats one they hadn't seen, and is shown with
+ * that film; otherwise with the film they're best known for. Only failing any
+ * star near their age, anyone their age from their films. Matched by TMDb id, so the club's own data needn't know a birthday.
+ * Living only: take anyone out who dies. Headshots are TMDb's.
+ */
+export interface AgeTwinStar {
+    tmdbId: number;
+    name: string;
+    /** `YYYY-MM-DD`, as TMDb has it. */
+    birthday: string;
+    profileUrl: string;
+    knownFor: { title: string; year: string };
+}
+
+const tmdbFace = (file: string) => `https://image.tmdb.org/t/p/w185/${file}.jpg`;
+
+export const AGE_TWIN_STARS: AgeTwinStar[] = [
+    {
+        tmdbId: 71070,
+        name: 'Amanda Seyfried',
+        birthday: '1985-12-03',
+        profileUrl: tmdbFace('gtBUIpZ3dvLpOMIVORxE6sHSyZj'),
+        knownFor: { title: 'Mean Girls', year: '2004' },
+    },
+    {
+        tmdbId: 1813,
+        name: 'Anne Hathaway',
+        birthday: '1982-11-12',
+        profileUrl: tmdbFace('nbccV2pMoyLTCeg5DQip24Eq0Jp'),
+        knownFor: { title: 'The Princess Diaries', year: '2001' },
+    },
+    {
+        tmdbId: 16828,
+        name: 'Chris Evans',
+        birthday: '1981-06-13',
+        profileUrl: tmdbFace('3bOGNsHlrswhyW79uvIHH1V43JI'),
+        knownFor: { title: 'The Avengers', year: '2012' },
+    },
+    {
+        tmdbId: 6886,
+        name: 'Christina Ricci',
+        birthday: '1980-02-12',
+        profileUrl: tmdbFace('m2cY5Er1loPgHkZYdFMEz6YeiwG'),
+        knownFor: { title: 'Casper', year: '1995' },
+    },
+    {
+        tmdbId: 11661,
+        name: 'Kate Hudson',
+        birthday: '1979-04-19',
+        profileUrl: tmdbFace('s79lH1QzEg2fkXULKBxRmU9aNr8'),
+        knownFor: { title: 'How to Lose a Guy in 10 Days', year: '2003' },
+    },
+    {
+        tmdbId: 8691,
+        name: 'Zoe Saldaña',
+        birthday: '1978-06-19',
+        profileUrl: tmdbFace('vQBwmsSOAd0JDaEcZ5p43J9xzsY'),
+        knownFor: { title: 'Avatar', year: '2009' },
+    },
+    {
+        tmdbId: 11863,
+        name: 'Sarah Michelle Gellar',
+        birthday: '1977-04-14',
+        profileUrl: tmdbFace('xKe52w4tpv61ohz9iz75wNdzcwZ'),
+        knownFor: { title: 'Scooby-Doo', year: '2002' },
+    },
+    {
+        tmdbId: 368,
+        name: 'Reese Witherspoon',
+        birthday: '1976-03-22',
+        profileUrl: tmdbFace('tOaoxTHESPPaiUq6JdasFGlaBP9'),
+        knownFor: { title: 'Legally Blonde', year: '2001' },
+    },
+    {
+        tmdbId: 11701,
+        name: 'Angelina Jolie',
+        birthday: '1975-06-04',
+        profileUrl: tmdbFace('bXNxIKcJ5cNNW8QFrBPWcfTSu9x'),
+        knownFor: { title: 'Hackers', year: '1995' },
+    },
+    {
+        tmdbId: 6193,
+        name: 'Leonardo DiCaprio',
+        birthday: '1974-11-11',
+        profileUrl: tmdbFace('wo2hJpn04vbtmh0B9utCFdsQhxM'),
+        knownFor: { title: 'Titanic', year: '1997' },
+    },
+    {
+        tmdbId: 41686,
+        name: 'Neil Patrick Harris',
+        birthday: '1973-06-15',
+        profileUrl: tmdbFace('r2twLWLwDpKJ7JyhWsD1YsL7rJV'),
+        knownFor: { title: 'Harold & Kumar Go to White Castle', year: '2004' },
+    },
+    {
+        tmdbId: 880,
+        name: 'Ben Affleck',
+        birthday: '1972-08-15',
+        profileUrl: tmdbFace('aTcqu8cI4wMohU17xTdqmXKTGrw'),
+        knownFor: { title: 'Armageddon', year: '1998' },
+    },
+    {
+        tmdbId: 1920,
+        name: 'Winona Ryder',
+        birthday: '1971-10-29',
+        profileUrl: tmdbFace('8RVrlgtua8b53wmK7oZAAkm0N5O'),
+        knownFor: { title: 'Beetlejuice', year: '1988' },
+    },
+    {
+        tmdbId: 13240,
+        name: 'Mark Wahlberg',
+        birthday: '1971-06-05',
+        profileUrl: tmdbFace('1Oc3XSLyb8hxmjmlgFENu582Kqw'),
+        knownFor: { title: 'Boogie Nights', year: '1997' },
+    },
+    {
+        tmdbId: 1892,
+        name: 'Matt Damon',
+        birthday: '1970-10-08',
+        profileUrl: tmdbFace('aCvBXTAR9B1qRjIRzMBYhhbm1fR'),
+        knownFor: { title: 'The Bourne Identity', year: '2002' },
+    },
+    {
+        tmdbId: 10297,
+        name: 'Matthew McConaughey',
+        birthday: '1969-11-04',
+        profileUrl: tmdbFace('lCySuYjhXix3FzQdS4oceDDrXKI'),
+        knownFor: { title: 'Dazed and Confused', year: '1993' },
+    },
+    {
+        tmdbId: 887,
+        name: 'Owen Wilson',
+        birthday: '1968-11-18',
+        profileUrl: tmdbFace('5A46lNOwmpX77jAdhyKxU7e2Hub'),
+        knownFor: { title: 'Zoolander', year: '2001' },
+    },
+    {
+        tmdbId: 1204,
+        name: 'Julia Roberts',
+        birthday: '1967-10-28',
+        profileUrl: tmdbFace('fQacAdIa1WUNChQ6FgEko13eqOA'),
+        knownFor: { title: 'Pretty Woman', year: '1990' },
+    },
+    {
+        tmdbId: 19292,
+        name: 'Adam Sandler',
+        birthday: '1966-09-09',
+        profileUrl: tmdbFace('iTMnXrPfC1rmom6a9q4hy6YSJWG'),
+        knownFor: { title: 'Happy Gilmore', year: '1996' },
+    },
+    {
+        tmdbId: 3223,
+        name: 'Robert Downey Jr.',
+        birthday: '1965-04-04',
+        profileUrl: tmdbFace('5qHNjhtjMD4YWH3UP0rm4tKwxCL'),
+        knownFor: { title: 'Iron Man', year: '2008' },
+    },
+    {
+        tmdbId: 6384,
+        name: 'Keanu Reeves',
+        birthday: '1964-09-02',
+        profileUrl: tmdbFace('kEoUZKEG7dzbCESDjd0CKAN1r0n'),
+        knownFor: { title: 'The Matrix', year: '1999' },
+    },
+    {
+        tmdbId: 9994,
+        name: 'Helen Hunt',
+        birthday: '1963-06-15',
+        profileUrl: tmdbFace('bdhW2Ra84cJG3B5RDzUO6niUTO7'),
+        knownFor: { title: 'Twister', year: '1996' },
+    },
+    {
+        tmdbId: 500,
+        name: 'Tom Cruise',
+        birthday: '1962-07-03',
+        profileUrl: tmdbFace('maf8PhSvDCdEwjEMbYfGpojR5RP'),
+        knownFor: { title: 'Top Gun', year: '1986' },
+    },
+    {
+        tmdbId: 1461,
+        name: 'George Clooney',
+        birthday: '1961-05-06',
+        profileUrl: tmdbFace('dt0a7DT0SQeHb7NpURD6ifyEzsN'),
+        knownFor: { title: "Ocean's Eleven", year: '2001' },
+    },
+    {
+        tmdbId: 1231,
+        name: 'Julianne Moore',
+        birthday: '1960-12-03',
+        profileUrl: tmdbFace('3YF19rWusxWfEI59ZM33dFhasRq'),
+        knownFor: { title: 'The Big Lebowski', year: '1998' },
+    },
+    {
+        tmdbId: 19,
+        name: 'Allison Janney',
+        birthday: '1959-11-19',
+        profileUrl: tmdbFace('AnpevvFjyFPRL3vDGo7o1Woina1'),
+        knownFor: { title: 'I, Tonya', year: '2017' },
+    },
+    {
+        tmdbId: 10182,
+        name: 'Ving Rhames',
+        birthday: '1959-05-12',
+        profileUrl: tmdbFace('tOVDvu1EQP78AwaUw6uh1wN818E'),
+        knownFor: { title: 'Pulp Fiction', year: '1994' },
+    },
+    {
+        tmdbId: 1160,
+        name: 'Michelle Pfeiffer',
+        birthday: '1958-04-29',
+        profileUrl: tmdbFace('lm2kLVjQPXpnVLREzUdBlwMIV4R'),
+        knownFor: { title: 'Scarface', year: '1983' },
+    },
+    {
+        tmdbId: 3910,
+        name: 'Frances McDormand',
+        birthday: '1957-06-23',
+        profileUrl: tmdbFace('gBkoteKZshmQXEyEoyT6WE7N0tF'),
+        knownFor: { title: 'Raising Arizona', year: '1987' },
+    },
+    {
+        tmdbId: 31,
+        name: 'Tom Hanks',
+        birthday: '1956-07-09',
+        profileUrl: tmdbFace('oFvZoKI6lvU03n4YoNGAll9rkas'),
+        knownFor: { title: 'Big', year: '1988' },
+    },
+    {
+        tmdbId: 5292,
+        name: 'Denzel Washington',
+        birthday: '1954-12-28',
+        profileUrl: tmdbFace('jj2Gcobpopokal0YstuCQW0ldJ4'),
+        knownFor: { title: 'Training Day', year: '2001' },
+    },
+    {
+        tmdbId: 8891,
+        name: 'John Travolta',
+        birthday: '1954-02-18',
+        profileUrl: tmdbFace('ap8eEYfBKTLixmVVpRlq4NslDD5'),
+        knownFor: { title: 'Face/Off', year: '1997' },
+    },
+    {
+        tmdbId: 3905,
+        name: 'William H. Macy',
+        birthday: '1950-03-13',
+        profileUrl: tmdbFace('hdVEGSrP8qWlJnt0v5vSVcGOjy7'),
+        knownFor: { title: 'Fargo', year: '1996' },
+    },
+    {
+        tmdbId: 1229,
+        name: 'Jeff Bridges',
+        birthday: '1949-12-04',
+        profileUrl: tmdbFace('xms1RAY6q7Lzp7wNeRCB0kzhucn'),
+        knownFor: { title: 'The Big Lebowski', year: '1998' },
+    },
+];
+
+/**
  * The film a member's character comes from, by lowercase name and year, in
  * place of their favourite: for a film they'd name as theirs that the scores
  * don't show yet, such as one the club hasn't screened.

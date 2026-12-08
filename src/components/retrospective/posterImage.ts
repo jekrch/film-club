@@ -78,6 +78,9 @@ export type PosterFace =
           kind: 'age';
           age: number;
           peakYear: number;
+          /** The best known actor their age, from the club films they'd seen, and their headshot. */
+          /** `lead` goes before the name: "the same age as", "a year younger than". */
+          twin: { name: string; lead: string; face: string | null } | null;
           /** "Your highest scores through 2026". */
           shelfLabel: string;
           /** Their three highest scored of the films it came from, scores formatted. */
@@ -537,6 +540,7 @@ const FONTS = {
     name: `400 96px ${SERIF}`,
     age: `300 220px ${SANS}`,
     aside: `400 44px ${SERIF}`,
+    twin: `400 38px ${SERIF}`,
     character: `400 150px ${SERIF}`,
     team: `400 120px ${SERIF}`,
     roster: `400 34px ${SERIF}`,
@@ -602,7 +606,8 @@ const bodyImages = (face: PosterFace): Promise<Loaded[]> => {
         face.kind === 'sheet'
             ? [face.favourite?.poster ?? null, ...shelfPicks(face.picks).shown.map((p) => p.poster)]
             : face.kind === 'age'
-              ? face.shelf.map((f) => f.poster)
+              ? // The twin's face last, after the shelf's.
+                [...face.shelf.map((f) => f.poster), face.twin?.face ?? null]
               : [];
     return Promise.all(posters.map((poster) => (poster ? loadImage(poster) : null)));
 };
@@ -703,8 +708,57 @@ const sheetBody = (
 };
 
 /**
+ * The twin's faded face, off in the card's bottom right corner: its size, how
+ * far it runs past the right and bottom edges (negative, off the card), and
+ * how strongly it shows. As fractions of the card, these are the on-screen
+ * card's `TWIN_FACE_BOX`.
+ */
+export const TWIN_FACE = {
+    width: 420,
+    height: 630,
+    right: -65,
+    bottom: -43,
+    alpha: 0.3,
+} as const;
+
+/**
+ * A headshot with its top left at (`x`, `y`), faded out to nothing at its
+ * edges and drawn faintly, so it sits in the page behind whatever is drawn
+ * over it.
+ */
+const drawFadedFace = (
+    ctx: CanvasRenderingContext2D,
+    image: ImageBitmap | HTMLImageElement,
+    x: number,
+    y: number,
+    { width: w, height: h, alpha }: { width: number; height: number; alpha: number }
+) => {
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const o = off.getContext('2d');
+    if (!o) return;
+    drawCover(o, image, 0, 0, w, h);
+    // An oval that's solid at its heart and gone by its edge.
+    o.globalCompositeOperation = 'destination-in';
+    o.translate(w / 2, h / 2);
+    o.scale(1, h / w);
+    const fade = o.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+    fade.addColorStop(0, 'rgba(0, 0, 0, 1)');
+    fade.addColorStop(0.45, 'rgba(0, 0, 0, 0.8)');
+    fade.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    o.fillStyle = fade;
+    o.fillRect(-w / 2, -w / 2, w, w);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(off, x, y);
+    ctx.restore();
+};
+
+/**
  * The film age's middle: the age large in their colour, what it is and the
- * year beside it, over a shelf of their highest scores.
+ * year beside it, the actor their age under it, over a shelf of their
+ * highest scores; the actor's face faded into the card's bottom corner.
  */
 const ageBody = (
     ctx: CanvasRenderingContext2D,
@@ -717,7 +771,15 @@ const ageBody = (
     const { posterW: W, posterH: H, gap } = SHELF;
     // The shelf's caption sits as far over the billing as the figures' labels do.
     const shelfTop = bottom - 92 - 46 - H;
-    const rowY = face.shelf.length ? shelfTop - 80 : bottom - 110;
+    // The actor their age, on a line of their own between the age and the shelf.
+    const twinY = face.shelf.length ? shelfTop - 64 : bottom - 110;
+    const twinFace = face.twin ? images[face.shelf.length] : null;
+    const rowY = face.twin ? twinY - 104 : face.shelf.length ? shelfTop - 80 : bottom - 110;
+    const TWIN_LEAD = face.twin ? `${face.twin.lead} ` : '';
+    ctx.font = FONTS.twin;
+    const twinName = face.twin
+        ? fitText(ctx, face.twin.name, WIDTH - 200 - ctx.measureText(TWIN_LEAD).width)
+        : null;
 
     ctx.font = FONTS.age;
     const ageText = String(face.age);
@@ -734,6 +796,11 @@ const ageBody = (
     const left = cx - (ageW + GAP + Math.max(asideW, labelW)) / 2;
 
     const draw = () => {
+        // Their face first, faded into the card's foot, under everything else.
+        if (twinFace) {
+            const { width: w, height: h, right, bottom: below } = TWIN_FACE;
+            drawFadedFace(ctx, twinFace, WIDTH - right - w, HEIGHT - below - h, TWIN_FACE);
+        }
         ctx.textAlign = 'left';
         ctx.fillStyle = accent;
         ctx.font = FONTS.age;
@@ -749,6 +816,16 @@ const ageBody = (
         ctx.fillText(aside[0], textX, rowY - 56);
         ctx.fillStyle = SLATE_50;
         ctx.fillText(aside[1], textX, rowY);
+
+        if (twinName) {
+            ctx.font = FONTS.twin;
+            const leadW = ctx.measureText(TWIN_LEAD).width;
+            const twinLeft = cx - (leadW + ctx.measureText(twinName).width) / 2;
+            ctx.fillStyle = SLATE_300;
+            ctx.fillText(TWIN_LEAD, twinLeft, twinY);
+            ctx.fillStyle = SLATE_50;
+            ctx.fillText(twinName, twinLeft + leadW, twinY);
+        }
         ctx.textAlign = 'center';
 
         if (face.shelf.length) {
