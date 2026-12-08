@@ -3,6 +3,8 @@ import {
     buildMemberRetrospective,
     logFilmsForPeople,
     busiestMonth,
+    ageOn,
+    ageTwin,
     filmAge,
     leadOf,
     longestWeekStreak,
@@ -13,8 +15,8 @@ import {
     type RetrospectiveSources,
 } from './retrospectiveUtils';
 import { awardKey } from './trophyUtils';
-import { CLUB_YEARS, WELCOMES } from '../config/retrospective';
-import type { ClubRating, Film } from '../types/film';
+import { CLUB_YEARS, WELCOMES, type AgeTwinStar } from '../config/retrospective';
+import type { ClubRating, Film, PersonInfo } from '../types/film';
 import type { FilmListDefinition, ListFilmSummary } from '../types/list';
 import { clubThreadId, listThreadId, logThreadId, reviewThreadId } from '../types/responses';
 import type { WatchedEntry } from '../types/watched';
@@ -1762,6 +1764,168 @@ describe('longestWeekStreak', () => {
     });
 });
 
+describe('ageOn', () => {
+    it('counts a birthday only once it has come', () => {
+        expect(ageOn('1964-09-02', new Date(Date.UTC(2026, 8, 1)))).toBe(61);
+        expect(ageOn('1964-09-02', new Date(Date.UTC(2026, 8, 2)))).toBe(62);
+        expect(ageOn('nope', new Date())).toBeNull();
+    });
+});
+
+describe('ageTwin', () => {
+    const on = new Date(Date.UTC(2026, 11, 7));
+    const people: Record<number, PersonInfo> = {
+        1: { tmdbId: 1, name: 'Star', birthday: '1964-09-02', profileUrl: 'star.jpg' },
+        2: { tmdbId: 2, name: 'Bit Part', birthday: '1964-01-01' },
+        3: { tmdbId: 3, name: 'Elder', birthday: '1950-01-01' },
+        4: { tmdbId: 4, name: 'Late', birthday: '1964-03-03', deathday: '2020-01-01' },
+        5: { tmdbId: 5, name: 'Regular', birthday: '1964-05-05' },
+    };
+    const personOf = (id: number) => people[id];
+    /** A film with `cast` billed in that order, each resolvable to the id beside them. */
+    const castFilm = (votes: string, cast: [string, number][]) =>
+        makeFilm({
+            imdbVotes: votes,
+            cast: cast.map(([name]) => ({ name, character: 'Someone' })),
+            personProfiles: Object.fromEntries(
+                cast.map(([name, tmdbId]) => [name.toLowerCase(), { tmdbId }])
+            ),
+        });
+
+    it('finds the living actor of that age billed highest on the most watched film', () => {
+        const famous = castFilm('300,000', [
+            ['Elder', 3],
+            ['Star', 1],
+        ]);
+        const obscure = castFilm('2,000', [
+            ['Bit Part', 2],
+            ['Late', 4],
+        ]);
+        const twin = ageTwin([famous, obscure], 62, on, { personOf, stars: [] })!;
+        expect(twin.name).toBe('Star');
+        expect(twin.profileUrl).toBe('star.jpg');
+        expect(twin.film.title).toBe(famous.title);
+    });
+
+    it('adds up every film they were in, and names the one they stood out in', () => {
+        const big = castFilm('100,000', [['Star', 1]]);
+        const small = castFilm('40,000', [['Regular', 5]]);
+        const again = castFilm('80,000', [['Regular', 5]]);
+        const twin = ageTwin([big, small, again], 62, on, { personOf, stars: [] })!;
+        expect(twin.name).toBe('Regular');
+        expect(twin.film.title).toBe(again.title);
+    });
+
+    it('takes the nearest age when nobody living is that age, and says how old they are', () => {
+        const film = castFilm('10', [
+            ['Late', 4],
+            ['Elder', 3],
+        ]);
+        expect(ageTwin([film], 76, on, { personOf, stars: [] })).toMatchObject({
+            name: 'Elder',
+            age: 76,
+        });
+        expect(ageTwin([film], 74, on, { personOf, stars: [] })).toMatchObject({
+            name: 'Elder',
+            age: 76,
+        });
+        // Nearer outweighs better known.
+        const both = castFilm('900,000', [
+            ['Elder', 3],
+            ['Star', 1],
+        ]);
+        expect(ageTwin([both], 66, on, { personOf, stars: [] })!.name).toBe('Star');
+    });
+
+    it('has nobody when no one living is within ten years', () => {
+        const film = castFilm('10', [
+            ['Late', 4],
+            ['Elder', 3],
+        ]);
+        expect(ageTwin([film], 62, on, { personOf, stars: [] })).toBeNull();
+    });
+
+    describe('steered to stars', () => {
+        const star = (tmdbId: number, name: string, birthday: string): AgeTwinStar => ({
+            tmdbId,
+            name,
+            birthday,
+            profileUrl: `${name}.jpg`,
+            knownFor: { title: `${name}'s Big One`, year: '1999' },
+        });
+        // Not in `people`: a star needs no birthday from the club's data.
+        const stars = [star(10, 'Seen Star', '1963-01-01'), star(11, 'Fill Star', '1964-01-01')];
+
+        it('takes a star from their films over anyone else their age', () => {
+            const film = castFilm('900,000', [
+                ['Star', 1],
+                ['Seen Star', 10],
+            ]);
+            expect(ageTwin([film], 63, on, { personOf, stars })).toMatchObject({
+                name: 'Seen Star',
+                age: 63,
+                profileUrl: 'Seen Star.jpg',
+                film: { title: film.title },
+                seen: true,
+            });
+        });
+
+        it("takes a star their age they hadn't seen over one they had a year off", () => {
+            const film = castFilm('900,000', [['Seen Star', 10]]);
+            expect(ageTwin([film], 62, on, { personOf, stars })).toMatchObject({
+                name: 'Fill Star',
+                age: 62,
+                seen: false,
+            });
+        });
+
+        it('prefers the star they saw at the same age', () => {
+            const sameAge = [
+                star(10, 'Seen Star', '1964-01-01'),
+                star(11, 'Fill Star', '1964-01-01'),
+            ];
+            const film = castFilm('10', [['Seen Star', 10]]);
+            expect(ageTwin([film], 62, on, { personOf, stars: sameAge })!.name).toBe('Seen Star');
+        });
+
+        it('fills in with the star nearest their age when their films have none', () => {
+            const film = castFilm('900,000', [['Star', 1]]);
+            expect(ageTwin([film], 62, on, { personOf, stars })).toMatchObject({
+                name: 'Fill Star',
+                age: 62,
+                film: { title: "Fill Star's Big One", year: '1999' },
+                seen: false,
+            });
+        });
+
+        it('falls back on anyone from their films when no star is near', () => {
+            const film = castFilm('10', [['Elder', 3]]);
+            expect(ageTwin([film], 76, on, { personOf, stars })!.name).toBe('Elder');
+        });
+
+        it('counts the cast of a log film', () => {
+            const film = {
+                title: 'Logged',
+                year: '2001',
+                imdbID: 'tt9',
+                poster: null,
+                stills: [],
+                isClubFilm: false,
+            };
+            const twin = ageTwin([], 63, on, {
+                personOf,
+                stars,
+                logged: [{ film, cast: [{ name: 'Seen Star', tmdbId: 10 }] }],
+            })!;
+            expect(twin).toMatchObject({
+                name: 'Seen Star',
+                film: { title: 'Logged' },
+                seen: true,
+            });
+        });
+    });
+});
+
 describe('filmAge', () => {
     /** `n` films released in `released`, each scored `score`, watched `ago` years back. */
     const films = (n: number, released: number, score: number | null, ago = 0) =>
@@ -1896,8 +2060,8 @@ describe('the fantasy roster', () => {
     it('drafts their character from each year through this one, numbered by the club’s count', () => {
         const roster = buildMemberRetrospective(2026, 'jacob', withCast([firstYear]), NOW)!.persona
             .roster!;
-        // Named for the first pick's director, as a club from its country.
-        expect(roster.team).toMatch(/^(AEK|PAOK|Panathinaikos) Picker$/);
+        // Named for the first pick's director, and the member's nickname.
+        expect(roster.team).toMatch(/^Picker \w+$/);
         expect(roster.picks.map((p) => [p.year, p.number, p.character.name, p.score])).toEqual([
             [2024, 1, 'Ida', 9],
             [2025, 3, 'Gus', 6],
@@ -1922,6 +2086,6 @@ describe('the fantasy roster', () => {
         const roster = buildMemberRetrospective(2026, 'jacob', named, NOW)!.persona.roster!;
         expect(roster.team).toBe('Real Criterion');
         expect(roster.custom).toBe(true);
-        expect(roster.generated).toMatch(/Picker$/);
+        expect(roster.generated).toMatch(/^Picker \w+$/);
     });
 });

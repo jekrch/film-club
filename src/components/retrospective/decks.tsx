@@ -54,6 +54,7 @@ import {
     returningSteps,
     rosterSteps,
     rosterStrips,
+    twinPortrait,
 } from './slides/format';
 
 /**
@@ -572,7 +573,10 @@ export const memberDeck = (
     add(
         !!age && {
             id: 'age',
-            images: postersOf(age.shelf.map((s) => s.film)),
+            images: [
+                ...postersOf(age.shelf.map((s) => s.film)),
+                ...[age.twin && twinPortrait(age.twin)].filter(isImageSource),
+            ],
             stills: stillsOfFilms(age.shelf.map((s) => s.film)),
             node: <MemberAge age={age} accent={accent} />,
         }
@@ -621,10 +625,10 @@ export const memberDeck = (
             ]),
             // The other faces', so turning the card doesn't wait on them.
             ...(age
-                ? sheetImages(
-                      faceArt.age[0],
-                      age.shelf.map((s) => s.film)
-                  )
+                ? sheetImages(faceArt.age[0], [
+                      ...age.shelf.map((s) => s.film),
+                      { poster: age.twin && twinPortrait(age.twin) },
+                  ])
                 : []),
             ...(character ? sheetImages(faceArt.character[0], []) : []),
             ...(roster ? rosterStrips(roster).flatMap((s) => sheetImages(s.stills[0], [])) : []),

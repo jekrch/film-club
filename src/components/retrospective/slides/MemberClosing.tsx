@@ -12,6 +12,7 @@ import { useTeamName } from '../teamNames';
 import { SettledContext, useArrival, useStill } from '../slideClock';
 import {
     canvasUrl,
+    TWIN_FACE,
     characterNameScale,
     deliverPoster,
     focusCrop,
@@ -30,6 +31,9 @@ import {
 } from '../posterImage';
 import {
     ageShelfLabel,
+    TWIN_FADE,
+    twinLead,
+    twinPortrait,
     FACE_LABELS,
     formatScore,
     MOTION,
@@ -421,7 +425,25 @@ const SheetBody: React.FC<{
     );
 };
 
-/** The film age's middle: the age in their colour, the year beside it, a shelf of their highest scores. */
+/**
+ * Where the twin's face sits on the card, as `TWIN_FACE` places it on the
+ * saved image: by the card's width, as everything on it is sized.
+ */
+const cqw = (px: number) => `${(px / 10.8).toFixed(2)}cqw`;
+const TWIN_FACE_BOX: React.CSSProperties = {
+    width: cqw(TWIN_FACE.width),
+    height: cqw(TWIN_FACE.height),
+    right: cqw(TWIN_FACE.right),
+    bottom: cqw(TWIN_FACE.bottom),
+    opacity: TWIN_FACE.alpha,
+    maskImage: TWIN_FADE,
+    WebkitMaskImage: TWIN_FADE,
+};
+
+/**
+ * The film age's middle: the age in their colour, the year beside it, the
+ * actor their age, a shelf of their highest scores.
+ */
 const AgeBody: React.FC<{
     face: Extract<PosterFace, { kind: 'age' }>;
     accent: string;
@@ -448,9 +470,18 @@ const AgeBody: React.FC<{
                 </div>
             </div>
         </Print>
+        {face.twin && (
+            <Print at={from + 0.3} motionAs="whisper">
+                <p className="mt-[4.2cqw] font-serif text-[3.5cqw] text-slate-300">
+                    {face.twin.lead} <span className="text-slate-50">{face.twin.name}</span>
+                </p>
+            </Print>
+        )}
         {face.shelf.length > 0 && (
             <>
-                <div className="mt-[5cqw] flex justify-center gap-[1.5cqw]">
+                <div
+                    className={`${face.twin ? 'mt-[3.6cqw]' : 'mt-[5cqw]'} flex justify-center gap-[1.5cqw]`}
+                >
                     {face.shelf.map((film, i) => (
                         <Print
                             key={`${film.title}-${i}`}
@@ -651,6 +682,13 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                     kind: 'age',
                     age: age.age,
                     peakYear: age.peakYear,
+                    twin: age.twin
+                        ? {
+                              name: age.twin.name,
+                              lead: twinLead(age.twin.age, age.age),
+                              face: twinPortrait(age.twin),
+                          }
+                        : null,
                     shelfLabel: ageShelfLabel(age.through),
                     shelf: age.shelf.map(({ film, score }) => ({
                         ...shelfFilm(film),
@@ -908,6 +946,23 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                             aria-hidden="true"
                         />
 
+                        {content.face.kind === 'age' && content.face.twin?.face && (
+                            <Print
+                                key={content.face.twin.face}
+                                at={from + 0.3}
+                                motionAs="whisper"
+                                className="pointer-events-none absolute inset-0"
+                            >
+                                <img
+                                    src={canvasUrl(content.face.twin.face)}
+                                    crossOrigin="anonymous"
+                                    alt=""
+                                    className="absolute max-w-none object-cover"
+                                    style={TWIN_FACE_BOX}
+                                    onError={(e) => (e.currentTarget.style.display = 'none')}
+                                />
+                            </Print>
+                        )}
                         <Print
                             at={PRINT.masthead}
                             motionAs="whisper"

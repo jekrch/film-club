@@ -295,6 +295,13 @@ describe('retrospective decks', () => {
                     films: 20,
                     span: { from: 1931, to: 2026 },
                     shelf: [{ film: shelfFilm, score: 9 }],
+                    twin: {
+                        name: 'Winona Ryder',
+                        age: 55,
+                        profileUrl: null,
+                        film: shelfFilm,
+                        seen: true,
+                    },
                 },
                 character: {
                     film: { ...shelfFilm, title: 'Where Is the Friend’s House?' },
@@ -306,14 +313,13 @@ describe('retrospective decks', () => {
                     chosen: true,
                 },
                 roster: {
-                    team: 'Borussia Fassbinder',
-                    generated: 'Borussia Fassbinder',
+                    team: 'Fassbinder Bruisers',
+                    generated: 'Fassbinder Bruisers',
                     custom: false,
                     naming: {
                         director: 'Rainer Werner Fassbinder',
                         surname: 'Fassbinder',
-                        country: 'West Germany',
-                        clubs: ['Borussia Fassbinder', 'Eintracht Fassbinder'],
+                        mascot: 'Bruisers',
                     },
                     picks: [
                         {
@@ -375,11 +381,12 @@ describe('retrospective decks', () => {
             'closing',
         ]);
         expect(renderSlide(deck.find((s) => s.id === 'age')!.node)).toContain('1987');
+        expect(renderSlide(deck.find((s) => s.id === 'age')!.node)).toContain('Winona Ryder');
         const sheet = renderSlide(deck.find((s) => s.id === 'character')!.node);
         expect(sheet).toContain('played by Babek Ahmadpour');
         expect(sheet).toContain('“I have to go give it back.”');
         const team = renderSlide(deck.find((s) => s.id === 'roster')!.node);
-        expect(team).toContain('Borussia Fassbinder');
+        expect(team).toContain('Fassbinder Bruisers');
         expect(team).toContain('Josef K.');
         expect(team).toContain('8 pts');
         expect(team).not.toContain('Rookie');
@@ -398,9 +405,7 @@ describe('retrospective decks', () => {
         await waitFor(() => expect(roster.getByText('The name')).toBeInTheDocument());
         const how = roster.getByText('The name').closest('[data-deck-explore]')!;
         expect(how).toHaveTextContent('director, Rainer Werner Fassbinder');
-        expect(how).toHaveTextContent(
-            'from West Germany: Borussia Fassbinder or Eintracht Fassbinder'
-        );
+        expect(how).toHaveTextContent('a nickname that’s yours alone, the Bruisers');
         expect(how).toHaveTextContent('as Where Is the Friend’s House? was in 2026');
         expect(how).toHaveTextContent('A film not screened yet takes the next number');
         expect(how).toHaveTextContent('and pre-season until you have');
@@ -418,6 +423,10 @@ describe('retrospective decks', () => {
             'Character',
             'Team',
         ]);
+        fireEvent.click(faces.getByRole('tab', { name: 'Film age' }));
+        await waitFor(() =>
+            expect(closing.getByRole('figure')).toHaveTextContent('As old as Winona Ryder')
+        );
         fireEvent.click(faces.getByRole('tab', { name: 'Character' }));
         expect(faces.getByRole('tab', { name: 'Character' })).toHaveAttribute(
             'aria-selected',
@@ -426,7 +435,7 @@ describe('retrospective decks', () => {
         fireEvent.click(faces.getByRole('tab', { name: 'Team' }));
         const card = closing.getByRole('figure');
         // Once the last face's middle has faded out.
-        await waitFor(() => expect(card).toHaveTextContent('Borussia Fassbinder'));
+        await waitFor(() => expect(card).toHaveTextContent('Fassbinder Bruisers'));
         expect(card).toHaveTextContent('Est. 2024 · 3 drafted');
         expect(card).toHaveTextContent('#58Josef K.');
     });

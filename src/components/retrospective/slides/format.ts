@@ -779,6 +779,43 @@ export const posterFilename = (
 export const ageBasis = (age: { films: number; through: number }): string =>
     `From all ${age.films} films you’ve scored ${FILM_AGE.liked} or more, in ${age.through} and every year before`;
 
+/**
+ * What's said of the actor nearest a film age, after their name: "is your
+ * film age today" in the year still going, "was your film age in 2025" of one
+ * gone by, or their own age when it isn't the film age ("is 50 today").
+ */
+export const twinAgeLine = (
+    twin: { age: number },
+    age: number,
+    through: number,
+    thisYear = new Date().getFullYear()
+): string => {
+    const what = twin.age === age ? 'your film age' : String(twin.age);
+    return through >= thisYear ? `is ${what} today` : `was ${what} in ${through}`;
+};
+
+/**
+ * What goes before the actor's name on the closing card: "As old as", or how
+ * far the film age is from theirs, "A year younger than", "3 years older than".
+ */
+export const twinLead = (twinAge: number, age: number): string => {
+    const gap = Math.abs(age - twinAge);
+    if (!gap) return 'As old as';
+    return `${gap === 1 ? 'A year' : `${gap} years`} ${age < twinAge ? 'younger' : 'older'} than`;
+};
+
+/**
+ * The mask an age twin's faded face wears, on the slide and the closing card:
+ * solid at its heart, gone by its edge, as `drawFadedFace` fades it on the
+ * saved image.
+ */
+export const TWIN_FADE =
+    'radial-gradient(closest-side, #000 0%, rgba(0,0,0,0.8) 45%, transparent 100%)';
+
+/** An age twin's headshot at the size the closing card fades it in at: TMDb's larger cut. */
+export const twinPortrait = (twin: { profileUrl: string | null }): string | null =>
+    twin.profileUrl?.replace('/w185/', '/w342/') ?? null;
+
 /** The caption over a film age's shelf of covers. */
 export const ageShelfLabel = (through: number): string => `Your highest scores through ${through}`;
 

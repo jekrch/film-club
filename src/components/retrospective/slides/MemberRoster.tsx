@@ -346,18 +346,6 @@ const MemberRoster: React.FC<MemberRosterProps> = ({ member, roster, accent }) =
     );
 };
 
-/** A country as a sentence names it: "the United Kingdom", "France". */
-const theCountry = (country: string): string =>
-    /^(United |Soviet |Netherlands|Czech Republic|Philippines|Dominican)/.test(country)
-        ? `the ${country}`
-        : country;
-
-/** "a, b or c". */
-const either = (items: string[]): string =>
-    items.length <= 1
-        ? (items[0] ?? '')
-        : `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`;
-
 /** One part of the explainer: what it's about, small, over how it works. */
 const Part: React.FC<{ label: string; accent: string; children: React.ReactNode }> = ({
     label,
@@ -537,16 +525,16 @@ const HowItWorks: React.FC<{
                 {naming ? (
                     <>
                         Your first pick, {first.character.name} in {film}, is the franchise player.
-                        The team takes the surname of the film’s director, {naming.director}, and
-                        dresses it as a club{' '}
-                        {naming.country ? `from ${theCountry(naming.country)}` : 'from anywhere'}:{' '}
-                        {either(naming.clubs)}. Your own name decides which. The first pick never
-                        changes, so neither does the name{custom ? ' it’s given' : ''}.
+                        The team takes the surname of the film’s director, {naming.director}, and a
+                        nickname that’s yours alone, the {naming.mascot}: your name picks it, and no
+                        one else in the club has it. The first pick never changes, so neither does
+                        the name{custom ? ' it’s given' : ''}.
                     </>
                 ) : (
                     <>
                         A team is named for its first pick’s director, and {film} has none on file,
-                        so {custom ? 'it would play' : 'the team plays'} under your name.
+                        so {custom ? 'it would play' : 'the team plays'} under your name and
+                        nickname.
                     </>
                 )}
                 {!custom && ' Don’t like it? Rename it.'}
