@@ -6,6 +6,7 @@ import Slide, { Eyebrow, Masked, Reveal } from '../Slide';
 
 interface MemberCharacterProps {
     character: FilmCharacter;
+    year: number;
     accent: string;
 }
 
@@ -16,7 +17,7 @@ interface MemberCharacterProps {
  * the name, then a line of theirs from the film where one was picked
  * (`FILM_LEADS`), its opening quote mark hung in their colour.
  */
-const MemberCharacter: React.FC<MemberCharacterProps> = ({ character, accent }) => {
+const MemberCharacter: React.FC<MemberCharacterProps> = ({ character, year, accent }) => {
     const { film, name, actor, quote } = character;
     const title = film.isClubFilm ? (
         <Link to={`/films/${film.imdbID}`} className="italic text-slate-100 hover:underline">
@@ -28,7 +29,7 @@ const MemberCharacter: React.FC<MemberCharacterProps> = ({ character, accent }) 
     return (
         <Slide align="bottom">
             <Reveal>
-                <Eyebrow color={accent}>Your character</Eyebrow>
+                <Eyebrow color={accent}>Your character of {year}</Eyebrow>
             </Reveal>
             <h2 className="mt-2 font-serif text-6xl leading-[0.95] text-balance text-slate-50 sm:text-8xl">
                 <Masked>{name}</Masked>

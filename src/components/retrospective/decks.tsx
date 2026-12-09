@@ -587,7 +587,7 @@ export const memberDeck = (
             images: characterStills.slice(0, 1),
             stills: characterStills.slice(0, 1),
             hero: true,
-            node: <MemberCharacter character={character} accent={accent} />,
+            node: <MemberCharacter character={character} year={report.year} accent={accent} />,
         }
     );
     add(
