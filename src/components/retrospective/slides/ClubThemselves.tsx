@@ -58,7 +58,7 @@ const ClubThemselves: React.FC<ClubThemselvesProps> = ({ themselves, reel, accen
                             />
                             <Link
                                 to={`/films/${film.imdbID}`}
-                                className="mt-2 block font-serif text-base leading-tight text-slate-100 hover:underline sm:text-lg"
+                                className="mt-2 block font-serif text-base leading-tight text-slate-100 transition-colors hover:text-slate-300 sm:text-lg"
                             >
                                 {film.title}
                             </Link>

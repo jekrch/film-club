@@ -48,6 +48,16 @@ export const useArrival = (seconds: number): void => {
 };
 
 /**
+ * Whether the deck is playing itself right now: on autoplay, and not held,
+ * paused for reading or asking to leave. A slide the deck stops on (see
+ * `StorySlide.stop`) plays its own tour on it. False outside a deck.
+ */
+export const PlayingContext = createContext(false);
+
+/** True while the deck plays itself (see {@link PlayingContext}). */
+export const usePlaying = (): boolean => useContext(PlayingContext);
+
+/**
  * Where a slide tells the deck the reader has opened something on it to read
  * (an explainer, say): a deck playing itself holds the slide until it's closed.
  * Outside a deck there's nobody listening.

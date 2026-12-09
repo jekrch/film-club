@@ -48,10 +48,10 @@ const MemberFavourites: React.FC<MemberFavouritesProps> = ({ scores, accent }) =
                 <Eyebrow color={accent}>Your favourite</Eyebrow>
             </Reveal>
             <h2 className="mt-2 font-serif text-5xl leading-[0.95] text-balance text-slate-50 sm:text-7xl">
-                <Masked step={1} wordClassName="group-hover/title:underline">
+                <Masked step={1}>
                     <Link
                         to={`/films/${highest.film.imdbID}`}
-                        className="group/title text-inherit hover:underline"
+                        className="text-inherit transition-colors hover:text-slate-300"
                     >
                         {highest.film.title}
                     </Link>
@@ -76,7 +76,7 @@ const MemberFavourites: React.FC<MemberFavouritesProps> = ({ scores, accent }) =
                         Your lowest:{' '}
                         <Link
                             to={`/films/${lowest.film.imdbID}`}
-                            className="font-serif text-slate-200 hover:underline"
+                            className="font-serif text-slate-200 transition-colors hover:text-slate-50"
                         >
                             {lowest.film.title}
                         </Link>

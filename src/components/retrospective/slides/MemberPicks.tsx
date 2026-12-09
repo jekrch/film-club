@@ -125,7 +125,7 @@ const MemberPicks: React.FC<MemberPicksProps> = ({ picks, bestPick, accent }) =>
                             >
                                 <Link
                                     to={`/films/${film.imdbID}`}
-                                    className="block font-serif text-xl leading-tight text-slate-50 underline-offset-4 hover:underline sm:text-2xl"
+                                    className="block font-serif text-xl leading-tight text-slate-50 transition-colors hover:text-slate-300 sm:text-2xl"
                                 >
                                     {film.title}
                                 </Link>
