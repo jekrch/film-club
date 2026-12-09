@@ -295,6 +295,7 @@ describe('retrospective decks', () => {
                     films: 20,
                     span: { from: 1931, to: 2026 },
                     shelf: [{ film: shelfFilm, score: 9 }],
+                    liked: [{ film: shelfFilm, score: 9 }],
                     twin: {
                         name: 'Winona Ryder',
                         age: 55,

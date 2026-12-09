@@ -296,11 +296,11 @@ export const AGE_TWIN_STARS: AgeTwinStar[] = [
         knownFor: { title: 'The Bourne Identity', year: '2002' },
     },
     {
-        tmdbId: 10297,
-        name: 'Matthew McConaughey',
-        birthday: '1969-11-04',
-        profileUrl: tmdbFace('lCySuYjhXix3FzQdS4oceDDrXKI'),
-        knownFor: { title: 'Dazed and Confused', year: '1993' },
+        tmdbId: 9778,
+        name: 'Ice Cube',
+        birthday: '1969-06-15',
+        profileUrl: tmdbFace('jQ3lzhLHfLkgsrDWObgKGVpdfq8'),
+        knownFor: { title: 'Anaconda', year: '1997' },
     },
     {
         tmdbId: 887,
