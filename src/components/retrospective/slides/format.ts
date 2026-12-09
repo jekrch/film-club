@@ -825,18 +825,32 @@ export const posterHandoff = (title: string): string => `poster:${title}`;
 export const faceHandoff = (name: string): string => `face:${name.toLowerCase()}`;
 
 /**
- * The roster slide: the picks cut into the team photo one after another, like
- * names called at a draft, then the roster read down, then the coach, if
- * they have one, a beat after the last pick.
+ * The roster slide: it opens on what we did with their favourites, on its
+ * own (its first line at step 0, how it ends at `draft`), which goes to make
+ * way for "Meet the…" at `meet`, the lights looking for them, and a breath
+ * before the team's name rises at `name`, like a team announced over the PA.
+ * Then
+ * the picks cut into the team photo one after another, like names called at
+ * a draft, then the roster read down, then the coach, if they have one: the
+ * punch line, so it waits until the roster has landed and sat a moment in
+ * silence.
  */
 export const rosterSteps = (picks: number, coached = false) => {
-    const slices = Array.from({ length: picks }, (_, i) => 1.2 + i * 0.42);
+    // Each line of the build-up gets time to be read before the next.
+    const draft = 1.5;
+    const meet = draft + 4;
+    // The dots after "Meet the" and the lights' sweep across the slide: a drumroll.
+    const name = meet + 2.4;
+    const stats = name + 0.7;
+    const slicesFrom = stats + 0.3;
+    const slices = Array.from({ length: picks }, (_, i) => slicesFrom + i * 0.42);
     // After the last has landed and the light has crossed the photo.
-    const rowsFrom = (slices[slices.length - 1] ?? 1.2) + 1.6;
+    const rowsFrom = (slices[slices.length - 1] ?? slicesFrom) + 1.6;
     const rows = Array.from({ length: picks }, (_, i) => rowsFrom + i * 0.15);
     const lastRow = rows[rows.length - 1] ?? rowsFrom;
-    const coach = coached ? lastRow + 0.5 : null;
-    return { slices, rows, coach, last: coach ?? lastRow };
+    // The last row takes ARRIVE_S to land; this leaves most of a second of stillness after it.
+    const coach = coached ? lastRow + 2.5 : null;
+    return { draft, meet, name, stats, slices, rows, coach, last: coach ?? lastRow };
 };
 
 /**
