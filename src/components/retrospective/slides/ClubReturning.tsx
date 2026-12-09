@@ -28,7 +28,7 @@ const CreditLine: React.FC<{ credit: Credit; year?: number; faded?: boolean }> =
         <span className="text-sm leading-snug">
             <Link
                 to={`/films/${credit.film.imdbID}`}
-                className={`font-serif hover:underline ${faded ? 'text-slate-300' : 'text-slate-100'}`}
+                className={`font-serif transition-colors ${faded ? 'text-slate-300 hover:text-slate-50' : 'text-slate-100 hover:text-slate-300'}`}
             >
                 {credit.film.title}
             </Link>

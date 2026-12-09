@@ -131,7 +131,7 @@ const ClubClosing: React.FC<ClubClosingProps> = ({
             {!inProgress && following !== null && (
                 <Link
                     to={retrospectivePath(following)}
-                    className="mt-5 inline-block font-serif text-lg italic underline-offset-4 hover:underline sm:text-xl"
+                    className="mt-5 inline-block font-serif text-lg italic transition hover:brightness-125 sm:text-xl"
                     style={{ color: accent }}
                 >
                     On to {following} →

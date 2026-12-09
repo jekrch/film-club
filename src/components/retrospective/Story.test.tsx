@@ -1,7 +1,8 @@
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Slide, { Reveal } from './Slide';
 import Story, { type StorySlide } from './Story';
+import { usePlaying } from './slideClock';
 
 /** A slide of `words` words, its last line coming in at `step`. */
 const slideOf = (id: string, words: number, step = 0): StorySlide => ({
@@ -62,6 +63,14 @@ describe('Story on autoplay', () => {
         expect(onIndexChange).not.toHaveBeenCalled();
         act(() => jest.advanceTimersByTime(200));
         expect(onIndexChange).toHaveBeenCalledWith(1);
+    });
+
+    it('stops on a slide that asks it to, and tells the slide it is playing', () => {
+        const Playing = () => <p>{usePlaying() ? 'playing' : 'still'}</p>;
+        const onIndexChange = deck([{ id: 'a', node: <Playing />, stop: true }, slideOf('b', 3)]);
+        expect(screen.getByText('playing')).toBeTruthy();
+        act(() => jest.advanceTimersByTime(60000));
+        expect(onIndexChange).not.toHaveBeenCalled();
     });
 
     it('keeps a slide’s own longer hold', () => {
@@ -136,5 +145,51 @@ describe('Story by hand', () => {
         goTo(1);
         goTo(0);
         expect(opacityOf()).toBe('1');
+    });
+});
+
+describe('Story keys', () => {
+    const keyed = (node: React.ReactNode) => {
+        const onIndexChange = jest.fn();
+        const onClose = jest.fn();
+        const view = render(
+            <MemoryRouter>
+                <Story
+                    slides={[
+                        { id: 'a', node },
+                        { id: 'b', node: <p>b</p> },
+                    ]}
+                    art={[]}
+                    index={0}
+                    onIndexChange={onIndexChange}
+                    onClose={onClose}
+                    accent="#c87"
+                />
+            </MemoryRouter>
+        );
+        return { view, onIndexChange, onClose };
+    };
+
+    it('leaves the arrows in a set of tabs to the tabs, but still closes on Escape', () => {
+        const { view, onIndexChange, onClose } = keyed(
+            <div role="tablist">
+                <button type="button" role="tab">
+                    one
+                </button>
+            </div>
+        );
+        const tab = view.getByRole('tab');
+        fireEvent.keyDown(tab, { key: 'ArrowRight' });
+        expect(onIndexChange).not.toHaveBeenCalled();
+        fireEvent.keyDown(tab, { key: 'Escape' });
+        expect(onClose).toHaveBeenCalled();
+    });
+
+    it('lets space press a focused button rather than move on', () => {
+        const { view, onIndexChange } = keyed(<button type="button">press me</button>);
+        fireEvent.keyDown(view.getByText('press me'), { key: ' ' });
+        expect(onIndexChange).not.toHaveBeenCalled();
+        fireEvent.keyDown(view.getByText('press me'), { key: 'ArrowRight' });
+        expect(onIndexChange).toHaveBeenCalledWith(1);
     });
 });

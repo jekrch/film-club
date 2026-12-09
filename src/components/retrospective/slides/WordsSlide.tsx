@@ -120,7 +120,7 @@ const WordsSlide: React.FC<WordsSlideProps> = ({
             <Reveal step={1 + (clips.length - 1) * 1.5 + 1.5}>
                 <Link
                     to={moreTo}
-                    className="mt-5 inline-block text-sm font-medium hover:underline"
+                    className="mt-5 inline-block text-sm font-medium transition hover:brightness-125"
                     style={{ color: accent }}
                 >
                     See more on the log →

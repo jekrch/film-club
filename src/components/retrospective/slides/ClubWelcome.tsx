@@ -134,7 +134,7 @@ const ClubWelcome: React.FC<ClubWelcomeProps> = ({ year, welcome, accent }) => {
                         First screening:{' '}
                         <Link
                             to={`/films/${first.imdbID}`}
-                            className="font-serif text-slate-200 hover:underline"
+                            className="font-serif text-slate-200 transition-colors hover:text-slate-50"
                         >
                             {first.title}
                         </Link>

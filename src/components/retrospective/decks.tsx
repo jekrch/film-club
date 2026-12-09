@@ -618,6 +618,8 @@ export const memberDeck = (
         id: 'closing',
         reel: yearReel,
         artStrength: CLOSING_ART,
+        // The keepsake: a deck playing itself tours its faces, then waits here.
+        stop: true,
         images: [
             ...sheetImages(keyArt[0], [
                 ...(report.closing.favourite ? [report.closing.favourite.film] : []),

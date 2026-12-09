@@ -72,7 +72,7 @@ const ClubFaces: React.FC<ClubFacesProps> = ({ faces, reel, accent }) => {
                                                 <span className="text-sm leading-snug">
                                                     <Link
                                                         to={`/films/${film.imdbID}`}
-                                                        className="font-serif text-slate-100 hover:underline"
+                                                        className="font-serif text-slate-100 transition-colors hover:text-slate-300"
                                                     >
                                                         {film.title}
                                                     </Link>

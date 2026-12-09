@@ -1,6 +1,18 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDownTrayIcon, ArrowPathIcon, ArrowUpOnSquareIcon } from '@heroicons/react/24/solid';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+    animate,
+    AnimatePresence,
+    motion,
+    useMotionValue,
+    useTransform,
+    type Variants,
+} from 'framer-motion';
+import {
+    ArrowDownTrayIcon,
+    ArrowPathIcon,
+    ArrowUpOnSquareIcon,
+    CheckIcon,
+} from '@heroicons/react/24/solid';
 import type { Film } from '../../../types/film';
 import { DEFAULT_MEMBER_IMAGE, type TeamMember } from '../../../types/team';
 import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
@@ -9,7 +21,7 @@ import CircularImage from '../../common/CircularImage';
 import Slide, { Reveal } from '../Slide';
 import TeamPhoto from '../TeamPhoto';
 import { useTeamName } from '../teamNames';
-import { SettledContext, useArrival, useStill } from '../slideClock';
+import { SettledContext, useArrival, usePlaying, useSettled, useStill } from '../slideClock';
 import {
     canvasUrl,
     TWIN_FACE,
@@ -41,6 +53,7 @@ import {
     posterFilename,
     riseInto,
     rosterStrips,
+    SPRING,
     stepAt,
     type PosterFaceKind,
 } from './format';
@@ -128,7 +141,10 @@ const SHADE_BLEED = '4px';
 /** The key art's top darkened for the line over it, and its foot faded into the card. */
 const ART_SHADE = `linear-gradient(to bottom, rgba(3,6,20,0.8) 0%, rgba(3,6,20,0) 24%, rgba(3,6,20,0) 48%, rgba(3,6,20,0.85) 82%, #030614 calc(100% - ${SHADE_BLEED}))`;
 
-type SaveState = 'idle' | 'working' | 'failed';
+type SaveState = 'idle' | 'working' | 'saved' | 'failed';
+
+/** How long the save button shows its tick once the image has gone, in ms. */
+const SAVED_MS = 1600;
 
 /**
  * The order the one-sheet is printed in, in seconds from the slide's start: the
@@ -246,6 +262,75 @@ const FACE_DISSOLVE_S = 0.8;
 /** How long a key art gets to load before the face counts as ready to draw. */
 const ART_WAIT_MS = 4000;
 
+/** How far a face's middle drifts as it goes and the next comes, in px, the way the card turned. */
+const FACE_DRIFT_PX = 20;
+
+/**
+ * A face's middle coming and going, the way the deck's slides do: in from
+ * the side the card is turning toward, out the other. `custom` is the
+ * direction: 1 on to the next face, -1 back.
+ */
+const MIDDLE: Variants = {
+    enter: (direction: number) => ({
+        opacity: 0,
+        transform: `translateX(${direction * FACE_DRIFT_PX}px)`,
+    }),
+    shown: {
+        opacity: 1,
+        transform: 'translateX(0px)',
+        transition: { duration: 0.45, ease: MOTION.land.ease },
+        transitionEnd: { transform: 'none' },
+    },
+    gone: (direction: number) => ({
+        opacity: 0,
+        transform: ['translateX(0px)', `translateX(${-direction * FACE_DRIFT_PX}px)`],
+        transition: MOTION.leave,
+    }),
+};
+
+/** Reduced motion: the middles only fade. */
+const MIDDLE_STILL: Variants = {
+    enter: { opacity: 0 },
+    shown: { opacity: 1, transition: { duration: 0.2 } },
+    gone: { opacity: 0, transition: { duration: 0.15 } },
+};
+
+/** How long after a turn a change in the middle's height still glides, in ms. */
+const TURN_GLIDE_MS = 800;
+
+/** The frame making room for a face's middle: a touch slower than the reader's hand. */
+const ROOM = { type: 'spring', visualDuration: 0.45, bounce: 0 } as const;
+
+/** How much of a drag across the card its middle follows. */
+const DRAG_FOLLOW = 0.45;
+/** How far the card leans as it's dragged, at most, in degrees, and the drag that leans it that far. */
+const DRAG_TILT_DEG = 5;
+const DRAG_TILT_PX = 160;
+/** Moved this far, a press on the card has picked a way: across or up and down. */
+const DRAG_SLOP_PX = 8;
+
+/**
+ * The peek at the next face, by a printed card nobody has turned yet: the
+ * middle leans toward it and back, as a drag would, once a visit. In seconds
+ * from the slide's start: after the save button's pulse.
+ */
+const PEEK_AT_S = 7.3;
+const PEEK_PX = -30;
+/** Whether this visit's card has peeked yet. */
+let peeked = false;
+
+/**
+ * On a deck playing itself, how long each face holds once printed before the
+ * card turns to the next, in seconds; the one-sheet first holds this long
+ * after its pulse. Then the card turns back to the one-sheet and waits.
+ */
+const TOUR_HOLD_S: Record<PosterFaceKind, number> = {
+    sheet: 3,
+    age: 5.5,
+    character: 6.5,
+    team: 6.5,
+};
+
 /** The foot of the masthead's band, as a fraction of the art's height. */
 const MASTHEAD_FOOT = 0.12;
 
@@ -262,7 +347,13 @@ const KeyArt: React.FC<{
     stills: string[];
     focus?: ArtFocus;
     onReady: () => void;
-}> = ({ stills, focus, onReady }) => {
+    /**
+     * How far the member's face still has to move down the card, in layout
+     * px (up is negative), while the frame makes room for a new middle: so a
+     * still is placed for where the face will be, not where it is mid-glide.
+     */
+    settleBy?: () => number;
+}> = ({ stills, focus, onReady, settleBy }) => {
     const still = prefersReducedMotion();
     const [attempt, setAttempt] = useState(0);
     /** Where a still with a focus is placed in the box, once it's loaded and measured. */
@@ -299,7 +390,11 @@ const KeyArt: React.FC<{
         const ring = avatar.getBoundingClientRect();
         // By its centre and laid-out size, so its print-in scale doesn't count.
         const scale = boxRect.height / box.offsetHeight;
-        const avatarTop = ring.top + ring.height / 2 - (avatar.offsetHeight / 2) * scale;
+        const avatarTop =
+            ring.top +
+            ring.height / 2 -
+            (avatar.offsetHeight / 2) * scale +
+            (settleBy?.() ?? 0) * scale;
         const top = (avatarTop - boxRect.top) / boxRect.height;
         const { sx, sy, sw, sh } = focusCrop(
             img.naturalWidth,
@@ -654,6 +749,7 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
 }) => {
     const favourite = closing.favourite;
     const { age, character, roster } = persona;
+    const pillId = `face-pill-${useId()}`;
     // A name saved on the roster slide this visit, ahead of the site's rebuild.
     const { team } = useTeamName(member.name, roster ?? { team: '', generated: '', custom: false });
 
@@ -746,26 +842,112 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
     }, [year, member, accent, keyArt, favourite, picks, closing, age, character, roster, team]);
     const kinds = (['sheet', 'age', 'character', 'team'] as const).filter((kind) => contents[kind]);
 
+    const reduced = prefersReducedMotion();
+    const settled = useSettled();
+    const playing = usePlaying();
+
     const [face, setFace] = useState<PosterFaceKind>('sheet');
+    /** Which way the card last turned: 1 on, -1 back. */
+    const [direction, setDirection] = useState(1);
     /** The faces left since the slide came up, which come back simply there. */
     const [left, setLeft] = useState<ReadonlySet<PosterFaceKind>>(() => new Set());
-    const show = (next: PosterFaceKind) => {
+    /** Until the reader turns the card themselves, a deck playing itself tours its faces. */
+    const [touring, setTouring] = useState(true);
+    /**
+     * When the card last turned. Its frame glides to make room for any change
+     * in the middle's height soon after, including the pixel or so a new
+     * middle settles by once it's in, rather than jumping.
+     */
+    const turnedAt = useRef(-Infinity);
+    const show = (next: PosterFaceKind, by?: number) => {
         if (next === face) return;
+        setDirection(by ?? Math.sign(kinds.indexOf(next) - kinds.indexOf(face)));
         setLeft((seen) => new Set(seen).add(face));
         setFace(next);
+        turnedAt.current = performance.now();
+    };
+    /** By the reader's hand, which ends any tour. */
+    const choose = (next: PosterFaceKind, by?: number) => {
+        setTouring(false);
+        show(next, by);
     };
     const turn = (by: number) =>
-        show(kinds[(kinds.indexOf(face) + by + kinds.length) % kinds.length]);
+        choose(kinds[(kinds.indexOf(face) + by + kinds.length) % kinds.length], by);
     const content = contents[face]!;
 
-    // A swipe across the card turns it, rather than the deck's page.
-    const press = useRef<{ x: number; y: number } | null>(null);
+    // The middle's height, measured, so the frame above it (the face, the
+    // name and the year) glides to make room for the next face's middle
+    // instead of jumping there. Each face's middle is put in a map by its
+    // face, since the one leaving stays in the page while it goes.
+    const middles = useRef(new Map<PosterFaceKind, HTMLDivElement>());
+    const room = useRef<HTMLDivElement>(null);
+    const [middleHeight, setMiddleHeight] = useState<{ px: number; glide: boolean } | null>(null);
+    useLayoutEffect(() => {
+        const element = middles.current.get(face);
+        if (!element) return;
+        // Only a change in height counts: the observer's first report, just
+        // after a turn, would otherwise land the glide at once.
+        const measure = () => {
+            const px = element.offsetHeight;
+            const glide = performance.now() - turnedAt.current < TURN_GLIDE_MS;
+            setMiddleHeight((last) => (last?.px === px ? last : { px, glide }));
+        };
+        measure();
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(measure);
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, [face]);
+    const faceNow = useRef(face);
+    faceNow.current = face;
+    /** How far the member's face has still to move while the frame makes room (see KeyArt). */
+    const settleBy = () => {
+        const box = room.current;
+        const middle = middles.current.get(faceNow.current);
+        return box && middle ? box.offsetHeight - middle.offsetHeight : 0;
+    };
+
+    // A drag across the card turns it, rather than the deck's page. The
+    // middle follows the finger, with some give, and the card leans with it;
+    // short of a turn, both spring back.
+    const dragX = useMotionValue(0);
+    const follow = useTransform(dragX, (x) => x * DRAG_FOLLOW);
+    // Written out whole, so a card at rest has no transform at all and its
+    // type stays sharp.
+    const lean = useTransform(dragX, (x) => {
+        const deg = Math.max(-1, Math.min(1, x / DRAG_TILT_PX)) * DRAG_TILT_DEG;
+        return deg ? `perspective(1200px) rotateY(${deg.toFixed(2)}deg)` : 'none';
+    });
+    const springBack = () => {
+        animate(dragX, 0, reduced ? { duration: 0 } : SPRING);
+    };
+    const press = useRef<{ x: number; y: number; across: boolean | null } | null>(null);
     const swipe =
         kinds.length > 1
             ? {
                   'data-deck-explore': '',
-                  onPointerDown: (event: React.PointerEvent) => {
-                      press.current = { x: event.clientX, y: event.clientY };
+                  onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+                      dragX.stop();
+                      setTouring(false);
+                      press.current = { x: event.clientX, y: event.clientY, across: null };
+                      try {
+                          event.currentTarget.setPointerCapture(event.pointerId);
+                      } catch {
+                          // A pointer that has already gone: nothing to follow.
+                      }
+                  },
+                  onPointerMove: (event: React.PointerEvent) => {
+                      const start = press.current;
+                      if (!start) return;
+                      const dx = event.clientX - start.x;
+                      const dy = event.clientY - start.y;
+                      if (
+                          start.across === null &&
+                          Math.max(Math.abs(dx), Math.abs(dy)) > DRAG_SLOP_PX
+                      ) {
+                          start.across = Math.abs(dx) > Math.abs(dy);
+                      }
+                      if (start.across && !reduced) dragX.set(dx);
                   },
                   onPointerUp: (event: React.PointerEvent) => {
                       const start = press.current;
@@ -778,12 +960,52 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                       ) {
                           turn(dx < 0 ? 1 : -1);
                       }
+                      springBack();
                   },
                   onPointerCancel: () => {
                       press.current = null;
+                      springBack();
                   },
               }
             : {};
+
+    // A card nobody has turned peeks once at its next face, to show it has
+    // one; a deck playing itself shows them all instead.
+    const untouched = left.size === 0 && touring;
+    useEffect(() => {
+        if (kinds.length < 2 || peeked || reduced || settled || playing || !untouched) return;
+        const timer = window.setTimeout(() => {
+            peeked = true;
+            animate(dragX, [0, PEEK_PX, 0], { duration: 1.1, ease: 'easeInOut' });
+        }, PEEK_AT_S * 1000);
+        return () => window.clearTimeout(timer);
+    }, [kinds.length, reduced, settled, playing, untouched, dragX]);
+
+    // On a deck playing itself, the card turns through its faces, each once
+    // it's printed and been read, and comes back to the one-sheet to wait.
+    const lastKind = kinds[kinds.length - 1];
+    const cameUp = useRef(performance.now());
+    useEffect(() => {
+        if (!playing || !touring || kinds.length < 2) return;
+        // The one-sheet, the first time, waits out its printing: from when the
+        // slide came up, should the deck have been paused on it a while.
+        const first = face === 'sheet' && left.size === 0 && !settled;
+        const printed = PRINT.pulse + PULSE_S - (performance.now() - cameUp.current) / 1000;
+        const hold = first
+            ? Math.max(0, printed) + TOUR_HOLD_S.sheet
+            : FACE_PRINT_AT + TOUR_HOLD_S[face];
+        const timer = window.setTimeout(() => {
+            if (face === lastKind) {
+                setTouring(false);
+                show('sheet', 1);
+            } else {
+                show(kinds[kinds.indexOf(face) + 1], 1);
+            }
+        }, hold * 1000);
+        return () => window.clearTimeout(timer);
+        // `show` is remade each render; the timer only needs the face it's on.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [playing, touring, face, kinds.length, lastKind, settled]);
 
     /** The faces whose key art is in (or given up on), so their image can be drawn from the cache. */
     const [artReady, setArtReady] = useState<ReadonlySet<PosterFaceKind>>(() => new Set());
@@ -828,45 +1050,77 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
             }
             // Never keep one without its art: the next tap tries again.
             if (!poster.complete) pending.current.delete(kind);
-            await deliverPoster(
+            const delivered = await deliverPoster(
                 poster.blob,
                 posterFilename(year, member.name, kind),
                 `${member.name}'s ${year}`
             );
-            setSaveState('idle');
+            setSaveState(delivered ? 'saved' : 'idle');
         } catch {
             pending.current.delete(kind);
             setSaveState('failed');
         }
     };
 
-    const SaveIcon = shares ? ArrowUpOnSquareIcon : ArrowDownTrayIcon;
+    // The tick, once it's gone, for a moment.
+    useEffect(() => {
+        if (saveState !== 'saved') return;
+        const timer = window.setTimeout(() => setSaveState('idle'), SAVED_MS);
+        return () => window.clearTimeout(timer);
+    }, [saveState]);
+
+    const SaveIcon =
+        saveState === 'saved'
+            ? CheckIcon
+            : saveState === 'failed'
+              ? ArrowPathIcon
+              : shares
+                ? ArrowUpOnSquareIcon
+                : ArrowDownTrayIcon;
     const faceName = face === 'sheet' ? 'poster' : FACE_LABELS[face].toLowerCase();
     const saveLabel =
         saveState === 'working'
             ? 'Making the image…'
             : saveState === 'failed'
               ? 'Couldn’t make the image — try again'
-              : `${shares ? 'Share' : 'Save'} ${member.name}'s ${year} ${faceName} as an image`;
+              : saveState === 'saved'
+                ? shares
+                    ? 'Shared'
+                    : 'Saved'
+                : `${shares ? 'Share' : 'Save'} ${member.name}'s ${year} ${faceName} as an image`;
     // An icon only, so it takes next to no room from the card.
     const saveButton = (
         <button
             type="button"
             onClick={save}
             disabled={saveState === 'working'}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-950 shadow-lg transition hover:brightness-110 disabled:opacity-60"
+            className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-950 shadow-lg transition hover:brightness-110 disabled:opacity-80"
             style={{ backgroundColor: accent }}
             aria-label={saveLabel}
             title={saveLabel}
         >
-            {saveState === 'failed' ? (
-                <ArrowPathIcon className="h-4 w-4" aria-hidden="true" />
-            ) : (
-                <SaveIcon
-                    className={`h-4 w-4 ${saveState === 'working' ? 'animate-pulse' : ''}`}
+            {/* While the image is made, a ring going round the button. */}
+            {saveState === 'working' && (
+                <span
                     aria-hidden="true"
+                    className="pointer-events-none absolute -inset-1 rounded-full border-2 border-transparent motion-safe:animate-spin"
+                    style={{ borderTopColor: accent }}
                 />
             )}
+            <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                    key={
+                        saveState === 'saved' ? 'saved' : saveState === 'failed' ? 'failed' : 'save'
+                    }
+                    className="flex"
+                    initial={reduced ? { opacity: 0 } : { opacity: 0, transform: 'scale(0.6)' }}
+                    animate={{ opacity: 1, transform: 'scale(1)' }}
+                    exit={reduced ? { opacity: 0 } : { opacity: 0, transform: 'scale(0.6)' }}
+                    transition={{ duration: 0.18 }}
+                >
+                    <SaveIcon className="h-4 w-4" aria-hidden="true" />
+                </motion.span>
+            </AnimatePresence>
         </button>
     );
 
@@ -903,12 +1157,13 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
         <Slide reel={reel} reelBehind className="text-center">
             <div className="flex flex-col items-center lg:flex-row lg:justify-center lg:gap-12">
                 <Reveal className="w-full lg:w-auto">
-                    <figure
+                    <motion.figure
                         className={`@container relative mx-auto mt-3 aspect-[2/3] sm:mt-4 w-[var(--card-w)] overflow-hidden rounded-md bg-[#030614] ${CARD_WIDTH} ${
                             kinds.length > 1 ? 'touch-pan-y select-none' : ''
                         }`}
                         style={{
                             boxShadow: `0 0 0 1px ${accent}40, 0 30px 80px -24px ${accent}66`,
+                            transform: lean,
                         }}
                         aria-label={`${member.name}'s ${year}, as a ${faceName}`}
                         data-card=""
@@ -944,6 +1199,7 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                                             stills={content.keyArt}
                                             focus={content.artFocus}
                                             onReady={() => markReady(face)}
+                                            settleBy={settleBy}
                                         />
                                     )}
                                 </motion.div>
@@ -965,23 +1221,34 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                             aria-hidden="true"
                         />
 
-                        {cornerFace && (
-                            <Print
-                                key={cornerFace}
-                                at={from + (content.face.kind === 'team' ? 1.1 : 0.3)}
-                                motionAs="whisper"
-                                className="pointer-events-none absolute inset-0"
-                            >
-                                <img
-                                    src={canvasUrl(cornerFace)}
-                                    crossOrigin="anonymous"
-                                    alt=""
-                                    className="absolute max-w-none object-cover"
-                                    style={TWIN_FACE_BOX}
-                                    onError={(e) => (e.currentTarget.style.display = 'none')}
-                                />
-                            </Print>
-                        )}
+                        {/* Faded out with the face it's on; kept where the next face
+                            has the same one (the twin who coaches the team). */}
+                        <AnimatePresence initial={false}>
+                            {cornerFace && (
+                                <motion.div
+                                    key={cornerFace}
+                                    className="pointer-events-none absolute inset-0"
+                                    exit={{ opacity: 0, transition: MOTION.leave }}
+                                >
+                                    <Print
+                                        at={from + (content.face.kind === 'team' ? 1.1 : 0.3)}
+                                        motionAs="whisper"
+                                        className="absolute inset-0"
+                                    >
+                                        <img
+                                            src={canvasUrl(cornerFace)}
+                                            crossOrigin="anonymous"
+                                            alt=""
+                                            className="absolute max-w-none object-cover"
+                                            style={TWIN_FACE_BOX}
+                                            onError={(e) =>
+                                                (e.currentTarget.style.display = 'none')
+                                            }
+                                        />
+                                    </Print>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                         <Print
                             at={PRINT.masthead}
                             motionAs="whisper"
@@ -1021,22 +1288,44 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                                 </p>
                             </Print>
 
-                            {/* The face's own middle: the last fades out, then this prints in. */}
-                            <AnimatePresence mode="wait" initial={false}>
-                                <motion.div
-                                    key={face}
-                                    className="flex w-full flex-col items-center"
-                                    exit={{ opacity: 0, transition: { duration: 0.18 } }}
-                                >
-                                    {replay ? (
-                                        <SettledContext.Provider value>
-                                            {middle}
-                                        </SettledContext.Provider>
-                                    ) : (
-                                        middle
-                                    )}
+                            {/* The face's own middle, in a room that grows or shrinks
+                                to fit it, so the frame above glides rather than jumps.
+                                The last drifts out as the next drifts in and prints,
+                                both in the same place; both follow a drag. */}
+                            <motion.div
+                                ref={room}
+                                className="w-full"
+                                initial={false}
+                                animate={middleHeight ? { height: middleHeight.px } : undefined}
+                                transition={
+                                    middleHeight?.glide && !reduced ? ROOM : { duration: 0 }
+                                }
+                            >
+                                <motion.div className="grid w-full" style={{ x: follow }}>
+                                    <AnimatePresence initial={false} custom={direction}>
+                                        <motion.div
+                                            key={face}
+                                            ref={(element: HTMLDivElement | null) => {
+                                                if (element) middles.current.set(face, element);
+                                            }}
+                                            className="col-start-1 row-start-1 flex w-full flex-col items-center self-start"
+                                            custom={direction}
+                                            variants={reduced ? MIDDLE_STILL : MIDDLE}
+                                            initial="enter"
+                                            animate="shown"
+                                            exit="gone"
+                                        >
+                                            {replay ? (
+                                                <SettledContext.Provider value>
+                                                    {middle}
+                                                </SettledContext.Provider>
+                                            ) : (
+                                                middle
+                                            )}
+                                        </motion.div>
+                                    </AnimatePresence>
                                 </motion.div>
-                            </AnimatePresence>
+                            </motion.div>
 
                             <Print at={PRINT.billing} rise={36}>
                                 <p className="mt-[3.5cqw] max-w-full truncate font-sans text-[1.9cqw] font-medium uppercase tracking-[0.28em] text-slate-500">
@@ -1045,7 +1334,7 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                             </Print>
                         </div>
                         <Sheen at={PRINT.sheen} />
-                    </figure>
+                    </motion.figure>
                 </Reveal>
 
                 <Reveal step={stepAt(PRINT.save)}>
@@ -1055,6 +1344,34 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                                 role="tablist"
                                 aria-label="Poster faces"
                                 className="flex rounded-full bg-slate-950/60 p-1 ring-1 ring-slate-100/10 backdrop-blur-sm"
+                                onKeyDown={(event) => {
+                                    const at = kinds.indexOf(face);
+                                    const to =
+                                        event.key === 'ArrowRight'
+                                            ? (at + 1) % kinds.length
+                                            : event.key === 'ArrowLeft'
+                                              ? (at - 1 + kinds.length) % kinds.length
+                                              : event.key === 'Home'
+                                                ? 0
+                                                : event.key === 'End'
+                                                  ? kinds.length - 1
+                                                  : null;
+                                    if (to === null) return;
+                                    event.preventDefault();
+                                    choose(
+                                        kinds[to],
+                                        event.key === 'ArrowRight'
+                                            ? 1
+                                            : event.key === 'ArrowLeft'
+                                              ? -1
+                                              : undefined
+                                    );
+                                    const tabs =
+                                        event.currentTarget.querySelectorAll<HTMLElement>(
+                                            '[role="tab"]'
+                                        );
+                                    tabs[to]?.focus();
+                                }}
                             >
                                 {kinds.map((kind) => (
                                     <button
@@ -1062,17 +1379,25 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                                         type="button"
                                         role="tab"
                                         aria-selected={kind === face}
-                                        onClick={() => show(kind)}
-                                        className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                                        tabIndex={kind === face ? 0 : -1}
+                                        onClick={() => choose(kind)}
+                                        className={`relative whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                                             kind === face
                                                 ? 'text-slate-950'
                                                 : 'text-slate-300 hover:text-slate-50'
                                         }`}
-                                        style={
-                                            kind === face ? { backgroundColor: accent } : undefined
-                                        }
                                     >
-                                        {FACE_LABELS[kind]}
+                                        {/* One pill, sliding to whichever face is up. */}
+                                        {kind === face && (
+                                            <motion.span
+                                                layoutId={pillId}
+                                                aria-hidden="true"
+                                                className="absolute inset-0 rounded-full"
+                                                style={{ backgroundColor: accent }}
+                                                transition={reduced ? { duration: 0 } : SPRING}
+                                            />
+                                        )}
+                                        <span className="relative">{FACE_LABELS[kind]}</span>
                                     </button>
                                 ))}
                             </div>

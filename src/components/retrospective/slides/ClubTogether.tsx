@@ -30,10 +30,10 @@ const ClubTogether: React.FC<ClubTogetherProps> = ({ together, stillsOf, accent 
                 <Eyebrow color={accent}>Our collective fav</Eyebrow>
             </Reveal>
             <h2 className="mt-2 font-serif text-5xl leading-[0.95] text-balance text-slate-50 sm:text-7xl">
-                <Masked wordClassName="group-hover/title:underline">
+                <Masked>
                     <Link
                         to={`/films/${loved.film.imdbID}`}
-                        className="group/title hover:underline"
+                        className="transition-colors hover:text-slate-300"
                     >
                         {loved.film.title}
                     </Link>
@@ -76,7 +76,7 @@ const ClubTogether: React.FC<ClubTogetherProps> = ({ together, stillsOf, accent 
                             </p>
                             <Link
                                 to={`/films/${leastLoved.film.imdbID}`}
-                                className="mt-0.5 line-clamp-2 font-serif text-2xl leading-tight text-slate-100 hover:underline sm:text-3xl"
+                                className="mt-0.5 line-clamp-2 font-serif text-2xl leading-tight text-slate-100 transition-colors hover:text-slate-300 sm:text-3xl"
                             >
                                 {leastLoved.film.title}
                             </Link>

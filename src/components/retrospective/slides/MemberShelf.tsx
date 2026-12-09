@@ -124,7 +124,7 @@ const MemberShelf: React.FC<MemberShelfProps> = ({ trophies, lists, accent }) =>
                                 <li key={list.id}>
                                     <Link
                                         to={`/lists/${list.id}`}
-                                        className="font-serif text-xl text-slate-100 underline-offset-4 hover:underline sm:text-2xl"
+                                        className="font-serif text-xl text-slate-100 transition-colors hover:text-slate-300 sm:text-2xl"
                                     >
                                         {list.name}
                                     </Link>{' '}

@@ -20,7 +20,7 @@ import StillsBackdrop from './StillsBackdrop';
 import StoryProgress from './StoryProgress';
 import { depart, land, type Departures } from './handoff';
 import { preloadSlide, type SlideImage } from './preload';
-import { ArrivalContext, ReadingContext, SettledContext } from './slideClock';
+import { ArrivalContext, PlayingContext, ReadingContext, SettledContext } from './slideClock';
 import { countWords, readingHold } from './slides/format';
 import { FaceStack } from './slides/shared';
 
@@ -58,6 +58,12 @@ export interface StorySlide {
      * by what's on it (see `readingHold`), and holds it the longer of the two.
      */
     holdMs?: number;
+    /**
+     * A deck playing itself stops here and leaves moving on to the reader:
+     * for a keepsake, which plays its own tour while the deck waits on it
+     * (see `PlayingContext`).
+     */
+    stop?: boolean;
 }
 
 const CONTROL =
@@ -237,6 +243,14 @@ const FINISH_GRACE_S = 0.3;
 
 /** The art behind a slide that doesn't ask for more: there, but under the words. */
 const QUIET_ART = 0.14;
+
+/**
+ * How long a featured film's stills take to come up behind a slide, and to
+ * go: they go quicker than they come, so the last film is out of the room by
+ * the time the next slide's words are in (see SLIDE), never behind them.
+ */
+const STILLS_IN_S = 0.9;
+const STILLS_OUT_S = 0.55;
 
 interface StoryProps {
     slides: StorySlide[];
@@ -503,8 +517,18 @@ const Story: React.FC<StoryProps> = ({
     useEffect(() => {
         if (leaving !== null || !present) return;
         const onKey = (event: KeyboardEvent) => {
-            // Typing in a field on a slide (a team's new name, say) is typing.
-            if ((event.target as Element | null)?.closest?.('input, textarea, select')) return;
+            const target = event.target as Element | null;
+            // Typing in a field on a slide (a team's new name, say) is typing,
+            // and the arrows in a set of tabs (the closing card's faces) move
+            // between its tabs.
+            if (
+                event.key !== 'Escape' &&
+                target?.closest?.('input, textarea, select, [role="tablist"]')
+            ) {
+                return;
+            }
+            // Space on a focused control presses it.
+            if (event.key === ' ' && target?.closest?.('button, a[href]')) return;
             if (event.key === 'ArrowRight' || event.key === ' ') {
                 event.preventDefault();
                 touched();
@@ -549,8 +573,9 @@ const Story: React.FC<StoryProps> = ({
 
     // Moving on by itself, when asked to. It stops at the last slide. A
     // settled slide is held only as long as it takes to read.
-    const running =
-        autoplay && !held && !reading && leaving === null && present && index < slides.length - 1;
+    /** Playing itself and not held up by anything: what a slide's own tour plays on. */
+    const playing = autoplay && !held && !reading && leaving === null && present;
+    const running = playing && index < slides.length - 1 && !slide.stop;
     const holdMs = settled ? readMs : Math.max(readMs, slide.holdMs ?? 0);
     useEffect(() => {
         if (!running) return;
@@ -647,7 +672,7 @@ const Story: React.FC<StoryProps> = ({
                     className="absolute inset-0"
                     initial={false}
                     animate={{ opacity: stills.length ? 0.06 : (slide.artStrength ?? QUIET_ART) }}
-                    transition={{ duration: still ? 0 : 1.2, ease: 'easeInOut' }}
+                    transition={{ duration: still ? 0 : STILLS_IN_S, ease: 'easeInOut' }}
                 >
                     <Mosaic images={art} strength={1} />
                 </motion.div>
@@ -661,8 +686,11 @@ const Story: React.FC<StoryProps> = ({
                             className="absolute inset-0"
                             initial={still ? false : { opacity: 0 }}
                             animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: still ? 0 : 1.2, ease: 'easeInOut' }}
+                            exit={{
+                                opacity: 0,
+                                transition: { duration: still ? 0 : STILLS_OUT_S, ease: 'easeIn' },
+                            }}
+                            transition={{ duration: still ? 0 : STILLS_IN_S, ease: 'easeInOut' }}
                         >
                             <StillsBackdrop
                                 images={stills}
@@ -714,9 +742,11 @@ const Story: React.FC<StoryProps> = ({
                             >
                                 <SettledContext.Provider value={settled}>
                                     <ReadingContext.Provider value={setReading}>
-                                        <React.Fragment key={settled ? 'settled' : 'playing'}>
-                                            {slide.node}
-                                        </React.Fragment>
+                                        <PlayingContext.Provider value={playing}>
+                                            <React.Fragment key={settled ? 'settled' : 'playing'}>
+                                                {slide.node}
+                                            </React.Fragment>
+                                        </PlayingContext.Provider>
                                     </ReadingContext.Provider>
                                 </SettledContext.Provider>
                             </ArrivalContext.Provider>
@@ -744,7 +774,9 @@ const Story: React.FC<StoryProps> = ({
                             }}
                             count={slides.length}
                             index={index}
-                            runMs={autoplay && index < slides.length - 1 ? holdMs : null}
+                            runMs={
+                                autoplay && index < slides.length - 1 && !slide.stop ? holdMs : null
+                            }
                             restartKey={lastTouch}
                             paused={held || reading || leaving !== null}
                             accent={accent}

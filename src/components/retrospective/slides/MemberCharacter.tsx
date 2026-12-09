@@ -20,7 +20,10 @@ interface MemberCharacterProps {
 const MemberCharacter: React.FC<MemberCharacterProps> = ({ character, year, accent }) => {
     const { film, name, actor, quote } = character;
     const title = film.isClubFilm ? (
-        <Link to={`/films/${film.imdbID}`} className="italic text-slate-100 hover:underline">
+        <Link
+            to={`/films/${film.imdbID}`}
+            className="italic text-slate-100 transition-colors hover:text-slate-300"
+        >
             {film.title}
         </Link>
     ) : (
