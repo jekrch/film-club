@@ -808,6 +808,23 @@ body {
     }
 }
 
+/* A segment of the retrospective's progress bar as it fills by hand: one
+   soft flash of light to say the slide is all in. */
+@keyframes retro-segment-flash {
+    0% {
+        filter: brightness(1);
+    }
+    35% {
+        filter: brightness(1.7);
+    }
+    100% {
+        filter: brightness(1);
+    }
+}
+.retro-segment-flash {
+    animation: retro-segment-flash 0.6s ease-out;
+}
+
 /* The retrospective's strips of film: a row of stills drawn twice, moved left
    by the length of one copy and looped, so it never shows an edge. The
    distance and the duration are set per row by `useMarquee`. */

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion, type Transition } from 'framer-motion';
 import { PlayIcon } from '@heroicons/react/24/solid';
-import { SOUNDTRACKS, playOrder, soundtrackChoices } from '../config/retrospective';
+import { NO_MUSIC, openingMusic, playOrder, soundtrackChoices } from '../config/retrospective';
 import { useResponses } from '../contexts/ResponsesContext';
 import { useTrophies } from '../contexts/TrophiesContext';
 import { useFullFilmSummaries } from '../hooks/useFullFilmSummaries';
@@ -49,9 +49,15 @@ const STEP_BACK: Transition = { duration: 0.8, ease: [0.76, 0, 0.24, 1] };
 
 /** Where the reader's choice of music is remembered, in this browser only. */
 const CHOICE_KEY = 'retrospective-soundtrack';
-const SILENCE = 'none';
+const SILENCE = NO_MUSIC;
 /** The address's name for the chosen music. */
 const MUSIC_PARAM = 'music';
+
+/** The music under a show's last slide, as a share of its volume; and once the reader has stayed there a while. */
+const FINALE_LEVEL = 0.4;
+const LINGER_LEVEL = 0.15;
+const LINGER_AFTER_MS = 30_000;
+const LINGER_FADE_MS = 6000;
 
 const rememberedChoice = (): string | null => {
     try {
@@ -350,22 +356,13 @@ const RetrospectivePage: React.FC = () => {
     );
 
     // The music: chosen on the cover, or none, and kept in the address as
-    // `?music=<id>` so a link carries it. Without one there, an audition is
-    // preselected; otherwise the last choice in this browser; otherwise the
-    // first. The rest are queued after it, for the player's own skip buttons.
+    // `?music=<id>` so a link carries it (see `openingMusic`: silence only for
+    // whoever chose it). The rest are queued after it, for the player's own
+    // skip buttons.
     const audition = params.get('track');
     const choices = useMemo(() => soundtrackChoices(audition), [audition]);
-    const isChoice = useCallback(
-        (id: string | null): id is string => id === SILENCE || choices.some((c) => c.id === id),
-        [choices]
-    );
-    const fallbackId = (): string => {
-        if (choices !== SOUNDTRACKS) return choices[0].id;
-        const remembered = rememberedChoice();
-        return isChoice(remembered) ? remembered : choices[0].id;
-    };
     const musicParam = params.get(MUSIC_PARAM);
-    const choiceId = isChoice(musicParam) ? musicParam : fallbackId();
+    const choiceId = openingMusic(choices, musicParam, rememberedChoice());
     const setMusicParam = useCallback(
         (id: string) =>
             setParams(
@@ -390,7 +387,15 @@ const RetrospectivePage: React.FC = () => {
     const hasMusic = queue.length > 0;
 
     const soundtrack = useSoundtrack();
-    const { start: startMusic, stop: stopMusic, reset: resetMusic } = soundtrack;
+    const {
+        start: startMusic,
+        stop: stopMusic,
+        reset: resetMusic,
+        cue: cueMusic,
+        setLevel: setMusicLevel,
+    } = soundtrack;
+    // Where each track in the queue begins, past its intro.
+    useEffect(() => cueMusic(queue.map((track) => track.start ?? 0)), [queue, cueMusic]);
     // A different choice is a different player; the old one's state goes with it.
     useEffect(() => resetMusic(), [choiceId, resetMusic]);
     const nowPlaying = queue[soundtrack.playlistIndex] ?? queue[0];
@@ -438,6 +443,23 @@ const RetrospectivePage: React.FC = () => {
         autoStart.current = false;
         if (hasMusic) startMusic();
     }, [playing, hasMusic, startMusic]);
+
+    // The show winding down: on its last slide the music eases back under it,
+    // and further back if the reader stays there a while; going back to the
+    // slides, or a new show, brings it up again.
+    const onLast = playing && index === slides.length - 1;
+    useEffect(() => {
+        if (!onLast) {
+            setMusicLevel(1);
+            return;
+        }
+        setMusicLevel(FINALE_LEVEL);
+        const timer = window.setTimeout(
+            () => setMusicLevel(LINGER_LEVEL, LINGER_FADE_MS),
+            LINGER_AFTER_MS
+        );
+        return () => window.clearTimeout(timer);
+    }, [onLast, setMusicLevel]);
 
     const play = () => {
         aimIris();

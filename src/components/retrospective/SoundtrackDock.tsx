@@ -53,7 +53,8 @@ const SoundtrackDock: React.FC<SoundtrackDockProps> = ({ queue, soundtrack, leav
                 src={soundtrackEmbedUrl(
                     first.youtube,
                     window.location.origin,
-                    then.map((t) => t.youtube)
+                    then.map((t) => t.youtube),
+                    first.start
                 )}
                 title={`Soundtrack: ${first.label}`}
                 // `autoplay` delegates the page's tap to the embed, which is

@@ -64,6 +64,16 @@ beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
 describe('soundtrackEmbedUrl', () => {
+    it('begins the first video where it is cued, in whole seconds, and nowhere by default', () => {
+        const origin = 'https://www.criterionclub.org';
+        expect(
+            new URL(soundtrackEmbedUrl('abcdefghijk', origin)).searchParams.get('start')
+        ).toBeNull();
+        expect(
+            new URL(soundtrackEmbedUrl('abcdefghijk', origin, [], 31.8)).searchParams.get('start')
+        ).toBe('31');
+    });
+
     it('enables the API for this origin and loops the one video', () => {
         const url = new URL(soundtrackEmbedUrl('abcdefghijk', 'https://www.criterionclub.org'));
         expect(url.origin).toBe(YOUTUBE_ORIGIN);
@@ -295,6 +305,25 @@ describe('YouTubeSoundtrack', () => {
             receive(info({ currentTime: 0.2 }));
             receive(info({ currentTime: 119.5 }));
             expect(seeks(commands)).toHaveLength(2);
+        });
+
+        it('goes back to where the video is cued to begin, rather than its very start', () => {
+            const harness = setup();
+            harness.track.cue([0, 0, 42]);
+            harness.receive(FRAMES.onReady);
+            harness.track.start();
+            harness.receive(FRAMES.playing);
+            harness.receive(info({ playlistIndex: 2, duration: 120, currentTime: 50 }));
+            harness.receive(info({ currentTime: 119.5 }));
+            expect(seeks(harness.commands).slice(-1)[0]).toEqual(['seekTo', 42, true]);
+        });
+
+        it('starts a video skipped to where it is cued', () => {
+            const harness = setup();
+            harness.track.cue([0, 12.7]);
+            harness.receive(FRAMES.onReady);
+            harness.receive(info({ playlistIndex: 1 }));
+            expect(seeks(harness.commands)).toEqual([['seekTo', 12, true]]);
         });
 
         it('puts the player back on the video that ended if the end is missed', () => {

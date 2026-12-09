@@ -18,6 +18,11 @@ export interface Track {
     /** What the choice is called on the cover and in the deck's bar. */
     label: string;
     youtube: string;
+    /**
+     * Where to begin, in seconds, to skip an intro, a logo or a quiet opening.
+     * Repeats come back here too. Leave out to begin at the start.
+     */
+    start?: number;
 }
 
 export const SOUNDTRACKS: Track[] = [
@@ -35,6 +40,30 @@ export const soundtrackChoices = (audition: string | null): Track[] =>
     audition && YOUTUBE_KEY_PATTERN.test(audition)
         ? [{ id: `audition-${audition}`, label: 'Audition', youtube: audition }, ...SOUNDTRACKS]
         : SOUNDTRACKS;
+
+/** The cover's choice of no music at all. */
+export const NO_MUSIC = 'none';
+
+/**
+ * The music a show opens with. The address's `?music=` first, so a link
+ * carries it, then this browser's last choice, then the first choice (an
+ * audition, when there is one; otherwise the first score). Silence is never
+ * the default: it's only ever kept for a reader who chose it here, so a link
+ * from someone who turned the music off doesn't turn it off for whoever opens
+ * it.
+ */
+export const openingMusic = (
+    choices: Track[],
+    asked: string | null,
+    remembered: string | null
+): string => {
+    const isTrack = (id: string | null): id is string => choices.some((c) => c.id === id);
+    if (isTrack(asked)) return asked;
+    if (asked === NO_MUSIC && remembered === NO_MUSIC) return NO_MUSIC;
+    if (choices !== SOUNDTRACKS) return choices[0].id;
+    if (isTrack(remembered) || remembered === NO_MUSIC) return remembered;
+    return choices[0].id;
+};
 
 /**
  * The choices in the order the player queues them: the chosen one first, then
@@ -615,9 +644,9 @@ export const FILM_LEADS: Record<string, FilmLead> = {
         quote: "You can't get out of here.",
     },
     tt0071141: {
-        // With Ali at the beer garden's yellow tables.
-        still: 'https://image.tmdb.org/t/p/w1280/ih2q5hoclUTICLxMzV31vxgpCzR.jpg',
-        focus: { x: 0.17, y: 0.28 },
+        // Facing us, Ali behind her in his blue suit.
+        still: 'https://image.tmdb.org/t/p/w1280/hVDZwpNqQ4CwFo1SV1UN3Rugolf.jpg',
+        focus: { x: 0.42, y: 0.76 },
         // To Ali, when they dance.
         quote: "When we're together, we must be nice to each other.",
     },
@@ -627,4 +656,26 @@ export const FILM_LEADS: Record<string, FilmLead> = {
         focus: { x: 0.5, y: 0.3 },
         quote: 'Resolve is never stronger in the morning, after the night it was never weaker.',
     },
+};
+
+/**
+ * Where the face is in a still that a closing card uses as its key art or in
+ * its team photo, keyed by the still's file name (any size or route of it),
+ * as fractions of its width and height from the top left. A card crops a
+ * still to put this point between the masthead and the member's own face;
+ * one with no entry is cropped from its middle, which can leave the member's
+ * face sitting right over the one in the still. A lead's `focus` in
+ * `FILM_LEADS` takes precedence for its own still. For a close-up, mark
+ * lower than the eyes, about the nose or mouth, so the chin clears the
+ * member's face as well.
+ */
+export const STILL_FOCUS: Record<string, { x: number; y: number }> = {
+    // The Boy Friend (tt0066858): in the skullcap, square on, close; her nose.
+    'uv7TlTv7IXv8AEOiK2XgFBigYnS.jpg': { x: 0.53, y: 0.55 },
+    // Dogtooth (tt1379182): close-up, mouth bloodied, looking down; her mouth.
+    'mIuO2lahGmOEuqaCu8cu3oelYkX.jpg': { x: 0.68, y: 0.5 },
+    // The Devils (tt0066993): Sister Jeanne before the altar, looking up.
+    'tt0066993-backdrop.jpg': { x: 0.48, y: 0.52 },
+    // Andrei Rublev (tt0060107): Boriska against the carved stone.
+    'tt0060107-backdrop.jpg': { x: 0.47, y: 0.45 },
 };

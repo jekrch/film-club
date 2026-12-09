@@ -69,12 +69,55 @@ export interface StorySlide {
 const CONTROL =
     'rounded-full bg-slate-950/70 p-2 text-slate-200 ring-1 ring-slate-100/20 backdrop-blur-sm transition-colors hover:text-slate-50 disabled:opacity-30 sm:p-2.5';
 
-/** Where the reader is: "3 / 13". */
-const Counter: React.FC<{ index: number; count: number }> = ({ index, count }) => (
-    <span className="ml-1 whitespace-nowrap font-sans text-xs tabular-nums text-slate-300">
-        {index + 1} / {count}
+/**
+ * Where the reader is: "3 / 13". The number rolls the way the reader moved,
+ * up going on and down going back.
+ */
+const Counter: React.FC<{ index: number; count: number; direction: number; still: boolean }> = ({
+    index,
+    count,
+    direction,
+    still,
+}) => (
+    <span className="ml-1 flex items-baseline whitespace-nowrap font-sans text-xs tabular-nums text-slate-300">
+        <span className="relative inline-flex overflow-hidden">
+            <AnimatePresence initial={false} mode="popLayout" custom={direction}>
+                <motion.span
+                    key={index}
+                    custom={direction}
+                    variants={still ? undefined : ROLL}
+                    initial="enter"
+                    animate="shown"
+                    exit="gone"
+                >
+                    {index + 1}
+                </motion.span>
+            </AnimatePresence>
+        </span>
+        &nbsp;/ {count}
     </span>
 );
+
+/** The counter's number rolling over, by the way the reader moved: 1 on, -1 back. */
+const ROLL: Variants = {
+    enter: (direction: number) => ({ transform: `translateY(${direction >= 0 ? 100 : -100}%)` }),
+    shown: {
+        transform: 'translateY(0%)',
+        transition: { duration: 0.32, ease: [0.22, 1, 0.36, 1] },
+    },
+    gone: (direction: number) => ({
+        transform: `translateY(${direction >= 0 ? -100 : 100}%)`,
+        transition: { duration: 0.22, ease: [0.4, 0, 1, 1] },
+    }),
+};
+
+/** The play and pause icons turning into each other: a quick turn and fade. */
+const SWAP = {
+    initial: { opacity: 0, transform: 'rotate(-90deg) scale(0.6)' },
+    animate: { opacity: 1, transform: 'rotate(0deg) scale(1)' },
+    exit: { opacity: 0, transform: 'rotate(90deg) scale(0.6)' },
+    transition: { duration: 0.18 },
+} as const;
 
 /**
  * The year's posters and stills drifting behind the bottom bar, darkened most
@@ -340,6 +383,40 @@ const reporterFor = (arrivals: Arrivals, node: object): ((seconds: number) => vo
 /** The slide's words as the reader sees them: `innerText` leaves out what's hidden. */
 const visibleText = (element: HTMLElement): string =>
     element.innerText ?? element.textContent ?? '';
+/** The first slides of a visit that nudge a reader who hasn't moved on yet. */
+const NUDGE_SLIDES = 3;
+/** How long after a slide has landed its nudge comes, in seconds. */
+const NUDGE_AFTER_S = 2.5;
+
+/**
+ * A way on, for a reader who hasn't found it: once a slide is in, a faint
+ * chevron at the right edge leans that way twice, then stays, barely there,
+ * until the reader taps, swipes or presses a key, after which it's gone for
+ * the rest of the visit.
+ */
+const Nudge: React.FC<{ delay: number; still: boolean }> = ({ delay, still }) => (
+    <motion.div
+        className="pointer-events-none absolute inset-y-0 right-1 z-10 flex items-center sm:right-3"
+        aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: still ? 0.4 : [0, 0.75, 0.75, 0.3] }}
+        exit={{ opacity: 0, transition: { duration: 0.2 } }}
+        transition={{ duration: still ? 0.3 : 2.2, delay, times: [0, 0.2, 0.8, 1] }}
+    >
+        <motion.span
+            className="block text-slate-100"
+            animate={
+                still
+                    ? undefined
+                    : { transform: ['translateX(0px)', 'translateX(6px)', 'translateX(0px)'] }
+            }
+            transition={{ duration: 0.7, delay: delay + 0.4, repeat: 1, ease: 'easeInOut' }}
+        >
+            <ChevronRightIcon className="h-8 w-8 sm:h-10 sm:w-10" />
+        </motion.span>
+    </motion.div>
+);
+
 /** Held this long, a press is a pause rather than a tap. */
 const HOLD_MS = 250;
 /** Moved this far sideways, a press is a swipe. */
@@ -459,23 +536,28 @@ const Story: React.FC<StoryProps> = ({
     // mounted, from when its lines said they'd be in and the words it shows.
     // A settled slide's lines are all in from the start.
     const arrivals = useRef<Arrivals>({ latest: new WeakMap(), reporters: new WeakMap() });
-    const [measured, setMeasured] = useState<{ node: unknown; ms: number } | null>(null);
+    const [measured, setMeasured] = useState<{
+        node: unknown;
+        ms: number;
+        /** When its last line is in, in ms from the slide's start. */
+        landsMs: number;
+    } | null>(null);
     const slideNode = slide.node as object;
     /** Played before, or landed early by a tap: everything on it simply there. */
     const settled = view.seen.has(slideNode);
     useLayoutEffect(() => {
         const element = slideElements.current.get(slide.id);
         if (!element) return;
+        const arrives = settled ? 0 : (arrivals.current.latest.get(slideNode) ?? 0);
         setMeasured({
             node: slideNode,
-            ms: readingHold(
-                settled ? 0 : (arrivals.current.latest.get(slideNode) ?? 0),
-                countWords(visibleText(element)),
-                still || settled
-            ),
+            ms: readingHold(arrives, countWords(visibleText(element)), still || settled),
+            landsMs: still ? 0 : arrives * 1000,
         });
     }, [slide.id, slideNode, still, settled]);
     const readMs = measured?.node === slideNode ? measured.ms : SLIDE_MS;
+    /** By hand, the progress bar fills as the slide's lines come in; null until that's known. */
+    const landsMs = measured?.node === slideNode ? measured.landsMs : null;
 
     // When the slide began playing in, to tell a tap that should land the
     // rest of it from one that should move on.
@@ -754,6 +836,23 @@ const Story: React.FC<StoryProps> = ({
                     </AnimatePresence>
                 </div>
 
+                {/* A first nudge on (see Nudge), above the slides, under the bar. */}
+                <div className="pointer-events-none absolute inset-x-0 top-0 bottom-[var(--bar)]">
+                    <AnimatePresence>
+                        {!autoplay &&
+                            lastTouch === 0 &&
+                            index < NUDGE_SLIDES &&
+                            index < slides.length - 1 &&
+                            landsMs !== null && (
+                                <Nudge
+                                    key={slide.id}
+                                    delay={landsMs / 1000 + NUDGE_AFTER_S}
+                                    still={still}
+                                />
+                            )}
+                    </AnimatePresence>
+                </div>
+
                 <div
                     ref={barRef}
                     className="absolute inset-x-0 top-0 z-10 flex items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.25rem)] sm:gap-3 sm:px-6"
@@ -779,6 +878,7 @@ const Story: React.FC<StoryProps> = ({
                             }
                             restartKey={lastTouch}
                             paused={held || reading || leaving !== null}
+                            fillMs={landsMs}
                             accent={accent}
                         />
                     </div>
@@ -848,11 +948,21 @@ const Story: React.FC<StoryProps> = ({
                                 }
                                 aria-pressed={autoplay}
                             >
-                                {autoplay ? (
-                                    <PauseIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-                                ) : (
-                                    <PlayIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-                                )}
+                                <span className="relative block h-4 w-4 sm:h-5 sm:w-5">
+                                    <AnimatePresence initial={false}>
+                                        <motion.span
+                                            key={autoplay ? 'pause' : 'play'}
+                                            className="absolute inset-0"
+                                            {...(still ? {} : SWAP)}
+                                        >
+                                            {autoplay ? (
+                                                <PauseIcon className="h-full w-full" />
+                                            ) : (
+                                                <PlayIcon className="h-full w-full" />
+                                            )}
+                                        </motion.span>
+                                    </AnimatePresence>
+                                </span>
                             </button>
                             <button
                                 type="button"
@@ -891,7 +1001,12 @@ const Story: React.FC<StoryProps> = ({
                                     for sound →
                                 </p>
                             ) : (
-                                <Counter index={index} count={slides.length} />
+                                <Counter
+                                    index={index}
+                                    count={slides.length}
+                                    direction={view.direction}
+                                    still={still}
+                                />
                             )}
                         </div>
                     </div>

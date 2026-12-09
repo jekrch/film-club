@@ -7,9 +7,11 @@ import {
     fullSize,
     keyArtOrder,
     shelfPicks,
+    stripFaceY,
     stripTarget,
     teamStrips,
 } from './posterImage';
+import { STILL_FOCUS } from '../../config/retrospective';
 
 describe('characterNameScale', () => {
     // 50px a character at full size: the card has 880px for the name.
@@ -174,6 +176,28 @@ describe('focusFor', () => {
     it('is not for any other still', () => {
         expect(focusFor('https://image.tmdb.org/t/p/w1280/xyz.jpg', focus)).toBeNull();
         expect(focusFor('https://image.tmdb.org/t/p/w1280/abc.jpg')).toBeNull();
+    });
+
+    it('falls back to the face marked for the still in STILL_FOCUS', () => {
+        const [file, marked] = Object.entries(STILL_FOCUS)[0];
+        const url = `https://image.tmdb.org/t/p/original/${file}`;
+        expect(focusFor(url)).toEqual({ still: url, ...marked });
+        expect(focusFor(url, focus)).toEqual({ still: url, ...marked });
+    });
+});
+
+describe('stripFaceY', () => {
+    it('lifts a marked face that sits below the clear line', () => {
+        expect(stripFaceY(0.7, true, 0.45)).toBe(0.45);
+    });
+
+    it('leaves a face already above it', () => {
+        expect(stripFaceY(0.3, true, 0.45)).toBe(0.3);
+    });
+
+    it('leaves a strip with no face marked, or no line', () => {
+        expect(stripFaceY(0.5, false, 0.45)).toBe(0.5);
+        expect(stripFaceY(0.7, true)).toBe(0.7);
     });
 });
 
