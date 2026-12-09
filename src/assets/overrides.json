@@ -209,7 +209,14 @@
       }
     },
     "tt0093342": {
-      "ratings": {},
+      "ratings": {
+        "andy": {
+          "score": 7.5,
+          "scoreAddedAt": "2026-12-09T04:45:13Z",
+          "updatedBy": "Jacob",
+          "updatedAt": "2026-12-09T04:45:13Z"
+        }
+      },
       "film": {
         "selector": "Gabe",
         "updatedBy": "Jacob",
