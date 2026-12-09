@@ -1997,6 +1997,20 @@ describe('filmAge', () => {
             { item: 'this year', score: 8.5 },
         ]);
     });
+
+    it('keeps every film over the line, in the shelf’s order, and nothing under it', () => {
+        const inputs: AgeInput<string>[] = [
+            ...films(4, 1981, 8),
+            { item: 'loved', released: 2019, score: 10, ago: 4 },
+            { item: 'meh', released: 1990, score: 7.5, ago: 0 },
+            { item: 'unscored', released: 1990, score: null, ago: 0 },
+        ];
+        const age = filmAge(inputs, 2026)!;
+        expect(age.liked).toHaveLength(5);
+        expect(age.liked.slice(0, 3)).toEqual(age.shelf);
+        expect(age.liked[0]).toEqual({ item: 'loved', score: 10 });
+        expect(age.liked.map((l) => l.item)).not.toContain('meh');
+    });
 });
 
 describe('leadOf', () => {

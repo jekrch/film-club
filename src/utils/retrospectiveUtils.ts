@@ -160,6 +160,8 @@ export interface FilmAge {
     span: { from: number; to: number };
     /** Their three highest scored of those films, highest first, with their scores. */
     shelf: { film: WorldFilm; score: number }[];
+    /** Every one of those films, in the shelf's order: the shelf is its first three. */
+    liked: { film: WorldFilm; score: number }[];
     /** A star their age, from the films they'd seen where there is one (see {@link ageTwin}). */
     twin: AgeTwin | null;
 }
@@ -2351,12 +2353,18 @@ export interface AgeInput<T> {
  *
  * Every film they'd scored up to the report's year counts, whenever they
  * watched it; null with fewer than `minAny` of them. The shelf is the three
- * they scored highest, ties going to the more recently watched.
+ * they scored highest, ties going to the more recently watched; `liked` is
+ * every one of them in that order.
  */
 export const filmAge = <T>(
     inputs: AgeInput<T>[],
     reportYear: number
-): (Omit<FilmAge, 'shelf' | 'twin'> & { shelf: { item: T; score: number }[] }) | null => {
+):
+    | (Omit<FilmAge, 'shelf' | 'liked' | 'twin'> & {
+          shelf: { item: T; score: number }[];
+          liked: { item: T; score: number }[];
+      })
+    | null => {
     const liked = inputs.filter(
         (i) =>
             Number.isFinite(i.released) &&
@@ -2371,7 +2379,7 @@ export const filmAge = <T>(
     const peakYear = used[Math.ceil(used.length / 2) - 1].released;
 
     // Ties go to the more recently watched, then to the nearer the peak.
-    const shelf = used
+    const ranked = used
         .map((input) => ({ input, score: input.score ?? 0 }))
         .sort(
             (a, b) =>
@@ -2379,7 +2387,6 @@ export const filmAge = <T>(
                 a.input.ago - b.input.ago ||
                 Math.abs(a.input.released - peakYear) - Math.abs(b.input.released - peakYear)
         )
-        .slice(0, 3)
         .map(({ input, score }) => ({ item: input.item, score }));
 
     const released = used.map((i) => i.released);
@@ -2392,7 +2399,8 @@ export const filmAge = <T>(
         through: reportYear,
         films: used.length,
         span: { from: Math.min(...released), to: Math.max(...released) },
-        shelf,
+        shelf: ranked.slice(0, 3),
+        liked: ranked,
     };
 };
 
@@ -3358,6 +3366,7 @@ export const buildMemberRetrospective = (
     const age: FilmAge | null = aged && {
         ...aged,
         shelf: aged.shelf.map(({ item, score }) => ({ film: item, score })),
+        liked: aged.liked.map(({ item, score }) => ({ film: item, score })),
         twin: ageTwin(
             sources.films.filter((film) => counted.has(film.imdbID) && clubYear(film) !== null),
             aged.age,
