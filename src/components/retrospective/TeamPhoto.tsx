@@ -24,6 +24,13 @@ interface TeamPhotoProps {
     wrap?: (i: number, picture: React.ReactNode) => React.ReactNode;
     /** Over each strip, inside its cut: a number, a bar. */
     overlay?: (i: number, box: TeamStripBox) => React.ReactNode;
+    /**
+     * Each strip's backing, behind its picture until it loads. Leave it off
+     * for a photo whose strips come in one by one, so empty slots don't sit
+     * waiting over what's behind them; `wrap` can bring the backing in with
+     * the picture.
+     */
+    backed?: boolean;
     className?: string;
     style?: React.CSSProperties;
 }
@@ -41,6 +48,7 @@ const TeamPhoto: React.FC<TeamPhotoProps> = ({
     onReady,
     wrap = (_, picture) => picture,
     overlay,
+    backed = true,
     className = '',
     style,
 }) => {
@@ -80,7 +88,7 @@ const TeamPhoto: React.FC<TeamPhotoProps> = ({
             {boxes.map((strip, i) => (
                 <div
                     key={i}
-                    className="absolute inset-y-0 overflow-hidden bg-slate-900"
+                    className={`absolute inset-y-0 overflow-hidden ${backed ? 'bg-slate-900' : ''}`}
                     style={{
                         left: `${strip.left * 100}%`,
                         width: `${strip.width * 100}%`,

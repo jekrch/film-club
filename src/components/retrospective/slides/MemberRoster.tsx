@@ -12,7 +12,7 @@ import { SettledContext, useArrival, useReading, useStill } from '../slideClock'
 import TeamPhoto from '../TeamPhoto';
 import { saveTeamName, useTeamName } from '../teamNames';
 import { prefersReducedMotion } from '../../../utils/motion';
-import { beat, formatScore, rosterSteps, rosterStrips, twinPortrait } from './format';
+import { beat, formatScore, MOTION, rosterSteps, rosterStrips, twinPortrait } from './format';
 import { TwinFace } from './MemberAge';
 
 interface MemberRosterProps {
@@ -40,17 +40,24 @@ const SHEEN_S = 1.1;
  * from a little larger as it lands. Its picture and its dressing (number,
  * shade) each drop in one, in step. On a settled slide it's simply there.
  */
-const StripDrop: React.FC<{ at: number; from: 1 | -1; children: React.ReactNode }> = ({
-    at,
-    from,
-    children,
-}) => {
+const StripDrop: React.FC<{
+    at: number;
+    from: 1 | -1;
+    /** The strip's backing, behind its picture until it loads, dropping in with it. */
+    backed?: boolean;
+    children: React.ReactNode;
+}> = ({ at, from, backed = false, children }) => {
     const still = useStill();
     useArrival(still ? 0 : at + DROP_S);
+    const className = `absolute inset-0 ${backed ? 'bg-slate-900' : ''}`;
+    // Not a motion element with `initial={false}`: its `transitionEnd` leaves
+    // it at `none`, and the next render (the photo measuring itself) would
+    // drop it in again from nothing, after the whole of `at`.
+    if (still) return <div className={className}>{children}</div>;
     return (
         <motion.div
-            className="absolute inset-0"
-            initial={still ? false : { transform: `translateY(${from * 125}%) scale(1.18)` }}
+            className={className}
+            initial={{ transform: `translateY(${from * 125}%) scale(1.18)` }}
             animate={{ transform: 'translateY(0%) scale(1)', transitionEnd: { transform: 'none' } }}
             transition={{ duration: DROP_S, ease: DROP_EASE, delay: at }}
         >
@@ -97,11 +104,14 @@ const Ticker: React.FC<{ to: number; at: number }> = ({ to, at }) => {
 /** This year's pick's bar, in their colour, sweeping across the top of its strip from `at`. */
 const RookieBar: React.FC<{ at: number; accent: string }> = ({ at, accent }) => {
     const still = useStill();
+    const className = 'absolute inset-x-0 top-0 h-1.5 origin-left';
+    // A plain bar when still, for the reason StripDrop's is a plain box.
+    if (still) return <div className={className} style={{ backgroundColor: accent }} />;
     return (
         <motion.div
-            className="absolute inset-x-0 top-0 h-1.5 origin-left"
+            className={className}
             style={{ backgroundColor: accent }}
-            initial={still ? false : { transform: 'scaleX(0)' }}
+            initial={{ transform: 'scaleX(0)' }}
             animate={{ transform: 'scaleX(1)', transitionEnd: { transform: 'none' } }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: at }}
         />
@@ -126,6 +136,266 @@ const PhotoSheen: React.FC<{ at: number }> = ({ at }) => {
                 transition={{ duration: SHEEN_S, delay: at, ease: 'easeInOut' }}
             />
         </div>
+    );
+};
+
+/** "…" after "Meet the", a dot at a time from `at`, like someone drawing it out. */
+const Ellipsis: React.FC<{ at: number }> = ({ at }) => {
+    const still = useStill();
+    if (still) return <>…</>;
+    return (
+        <>
+            {[0, 1, 2].map((i) => (
+                <motion.span
+                    key={i}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.15, delay: at + i * 0.22 }}
+                >
+                    .
+                </motion.span>
+            ))}
+        </>
+    );
+};
+
+/**
+ * The slide's opening, before the team: what we did with their favourites,
+ * on its own in the middle of the slide, its second line at `draft`
+ * (seconds), the whole of it going at `out` to leave the slide to "Meet the…"
+ * and the team. It lies over the slide rather than in it, so it never crowds
+ * the team's header and the photo's empty slots don't cover it; a settled
+ * slide, where the team is simply there, goes without.
+ */
+const BuildUp: React.FC<{ draft: number; out: number; accent: string }> = ({
+    draft,
+    out,
+    accent,
+}) => {
+    const still = useStill();
+    if (still) return null;
+    const line = (at: number) => ({
+        initial: { opacity: 0, transform: 'translateY(0.75rem)' },
+        animate: { opacity: 1, transform: 'translateY(0rem)' },
+        transition: { ...MOTION.settle, delay: at },
+    });
+    return (
+        <motion.div
+            className="pointer-events-none absolute inset-0 z-10 flex items-center px-6 sm:px-12 lg:px-20"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 0, transform: 'translateY(-0.75rem)' }}
+            transition={{ duration: 0.5, delay: out, ease: MOTION.leave.ease }}
+        >
+            <div className="mx-auto w-full max-w-3xl font-serif text-3xl leading-snug text-balance text-slate-100 sm:text-5xl sm:leading-tight">
+                <motion.p {...line(beat(0))}>
+                    We took the stars of your club favourites, one a year,
+                </motion.p>
+                <motion.p className="mt-2 sm:mt-3" {...line(draft)}>
+                    and drafted them into an{' '}
+                    <span className="italic" style={{ color: accent }}>
+                        all-star fantasy team.
+                    </span>
+                </motion.p>
+            </div>
+        </motion.div>
+    );
+};
+
+/** The spotlights' light: warm, as the follow spot's is (see Spotlight). */
+const LIGHT = (alpha: number) => `rgba(255,236,200,${alpha})`;
+/** A beam's spread either side of where it points, in degrees. */
+const BEAM_HALF_DEG = 6;
+
+/** Where a beam is pointing at a moment of its sweep: toward which mark, and how far off it. */
+type Mark = readonly ['near' | 'far' | 'settle', number];
+/**
+ * The arena's lights: two hung over each top corner, sweeping right across
+ * the slide and back, twice, out of step with each other so they scissor,
+ * then all four landing on the name, each pair fanned a little across it.
+ * `side` -1 hangs left, 1 right; `near` is down its own side, `far` the far
+ * corner, `settle` the name.
+ */
+const BEAMS: readonly { side: -1 | 1; path: readonly Mark[] }[] = [
+    {
+        side: -1,
+        path: [
+            ['near', 0],
+            ['far', 0],
+            ['near', 8],
+            ['far', -6],
+            ['settle', -4],
+        ],
+    },
+    {
+        side: -1,
+        path: [
+            ['far', -10],
+            ['near', 6],
+            ['far', 0],
+            ['near', 14],
+            ['settle', 5],
+        ],
+    },
+    {
+        side: 1,
+        path: [
+            ['near', 2],
+            ['far', -4],
+            ['near', 4],
+            ['far', 0],
+            ['settle', -5],
+        ],
+    },
+    {
+        side: 1,
+        path: [
+            ['far', 0],
+            ['near', 10],
+            ['far', -8],
+            ['near', 18],
+            ['settle', 4],
+        ],
+    },
+];
+
+/** Where a light hangs and where it settles, in the slide's pixels. */
+interface Rigging {
+    width: number;
+    height: number;
+    /** The point both lights settle on: the middle of the name's first line. */
+    target: { x: number; y: number };
+}
+
+/**
+ * Arena lights for the team coming out (see {@link BEAMS}): they come on with
+ * "Meet the…" and sweep the whole slide, crossing and recrossing, then land
+ * together on the team's name as it rises at `name` (seconds). Then they go
+ * down. They lie
+ * over the slide, adding light to whatever they cross (screen, so they never
+ * darken or hide it), and on a settled slide there are none (the name keeps its
+ * pool of light, see {@link NamePool}).
+ */
+const Spotlights: React.FC<{
+    meet: number;
+    name: number;
+    nameRef: React.RefObject<HTMLElement | null>;
+}> = ({ meet, name, nameRef }) => {
+    const still = useStill();
+    const layer = React.useRef<HTMLDivElement>(null);
+    const [rig, setRig] = useState<Rigging | null>(null);
+    useEffect(() => {
+        if (still) return;
+        // A frame on, once the slide has squeezed its content to fit.
+        const frame = requestAnimationFrame(() => {
+            const box = layer.current?.getBoundingClientRect();
+            const title = nameRef.current;
+            if (!box || !title) return;
+            // The first line's middle, wherever the name wraps. Its words are
+            // still waiting below their line to rise, all by the same amount,
+            // so the line is read across from them and down from the heading.
+            const head = title.getBoundingClientRect();
+            const lineHeight = parseFloat(getComputedStyle(title).lineHeight) || head.height;
+            const words = [...title.querySelectorAll('*')]
+                .filter((el) => !el.firstElementChild)
+                .map((el) => el.getBoundingClientRect())
+                .filter((r) => r.width > 0);
+            const top = Math.min(...words.map((r) => r.top));
+            const first = words.filter((r) => r.top - top < lineHeight / 2);
+            const left = first.length ? Math.min(...first.map((r) => r.left)) : head.left;
+            const right = first.length ? Math.max(...first.map((r) => r.right)) : head.right;
+            setRig({
+                width: box.width,
+                height: box.height,
+                target: {
+                    x: (left + right) / 2 - box.left,
+                    y: head.top + lineHeight / 2 - box.top,
+                },
+            });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [still, nameRef]);
+    if (still) return null;
+    const on = meet - 0.2;
+    const sweep = name + 0.5 - on;
+    const fade = sweep + 1.6;
+    const toRad = Math.PI / 180;
+    return (
+        <div
+            ref={layer}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 overflow-hidden mix-blend-screen"
+        >
+            {rig &&
+                BEAMS.map(({ side, path }, i) => {
+                    const { width, height, target } = rig;
+                    const from = { x: side < 0 ? -width * 0.02 : width * 1.02, y: -height * 0.08 };
+                    // Degrees off straight down, toward the slide's far side.
+                    const aim = (x: number, y: number) =>
+                        Math.atan2(Math.abs(x - from.x), y - from.y) / toRad;
+                    const angles = {
+                        near: 4,
+                        far: aim(side < 0 ? width : 0, height * 0.8),
+                        settle: aim(target.x, target.y),
+                    };
+                    // Pointing right of straight down is turning anticlockwise.
+                    const swing = path.map(([to, by]) => side * (angles[to] + by));
+                    const length = Math.hypot(width, height) * 1.15;
+                    const spread = 2 * length * Math.tan(BEAM_HALF_DEG * toRad);
+                    return (
+                        <motion.div
+                            key={i}
+                            // Here, not on the beam, whose clip would cut its softened edge back off.
+                            className="absolute blur-md"
+                            style={{ left: from.x - spread / 2, top: from.y }}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: [0, 1, 1, 0] }}
+                            transition={{
+                                duration: fade,
+                                delay: on,
+                                times: [0, 0.3 / fade, (sweep + 0.5) / fade, 1],
+                            }}
+                        >
+                            <motion.div
+                                style={{
+                                    width: spread,
+                                    height: length,
+                                    transformOrigin: '50% 0',
+                                    clipPath: 'polygon(46% 0, 54% 0, 100% 100%, 0 100%)',
+                                    background: `linear-gradient(to bottom, ${LIGHT(0.3)}, ${LIGHT(0.1)} 50%, transparent 95%)`,
+                                }}
+                                initial={{ rotate: swing[0] }}
+                                animate={{ rotate: swing }}
+                                transition={{
+                                    duration: sweep,
+                                    delay: on,
+                                    times: [0, 0.28, 0.55, 0.8, 1],
+                                    ease: 'easeInOut',
+                                }}
+                            />
+                        </motion.div>
+                    );
+                })}
+        </div>
+    );
+};
+
+/**
+ * The warm pool the spotlights leave the team's name in, swelling as they
+ * cross on it at `name` (seconds), and staying. On a settled slide it's
+ * simply there.
+ */
+const NamePool: React.FC<{ name: number }> = ({ name }) => {
+    const still = useStill();
+    return (
+        <motion.div
+            aria-hidden="true"
+            // An ellipse that fades out inside its box, so the box's edges never show.
+            className="pointer-events-none absolute -inset-y-10 -left-20 -z-10 w-[85%]"
+            style={{ background: `radial-gradient(closest-side, ${LIGHT(0.14)}, transparent)` }}
+            initial={still ? false : { opacity: 0, transform: 'scale(0.5)' }}
+            animate={{ opacity: 1, transform: 'scale(1)' }}
+            transition={{ ...MOTION.land, delay: name + 0.15 }}
+        />
     );
 };
 
@@ -156,6 +426,7 @@ const MemberRoster: React.FC<MemberRosterProps> = ({ member, roster, accent }) =
     const { team, custom } = useTeamName(member, roster);
     const { status, canEditAs } = useClubAuth();
     const steps = rosterSteps(picks.length, !!coach);
+    const nameRef = React.useRef<HTMLHeadingElement>(null);
     const coachFace = coach && steps.coach !== null && twinPortrait(coach);
     const crowded = picks.length > 4;
     const [view, setView] = useState<View>('team');
@@ -184,15 +455,34 @@ const MemberRoster: React.FC<MemberRosterProps> = ({ member, roster, accent }) =
     return (
         <Slide
             glideKey={view}
-            backdrop={coachFace ? <TwinFace src={coachFace} step={steps.coach!} /> : undefined}
+            backdrop={
+                <>
+                    <Spotlights meet={beat(steps.meet)} name={beat(steps.name)} nameRef={nameRef} />
+                    <BuildUp
+                        draft={beat(steps.draft)}
+                        out={beat(steps.meet) - 0.6}
+                        accent={accent}
+                    />
+                    {coachFace && <TwinFace src={coachFace} step={steps.coach!} />}
+                </>
+            }
         >
-            <Reveal>
-                <Eyebrow color={accent}>Your fantasy team</Eyebrow>
-            </Reveal>
-            <h2 className="mt-2 font-serif text-5xl leading-[0.95] text-balance text-slate-50 sm:text-7xl">
-                <Masked>{team}</Masked>
-            </h2>
-            <Reveal step={1}>
+            <div className="relative isolate">
+                <NamePool name={beat(steps.name)} />
+                <Reveal step={steps.meet}>
+                    <Eyebrow color={accent}>
+                        {/^the\s/i.test(team) ? 'Meet' : 'Meet the'}
+                        <Ellipsis at={beat(steps.meet) + 0.35} />
+                    </Eyebrow>
+                </Reveal>
+                <h2
+                    ref={nameRef}
+                    className="mt-2 font-serif text-5xl leading-[0.95] text-balance text-slate-50 sm:text-7xl"
+                >
+                    <Masked step={steps.name}>{team}</Masked>
+                </h2>
+            </div>
+            <Reveal step={steps.stats}>
                 <p className="mt-3 text-xs uppercase tracking-[0.14em] text-slate-400 sm:text-base sm:tracking-[0.2em]">
                     <span className="whitespace-nowrap">Est. {picks[0].year}</span> ·{' '}
                     <span className="whitespace-nowrap">{picks.length} drafted</span> ·{' '}
@@ -259,9 +549,15 @@ const MemberRoster: React.FC<MemberRosterProps> = ({ member, roster, accent }) =
                             <div className="relative" style={{ marginTop: give('1.5rem', '1rem') }}>
                                 <TeamPhoto
                                     strips={rosterStrips(roster)}
+                                    // Each strip's backing drops in with it (see StripDrop).
+                                    backed={false}
                                     style={{ height: give('15rem', '9rem') }}
                                     wrap={(i, picture) => (
-                                        <StripDrop at={beat(steps.slices[i])} from={i % 2 ? 1 : -1}>
+                                        <StripDrop
+                                            at={beat(steps.slices[i])}
+                                            from={i % 2 ? 1 : -1}
+                                            backed
+                                        >
                                             {picture}
                                         </StripDrop>
                                     )}
@@ -345,25 +641,41 @@ const MemberRoster: React.FC<MemberRosterProps> = ({ member, roster, accent }) =
                                 })}
                             </div>
                             {coach && steps.coach !== null && (
-                                <Reveal step={steps.coach}>
-                                    <div
-                                        className="flex items-baseline gap-3 border-t border-slate-100/10 sm:gap-4"
-                                        style={{
-                                            marginTop: give('1rem', '0.5rem'),
-                                            paddingTop: give('1rem', '0.5rem'),
-                                        }}
-                                    >
-                                        <span className="min-w-0 flex-1">
-                                            <span className="font-serif text-lg leading-tight text-slate-50 sm:text-xl">
-                                                {coach.name}
-                                            </span>
-                                            <span className="block text-xs leading-snug text-slate-400 sm:ml-2 sm:inline sm:text-sm">
-                                                your age twin
-                                            </span>
-                                        </span>
-                                        <span className="shrink-0 whitespace-nowrap text-sm uppercase tracking-[0.14em] text-slate-300">
-                                            Head coach
-                                        </span>
+                                // The coach's room comes in with the last row, empty, so a
+                                // slide that scrolls is followed down to it then, in one go
+                                // with the roster (see useFollow), and the coach lands in it
+                                // after the pause without moving the slide. The room clips
+                                // what's in it: the name's words wait well below their
+                                // windows, and unclipped they'd give a slide that only just
+                                // fits a scrollbar until they rise.
+                                <Reveal step={steps.rows[steps.rows.length - 1]}>
+                                    <div className="overflow-hidden">
+                                        <Reveal step={steps.coach}>
+                                            <div
+                                                className="flex items-baseline gap-3 border-t border-slate-100/10 sm:gap-4"
+                                                style={{
+                                                    marginTop: give('1rem', '0.5rem'),
+                                                    paddingTop: give('1rem', '0.5rem'),
+                                                }}
+                                            >
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="font-serif text-xl leading-tight text-slate-50 sm:text-3xl">
+                                                        <Masked step={steps.coach}>
+                                                            {coach.name}
+                                                        </Masked>
+                                                    </span>
+                                                    <span className="block text-xs leading-snug text-slate-400 sm:ml-2 sm:inline sm:text-sm">
+                                                        your age twin
+                                                    </span>
+                                                </span>
+                                                <span
+                                                    className="shrink-0 whitespace-nowrap text-sm uppercase tracking-[0.14em]"
+                                                    style={{ color: accent }}
+                                                >
+                                                    Head coach
+                                                </span>
+                                            </div>
+                                        </Reveal>
                                     </div>
                                 </Reveal>
                             )}
