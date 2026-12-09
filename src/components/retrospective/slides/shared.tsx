@@ -5,6 +5,7 @@ import { give } from '../../../hooks/useSqueeze';
 import CircularImage from '../../common/CircularImage';
 import { useArrival, useSettled, useStill } from '../slideClock';
 import {
+    beat,
     columnBuild,
     columnLabel,
     faceHandoff,
@@ -123,6 +124,8 @@ interface ScoreLineProps {
 
 /** Room left between two labels side by side, in px. */
 const LABEL_GAP = 6;
+/** How long the score line takes to draw itself, left to right, in seconds. */
+const RULE_S = 0.9;
 /** How far each stacked level sits above the one below, in px. */
 const LEVEL_RISE = 26;
 
@@ -147,10 +150,14 @@ const stackMarks = (centres: number[], widths: number[], gap: number): number[] 
  * Scores as dots on a line from nothing to nine, each in its giver's colour and
  * named underneath — so a spread reads as a distance, not as a table of
  * numbers. Marks close enough for their names to collide stack, earlier marks
- * staying on the line.
+ * staying on the line. The line draws itself from nothing to nine just ahead
+ * of the first mark, each number coming up as it passes.
  */
 export const ScoreLine: React.FC<ScoreLineProps> = ({ marks, max = 9 }) => {
     const settled = useSettled();
+    const still = useStill();
+    const firstStep = Math.min(...marks.map((m) => m.step ?? 0));
+    const drawAt = Math.max(0, beat(firstStep) - RULE_S * 0.8);
     const frame = useRef<HTMLDivElement>(null);
     const columns = useRef<(HTMLDivElement | null)[]>([]);
     // The line's width and each mark's, once laid out. Until then (first
@@ -197,17 +204,27 @@ export const ScoreLine: React.FC<ScoreLineProps> = ({ marks, max = 9 }) => {
     return (
         <div
             ref={frame}
-            className="relative mb-16 h-px bg-slate-100/25"
+            className="relative mb-16 h-px"
             style={{ marginTop: 40 + top * LEVEL_RISE }}
         >
+            <motion.span
+                aria-hidden="true"
+                className="absolute inset-0 origin-left bg-slate-100/25"
+                initial={still ? false : { transform: 'scaleX(0)' }}
+                animate={{ transform: 'scaleX(1)' }}
+                transition={{ duration: RULE_S, delay: drawAt, ease: MOTION.settle.ease }}
+            />
             {Array.from({ length: max + 1 }, (_, n) => (
-                <span
+                <motion.span
                     key={n}
                     className="absolute top-2 -translate-x-1/2 font-serif text-xs text-slate-500"
                     style={{ left: `${(n / max) * 100}%` }}
+                    initial={still ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.35, delay: drawAt + (n / max) * RULE_S * 0.75 }}
                 >
                     {n}
-                </span>
+                </motion.span>
             ))}
             {marks.map((mark, i) => (
                 <motion.div
@@ -461,5 +478,37 @@ export const MonthLetter: React.FC<{
                 </motion.span>
             )}
         </span>
+    );
+};
+
+/** How long the light takes to cross a poster, in seconds. */
+export const SHEEN_S = 1.1;
+
+/**
+ * A light catching a glossy one-sheet: one soft diagonal band crossing it
+ * once, at `at` seconds from the slide's start. It lies over whatever its
+ * parent (positioned) is, clipped to it. Not on a settled slide, nor for
+ * reduced motion.
+ */
+export const Sheen: React.FC<{ at: number; className?: string }> = ({ at, className = '' }) => {
+    const still = useStill();
+    useArrival(still ? 0 : at + SHEEN_S);
+    if (still) return null;
+    return (
+        <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
+        >
+            <motion.div
+                className="absolute inset-0"
+                style={{
+                    background:
+                        'linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.05) 43%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.05) 57%, transparent 65%)',
+                }}
+                initial={{ transform: 'translateX(-100%)' }}
+                animate={{ transform: 'translateX(100%)' }}
+                transition={{ duration: SHEEN_S, delay: at, ease: 'easeInOut' }}
+            />
+        </div>
     );
 };

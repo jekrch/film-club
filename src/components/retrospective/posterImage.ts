@@ -20,6 +20,7 @@
  */
 
 import { EDITOR_API_URL } from '../../config/editorEnv';
+import { STILL_FOCUS } from '../../config/retrospective';
 import { isImageSource, isSiteImagePath } from '../../utils/imageUrl';
 
 const WIDTH = 1080;
@@ -188,9 +189,16 @@ const stillFile = (url: string): string =>
         .split('/')
         .pop() ?? url;
 
-/** The focus, if it's for this still. */
-export const focusFor = (url: string, focus?: ArtFocus): ArtFocus | null =>
-    focus && stillFile(url) === stillFile(focus.still) ? focus : null;
+/**
+ * Where the face is in this still: the given focus if it's for this still,
+ * else the one {@link STILL_FOCUS} has for it, else null.
+ */
+export const focusFor = (url: string, focus?: ArtFocus): ArtFocus | null => {
+    const file = stillFile(url);
+    if (focus && file === stillFile(focus.still)) return focus;
+    const known = STILL_FOCUS[file];
+    return known ? { still: url, ...known } : null;
+};
 
 /** The most a focus may zoom a still past filling its box. */
 const MAX_FOCUS_ZOOM = 1.6;
@@ -415,15 +423,33 @@ export const stripTarget = (box: TeamStripBox, v: number): { x: number; y: numbe
 };
 
 /**
+ * How far above the top of the member's face a face in the art is kept, as a
+ * share of the art's height: room for a chin, so the member's face sits
+ * under the one in the still rather than over it.
+ */
+export const FACE_CLEARANCE = 0.14;
+
+/**
+ * The height a strip's face is put at: its own (`v`), or where that's below
+ * `clear` (a share of the art's height), up at `clear`, the still zoomed in to
+ * lift it (see {@link focusCrop}). Only for a face that's marked: a strip
+ * centred on its middle has nothing to lift.
+ */
+export const stripFaceY = (v: number, marked: boolean, clear?: number): number =>
+    marked && clear !== undefined ? Math.min(v, clear) : v;
+
+/**
  * Draws the team photo into the art's box: each strip the first of its
- * stills that loads, cut to its slant, its face placed by {@link stripTarget}.
- * False when none of them would draw.
+ * stills that loads, cut to its slant, its face placed by {@link stripTarget}
+ * and kept above `clear` (see {@link stripFaceY}). False when none of them
+ * would draw.
  */
 const drawTeamArt = async (
     ctx: CanvasRenderingContext2D,
     strips: TeamStripArt[],
     h: number,
-    fullSizeToo: boolean
+    fullSizeToo: boolean,
+    clear: number
 ): Promise<boolean> => {
     ctx.fillStyle = INK;
     ctx.fillRect(0, 0, WIDTH, h);
@@ -452,7 +478,8 @@ const drawTeamArt = async (
         try {
             // A still with no face marked is centred on its middle.
             const point = loaded.focus ?? { x: 0.5, y: 0.5 };
-            drawCover(ctx, loaded.image, x, 0, w, h, point, stripTarget(box, point.y));
+            const y = stripFaceY(point.y, !!loaded.focus, clear);
+            drawCover(ctx, loaded.image, x, 0, w, h, point, stripTarget(box, y));
             drawn = true;
         } catch {
             // Left as the page colour.
@@ -1077,8 +1104,9 @@ export const renderPoster = async (content: PosterContent): Promise<RenderedPost
     // The key art, over the top, fading into the page.
     // A face in the art sits halfway between the masthead and the member's own.
     const faceY = (MASTHEAD_FOOT + avatarY - R - 14) / 2 / artH;
+    const clear = (avatarY - R - 14) / artH - FACE_CLEARANCE;
     const art = content.team?.length
-        ? await drawTeamArt(ctx, content.team, artH, !coarsePointer())
+        ? await drawTeamArt(ctx, content.team, artH, !coarsePointer(), clear)
         : await drawKeyArt(
               ctx,
               artCandidates(content.keyArt, !coarsePointer()),

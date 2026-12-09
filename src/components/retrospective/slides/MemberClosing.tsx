@@ -19,11 +19,13 @@ import type { MemberRetrospective } from '../../../utils/retrospectiveUtils';
 import { prefersReducedMotion } from '../../../utils/motion';
 import CircularImage from '../../common/CircularImage';
 import Slide, { Reveal } from '../Slide';
+import { Sheen } from './shared';
 import TeamPhoto from '../TeamPhoto';
 import { useTeamName } from '../teamNames';
 import { SettledContext, useArrival, usePlaying, useSettled, useStill } from '../slideClock';
 import {
     canvasUrl,
+    FACE_CLEARANCE,
     TWIN_FACE,
     characterNameScale,
     deliverPoster,
@@ -166,8 +168,6 @@ const PRINT = {
     pulse: 5.6,
 } as const;
 
-/** How long the light takes to cross the sheet, in seconds. */
-const SHEEN_S = 1.1;
 /** How long the save button's pulse lasts. */
 const PULSE_S = 0.9;
 
@@ -199,26 +199,6 @@ const Print: React.FC<{
         <motion.div className={className} {...entrance} transition={{ ...timing, delay: at }}>
             {children}
         </motion.div>
-    );
-};
-
-/** A light catching the finished sheet: one soft diagonal band, crossing once. */
-const Sheen: React.FC<{ at: number }> = ({ at }) => {
-    const still = useStill();
-    useArrival(still ? 0 : at + SHEEN_S);
-    if (still) return null;
-    return (
-        <motion.div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-                background:
-                    'linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.05) 43%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.05) 57%, transparent 65%)',
-            }}
-            initial={{ transform: 'translateX(-100%)' }}
-            animate={{ transform: 'translateX(100%)' }}
-            transition={{ duration: SHEEN_S, delay: at, ease: 'easeInOut' }}
-        />
     );
 };
 
@@ -334,6 +314,27 @@ const TOUR_HOLD_S: Record<PosterFaceKind, number> = {
 /** The foot of the masthead's band, as a fraction of the art's height. */
 const MASTHEAD_FOOT = 0.12;
 
+/**
+ * Where the top of the member's face will be, as a share of the height of
+ * `box` (the art's, or something filling it): where it will settle once the
+ * frame has made room for the middle (`settleBy`, see {@link KeyArt}). Null
+ * where there's no card or face to measure.
+ */
+const avatarTopIn = (box: HTMLElement, settleBy?: () => number): number | null => {
+    const avatar = box.closest('[data-card]')?.querySelector<HTMLElement>('[data-card-avatar]');
+    if (!avatar || !box.offsetHeight) return null;
+    const boxRect = box.getBoundingClientRect();
+    const ring = avatar.getBoundingClientRect();
+    // By its centre and laid-out size, so its print-in scale doesn't count.
+    const scale = boxRect.height / box.offsetHeight;
+    const avatarTop =
+        ring.top +
+        ring.height / 2 -
+        (avatar.offsetHeight / 2) * scale +
+        (settleBy?.() ?? 0) * scale;
+    return (avatarTop - boxRect.top) / boxRect.height;
+};
+
 /** A still filling the art's box from its middle. */
 const COVER: React.CSSProperties = { width: '100%', height: '100%', objectFit: 'cover' };
 
@@ -380,22 +381,11 @@ const KeyArt: React.FC<{
      */
     const place = (img: HTMLImageElement) => {
         const box = img.parentElement;
-        const card = img.closest('[data-card]');
-        const avatar = card?.querySelector<HTMLElement>('[data-card-avatar]');
-        if (!point || !box || !avatar || !img.naturalWidth) {
+        const top = box && avatarTopIn(box, settleBy);
+        if (!point || !box || top === null || !img.naturalWidth) {
             setPlaced(COVER);
             return;
         }
-        const boxRect = box.getBoundingClientRect();
-        const ring = avatar.getBoundingClientRect();
-        // By its centre and laid-out size, so its print-in scale doesn't count.
-        const scale = boxRect.height / box.offsetHeight;
-        const avatarTop =
-            ring.top +
-            ring.height / 2 -
-            (avatar.offsetHeight / 2) * scale +
-            (settleBy?.() ?? 0) * scale;
-        const top = (avatarTop - boxRect.top) / boxRect.height;
         const { sx, sy, sw, sh } = focusCrop(
             img.naturalWidth,
             img.naturalHeight,
@@ -1191,6 +1181,12 @@ const MemberClosing: React.FC<MemberClosingProps> = ({
                                             strips={content.team}
                                             bleed
                                             forCanvas
+                                            clear={(box) => {
+                                                const top = avatarTopIn(box, settleBy);
+                                                return top === null
+                                                    ? undefined
+                                                    : top - FACE_CLEARANCE;
+                                            }}
                                             onReady={() => markReady(face)}
                                             className="h-full w-full"
                                         />

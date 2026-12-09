@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { useArrival, useStill } from '../slideClock';
 import { MOTION } from './format';
+import { Sheen } from './shared';
 
 /*
  * A follow spot finding something in a dark house: the house goes in dark, the
@@ -67,6 +68,8 @@ export const Spotlit: React.FC<{ className?: string; children: React.ReactNode }
                     animate={{ opacity: 0 }}
                     transition={still ? { duration: 0 } : { duration: SPOT_S, delay: SPOT_AT }}
                 />
+                {/* Once lit, the light catches it, the way it catches the closing one-sheet. */}
+                <Sheen at={SPOT_AT + SPOT_S - 0.2} className="rounded-sm" />
             </motion.div>
         </div>
     );

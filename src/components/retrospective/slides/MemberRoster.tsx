@@ -203,8 +203,27 @@ const BuildUp: React.FC<{ draft: number; out: number; accent: string }> = ({
 
 /** The spotlights' light: warm, as the follow spot's is (see Spotlight). */
 const LIGHT = (alpha: number) => `rgba(255,236,200,${alpha})`;
+/** A beam's edge: the same light, a shade more amber where it thins out. */
+const EDGE = (alpha: number) => `rgba(255,208,150,${alpha})`;
+/** A beam's hot middle: the same light, nearer white. */
+const CORE = (alpha: number) => `rgba(255,246,228,${alpha})`;
 /** A beam's spread either side of where it points, in degrees. */
-const BEAM_HALF_DEG = 6;
+const BEAM_HALF_DEG = 7;
+
+/**
+ * A beam's light across its width, as a cone from its lamp: nothing at its
+ * edges, amber as it thickens, near white down its middle. A conic gradient
+ * from the lamp, so its soft edges taper with it, with no blur to pay for.
+ */
+const beamLight = (half: number): string =>
+    `conic-gradient(from ${180 - half}deg at 50% 0%, transparent 0deg, ` +
+    `${EDGE(0.1)} ${half * 0.35}deg, ${CORE(0.34)} ${half * 0.8}deg, ` +
+    `${CORE(0.34)} ${half * 1.2}deg, ${EDGE(0.1)} ${half * 1.65}deg, transparent ${half * 2}deg)`;
+/** And along its length: strong at the lamp, thinning into the dark. */
+const BEAM_FALLOFF =
+    'linear-gradient(to bottom, black, rgba(0,0,0,0.6) 30%, rgba(0,0,0,0.22) 65%, transparent 95%)';
+/** The lamp itself, glaring where it hangs at the slide's top corner. */
+const LAMP_GLARE = `radial-gradient(closest-side, ${CORE(0.75)}, ${EDGE(0.28)} 30%, ${EDGE(0.06)} 60%, transparent)`;
 
 /** Where a beam is pointing at a moment of its sweep: toward which mark, and how far off it. */
 type Mark = readonly ['near' | 'far' | 'settle', number];
@@ -328,7 +347,9 @@ const Spotlights: React.FC<{
             {rig &&
                 BEAMS.map(({ side, path }, i) => {
                     const { width, height, target } = rig;
-                    const from = { x: side < 0 ? -width * 0.02 : width * 1.02, y: -height * 0.08 };
+                    // Each pair hung a little apart on its corner's truss.
+                    const inset = width * (-0.02 + (i % 2) * 0.05);
+                    const from = { x: side < 0 ? inset : width - inset, y: -height * 0.04 };
                     // Degrees off straight down, toward the slide's far side.
                     const aim = (x: number, y: number) =>
                         Math.atan2(Math.abs(x - from.x), y - from.y) / toRad;
@@ -341,11 +362,11 @@ const Spotlights: React.FC<{
                     const swing = path.map(([to, by]) => side * (angles[to] + by));
                     const length = Math.hypot(width, height) * 1.15;
                     const spread = 2 * length * Math.tan(BEAM_HALF_DEG * toRad);
+                    const glare = Math.min(width, height) * 0.32;
                     return (
                         <motion.div
                             key={i}
-                            // Here, not on the beam, whose clip would cut its softened edge back off.
-                            className="absolute blur-md"
+                            className="absolute"
                             style={{ left: from.x - spread / 2, top: from.y }}
                             initial={{ opacity: 0 }}
                             animate={{ opacity: [0, 1, 1, 0] }}
@@ -355,13 +376,24 @@ const Spotlights: React.FC<{
                                 times: [0, 0.3 / fade, (sweep + 0.5) / fade, 1],
                             }}
                         >
+                            <div
+                                className="absolute rounded-full"
+                                style={{
+                                    width: glare,
+                                    height: glare,
+                                    left: spread / 2 - glare / 2,
+                                    top: -glare / 2,
+                                    background: LAMP_GLARE,
+                                }}
+                            />
                             <motion.div
                                 style={{
                                     width: spread,
                                     height: length,
                                     transformOrigin: '50% 0',
-                                    clipPath: 'polygon(46% 0, 54% 0, 100% 100%, 0 100%)',
-                                    background: `linear-gradient(to bottom, ${LIGHT(0.3)}, ${LIGHT(0.1)} 50%, transparent 95%)`,
+                                    background: beamLight(BEAM_HALF_DEG),
+                                    maskImage: BEAM_FALLOFF,
+                                    WebkitMaskImage: BEAM_FALLOFF,
                                 }}
                                 initial={{ rotate: swing[0] }}
                                 animate={{ rotate: swing }}

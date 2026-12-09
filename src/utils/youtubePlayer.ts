@@ -53,7 +53,9 @@ const PLAYER_STATES: Record<number, PlayerState> = {
 export const soundtrackEmbedUrl = (
     key: string,
     pageOrigin: string,
-    then: string[] = []
+    then: string[] = [],
+    /** Where in the first video to begin, in seconds, past an intro or a logo. */
+    start = 0
 ): string => {
     const params = new URLSearchParams({
         enablejsapi: '1',
@@ -64,6 +66,7 @@ export const soundtrackEmbedUrl = (
         rel: '0',
         iv_load_policy: '3',
     });
+    if (start >= 1) params.set('start', String(Math.floor(start)));
     return `${YOUTUBE_ORIGIN}/embed/${encodeURIComponent(key)}?${params}`;
 };
 
@@ -238,6 +241,10 @@ export class YouTubeSoundtrack implements Soundtrack {
     private playerState: PlayerState | null = null;
     /** The reader asked for silence through {@link setMuted}; any other mute is the browser's. */
     private wantsMuted = false;
+    /** Where each video in the queue begins, in seconds (see {@link cue}). */
+    private starts: number[] = [];
+    /** How loud, as a share of {@link TARGET_VOLUME} (see {@link setLevel}). */
+    private level = 1;
 
     constructor(
         /** The embed's window, once there is one. */
@@ -245,6 +252,16 @@ export class YouTubeSoundtrack implements Soundtrack {
         private readonly clock: Clock = realClock,
         private readonly canSetVolume: boolean = pageCanSetVolume()
     ) {}
+
+    /**
+     * Where each video in the queue begins, in seconds, by its place in the
+     * queue: a repeat goes back there rather than to the very start, and so
+     * does a skip to it. The first video's is also given to its embed (see
+     * {@link soundtrackEmbedUrl}).
+     */
+    cue(starts: number[]): void {
+        this.starts = starts;
+    }
 
     /** Call when the iframe loads: asks the embed to report until it answers. */
     connect(): void {
@@ -282,6 +299,8 @@ export class YouTubeSoundtrack implements Soundtrack {
             this.playlistIndex = update.playlistIndex;
             this.duration = 0;
             this.rewinding = false;
+            const start = this.startOf(this.playlistIndex);
+            if (start > 0) this.send('seekTo', [start, true]);
             this.emit();
         }
         if (update.duration !== undefined) this.duration = update.duration;
@@ -297,7 +316,7 @@ export class YouTubeSoundtrack implements Soundtrack {
         if (update.state === 'playing') {
             this.clock.clearTimeout(this.blockedTimer);
             if (!wasPlaying && (this.status === 'starting' || this.status === 'blocked')) {
-                this.fadeTo(TARGET_VOLUME, FADE_IN_MS);
+                this.fadeTo(this.targetVolume(), FADE_IN_MS);
             }
         }
         if (
@@ -341,6 +360,17 @@ export class YouTubeSoundtrack implements Soundtrack {
         this.muted = muted;
         this.send(muted ? 'mute' : 'unMute');
         this.emit();
+    }
+
+    /**
+     * Brings the music down to a share of its usual volume, or back up to it
+     * with 1, over `ms`: under the end of a show, say. Held through a start,
+     * which fades in to it.
+     */
+    setLevel(level: number, ms = 2500): void {
+        if (level === this.level) return;
+        this.level = level;
+        if (this.status === 'playing' && !this.stopping) this.fadeTo(this.targetVolume(), ms);
     }
 
     stop(): void {
@@ -402,13 +432,23 @@ export class YouTubeSoundtrack implements Soundtrack {
         else this.queued.push(message);
     }
 
+    /** The volume to play at: the usual one, at its {@link level}. */
+    private targetVolume(): number {
+        return Math.round(TARGET_VOLUME * this.level);
+    }
+
+    /** Where the video at `index` in the queue begins, in whole seconds. */
+    private startOf(index: number): number {
+        return Math.floor(this.starts[index] ?? 0);
+    }
+
     /** Sends the player back to the start of a video that is about to end. */
     private repeatNearEnd(currentTime: number): void {
         if (this.duration <= REWIND_BEFORE_END_S) return;
         const nearEnd = currentTime >= this.duration - REWIND_BEFORE_END_S;
         if (nearEnd && !this.rewinding && this.status === 'playing') {
             this.rewinding = true;
-            this.send('seekTo', [0, true]);
+            this.send('seekTo', [this.startOf(this.playlistIndex), true]);
         } else if (!nearEnd) {
             this.rewinding = false;
         }

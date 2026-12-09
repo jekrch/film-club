@@ -3,6 +3,7 @@ import {
     canvasUrl,
     focusCrop,
     focusFor,
+    stripFaceY,
     stripTarget,
     teamStrips,
     type TeamStripArt,
@@ -18,6 +19,11 @@ interface TeamPhotoProps {
     bleed?: boolean;
     /** Load each still as the saved image loads it (see `canvasUrl`), so that's cached. */
     forCanvas?: boolean;
+    /**
+     * The height, as a share of the photo's, that a marked face is kept above
+     * (see `stripFaceY`): read off the photo's own box as each picture loads.
+     */
+    clear?: (box: HTMLElement) => number | undefined;
     /** Once every strip's picture is in, or given up on, or it has had long enough. */
     onReady?: () => void;
     /** Around each strip's picture, inside its cut: to bring it in, say. */
@@ -45,6 +51,7 @@ const TeamPhoto: React.FC<TeamPhotoProps> = ({
     strips,
     bleed = false,
     forCanvas = false,
+    clear,
     onReady,
     wrap = (_, picture) => picture,
     overlay,
@@ -104,6 +111,7 @@ const TeamPhoto: React.FC<TeamPhotoProps> = ({
                             box={size && { w: strip.width * size.w, h: size.h }}
                             strip={strip}
                             forCanvas={forCanvas}
+                            clear={clear && (() => (box.current ? clear(box.current) : undefined))}
                             onSettled={() => settle(i)}
                         />
                     )}
@@ -133,10 +141,13 @@ const StripPicture: React.FC<{
     box: { w: number; h: number } | null;
     strip: TeamStripBox;
     forCanvas: boolean;
+    clear?: () => number | undefined;
     onSettled: () => void;
-}> = ({ art, box, strip, forCanvas, onSettled }) => {
+}> = ({ art, box, strip, forCanvas, clear, onSettled }) => {
     const [attempt, setAttempt] = useState(0);
-    const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
+    const [natural, setNatural] = useState<{ w: number; h: number; clear?: number } | null>(
+        null
+    );
     const tries = forCanvas ? 2 : 1;
     const still = art.stills[Math.floor(attempt / tries)];
     const plain = !forCanvas || attempt % 2 === 1;
@@ -150,14 +161,15 @@ const StripPicture: React.FC<{
     let placed = COVER;
     if (box && natural) {
         // A still with no face marked is centred on its middle.
-        const point = focusFor(still, art.focus) ?? { x: 0.5, y: 0.5 };
+        const marked = focusFor(still, art.focus);
+        const point = marked ?? { x: 0.5, y: 0.5 };
         const { sx, sy, sw, sh } = focusCrop(
             natural.w,
             natural.h,
             box.w,
             box.h,
             point,
-            stripTarget(strip, point.y)
+            stripTarget(strip, stripFaceY(point.y, !!marked, natural.clear))
         );
         placed = {
             position: 'absolute',
@@ -178,7 +190,7 @@ const StripPicture: React.FC<{
             style={placed}
             onLoad={(e) => {
                 const img = e.currentTarget;
-                setNatural({ w: img.naturalWidth, h: img.naturalHeight });
+                setNatural({ w: img.naturalWidth, h: img.naturalHeight, clear: clear?.() });
                 settled.current();
             }}
             onError={() => {

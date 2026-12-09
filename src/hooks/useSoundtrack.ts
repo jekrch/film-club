@@ -17,6 +17,10 @@ export interface SoundtrackHandle {
     setMuted: (muted: boolean) => void;
     /** Call when the iframe is pointed at a different track. */
     reset: () => void;
+    /** Where each video in the queue begins, in seconds (see `YouTubeSoundtrack.cue`). */
+    cue: (starts: number[]) => void;
+    /** Brings the music down to a share of its volume (see `YouTubeSoundtrack.setLevel`). */
+    setLevel: (level: number, ms?: number) => void;
 }
 
 /**
@@ -59,5 +63,7 @@ export function useSoundtrack(): SoundtrackHandle {
         resume: useCallback(() => track.resume(), [track]),
         setMuted: useCallback((m: boolean) => track.setMuted(m), [track]),
         reset: useCallback(() => track.reset(), [track]),
+        cue: useCallback((starts: number[]) => track.cue(starts), [track]),
+        setLevel: useCallback((level: number, ms?: number) => track.setLevel(level, ms), [track]),
     };
 }
