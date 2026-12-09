@@ -18032,5 +18032,236 @@
       "trophyNotes": null
     },
     "popcornPod": true
+  },
+  {
+    "title": "Farewell My Concubine",
+    "year": "1993",
+    "rated": "R",
+    "released": "15 Oct 1993",
+    "runtime": "171 min",
+    "genre": "Drama, Music, Romance",
+    "director": "Kaige Chen",
+    "writer": "Pik-Wah Lee, Wei Lu",
+    "actors": "Leslie Cheung, Fengyi Zhang, Gong Li",
+    "plot": "\"Farewell, My Concubine\" is a movie with two parallel, intertwined stories. It is the story of two performers in the Beijing Opera, stage brothers, and the woman who comes between them. At the same time, it attempts to do no less than squeeze the entire political history of China in the twentieth century into a three-hour timeframe.",
+    "language": "Mandarin",
+    "country": "China, Hong Kong, South Korea",
+    "awards": "Nominated for 2 Oscars. 29 wins & 15 nominations total",
+    "poster": "https://m.media-amazon.com/images/M/MV5BYjMzZjcwNzItNTYwZC00NzAxLWE3MmMtYmU3ZjdkMWMxNDMwXkEyXkFqcGc@._V1_QL75_UX380_CR0,13,380,562_.jpg",
+    "ratings": [
+      {
+        "source": "Internet Movie Database",
+        "value": "8.1/10"
+      },
+      {
+        "source": "Rotten Tomatoes",
+        "value": "90%"
+      },
+      {
+        "source": "Metacritic",
+        "value": "84/100"
+      }
+    ],
+    "metascore": "84",
+    "imdbRating": "8.1",
+    "imdbVotes": "37,827",
+    "imdbID": "tt0106332",
+    "type": "movie",
+    "dVD": "N/A",
+    "boxOffice": "$5,549,086",
+    "production": "N/A",
+    "website": "N/A",
+    "response": "True",
+    "tmdbCrewDataFetched": true,
+    "tmdbDataVersion": 4,
+    "cinematographer": "Gu Changwei",
+    "editor": "Pei Xiaonan",
+    "musicComposer": "Jonathan Lee, Zhao Jiping",
+    "costumeDesigner": "Chen Changmin",
+    "productionDesigner": "Yang Yu-He, Yang Zhanjia",
+    "cast": [
+      {
+        "name": "Leslie Cheung Kwok-wing",
+        "character": "Cheng Dieyi / Xiao Douzi",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/6H8gTq1QCB0bD9CGDhrIJITiGVX.jpg"
+      },
+      {
+        "name": "Zhang Fengyi",
+        "character": "Duan Xiaolou / Xiao Shitou",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/1PoEPyXiHgXdk8jm1auaNBUjiZa.jpg"
+      },
+      {
+        "name": "Gong Li",
+        "character": "Juxian",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/m3q1rIEdZmOnUVC0MSo1FcIGvp9.jpg"
+      },
+      {
+        "name": "Lü Qi",
+        "character": "Master Guan",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/7NDhGtNCzSCMGj8VCPxWN571Xdh.jpg"
+      },
+      {
+        "name": "Ying Da",
+        "character": "Manager",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/sVOdfDuj6DPYwAxtX0i2v3VRqE4.jpg"
+      },
+      {
+        "name": "Ge You",
+        "character": "Master Yuan Shiqing",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/s0JXQhCmKUmtxiuI2rjH8hfE470.jpg"
+      },
+      {
+        "name": "Lei Han",
+        "character": "Xiao Si",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/2DbbN0P4tgcOWlC0CAytJDB7s8J.jpg"
+      },
+      {
+        "name": "Tong Di",
+        "character": "Zhang the Eunuch",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/77Vk71EZhJ7bVS7kDfLtU7XssgU.jpg"
+      },
+      {
+        "name": "Yin Zhi",
+        "character": "Teenage Douzi",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/mXYdFxBqknhpBh04yDYrL9BtN2C.jpg"
+      },
+      {
+        "name": "Ma Mingwei",
+        "character": "Young Douzi",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/93sKE8yKv8KHklbvN6S7hlpzIGp.jpg"
+      },
+      {
+        "name": "Zhao Hailong",
+        "character": "Teenage Shitou",
+        "profileUrl": null
+      },
+      {
+        "name": "Fei Zhenxiang",
+        "character": "Young Shitou",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/FiUHT5pUwwo36Bf9A25IwDDiI1.jpg"
+      }
+    ],
+    "personProfiles": {
+      "lilian lee": {
+        "tmdbId": 67766,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/ezmt48wavhQhGpB7bRAJ37gKtAy.jpg"
+      },
+      "chen kaige": {
+        "tmdbId": 20640,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/rRESKBe0rTxP253M0URp2f0TAtW.jpg"
+      },
+      "gu changwei": {
+        "tmdbId": 66169,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/m5ylrpN30hjt14syMrZpAX37QKz.jpg"
+      },
+      "pei xiaonan": {
+        "tmdbId": 67769,
+        "profileUrl": null
+      },
+      "lu wei": {
+        "tmdbId": 27074,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/oA1gyOK90SpL2lGEqGPB34C1XZO.jpg"
+      },
+      "jonathan lee": {
+        "tmdbId": 1192656,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/wcizm8wyY73L82KmUeG482Jypd7.jpg"
+      },
+      "zhao jiping": {
+        "tmdbId": 65285,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/zt2Klnhx4T1u7cDoVvZXNMJpfVV.jpg"
+      },
+      "chen changmin": {
+        "tmdbId": 554848,
+        "profileUrl": null
+      },
+      "yang yu-he": {
+        "tmdbId": 2562561,
+        "profileUrl": null
+      },
+      "yang zhanjia": {
+        "tmdbId": 2096071,
+        "profileUrl": null
+      },
+      "leslie cheung kwok-wing": {
+        "tmdbId": 69637,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/6H8gTq1QCB0bD9CGDhrIJITiGVX.jpg"
+      },
+      "zhang fengyi": {
+        "tmdbId": 65277,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/1PoEPyXiHgXdk8jm1auaNBUjiZa.jpg"
+      },
+      "gong li": {
+        "tmdbId": 643,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/m3q1rIEdZmOnUVC0MSo1FcIGvp9.jpg"
+      },
+      "lü qi": {
+        "tmdbId": 67765,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/7NDhGtNCzSCMGj8VCPxWN571Xdh.jpg"
+      },
+      "ying da": {
+        "tmdbId": 109436,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/sVOdfDuj6DPYwAxtX0i2v3VRqE4.jpg"
+      },
+      "ge you": {
+        "tmdbId": 76913,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/s0JXQhCmKUmtxiuI2rjH8hfE470.jpg"
+      },
+      "lei han": {
+        "tmdbId": 1346210,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/2DbbN0P4tgcOWlC0CAytJDB7s8J.jpg"
+      },
+      "tong di": {
+        "tmdbId": 1358828,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/77Vk71EZhJ7bVS7kDfLtU7XssgU.jpg"
+      },
+      "yin zhi": {
+        "tmdbId": 1358833,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/mXYdFxBqknhpBh04yDYrL9BtN2C.jpg"
+      },
+      "ma mingwei": {
+        "tmdbId": 1358831,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/93sKE8yKv8KHklbvN6S7hlpzIGp.jpg"
+      },
+      "zhao hailong": {
+        "tmdbId": 1358832,
+        "profileUrl": null
+      },
+      "fei zhenxiang": {
+        "tmdbId": 1368274,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/FiUHT5pUwwo36Bf9A25IwDDiI1.jpg"
+      }
+    },
+    "tagline": "The passionate triangle of two lifelong friends and the woman who comes between them!",
+    "budget": 4000000,
+    "revenue": 6400000,
+    "keywords": [
+      "china",
+      "society",
+      "transvestite",
+      "cultural revolution",
+      "woman between two men",
+      "best friend",
+      "beijing, china",
+      "lgbt",
+      "chinese opera",
+      "female impersonator",
+      "severed finger"
+    ],
+    "trailerKey": "FFiHfDBt9lE",
+    "backdropImages": [
+      "https://image.tmdb.org/t/p/w1280/bBiZN1epQTu3F8iFLBuMhc4TRzr.jpg",
+      "https://image.tmdb.org/t/p/w1280/nIKRGqjJta5E9oo7mqZoLZ5XQRn.jpg",
+      "https://image.tmdb.org/t/p/w1280/uHXnYzODQ6k2BwbewRcNtb4GZJP.jpg",
+      "https://image.tmdb.org/t/p/w1280/u7PHMbMaXPUkMXeeodf8KxR0xAT.jpg",
+      "https://image.tmdb.org/t/p/w1280/tYs2pjLRLryZagJ63WDzNvMcDVy.jpg",
+      "https://image.tmdb.org/t/p/w1280/aqz7Qt2WbrDs9CXvttwwSo1VGjU.jpg"
+    ],
+    "movieClubInfo": {
+      "selector": "Joey",
+      "watchDate": null,
+      "clubRatings": [],
+      "trophyInfo": null,
+      "trophyNotes": null
+    }
   }
 ]
