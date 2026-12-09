@@ -17765,7 +17765,7 @@
     ],
     "movieClubInfo": {
       "selector": "Gabe",
-      "watchDate": null,
+      "watchDate": "12/08/2026",
       "clubRatings": [
         {
           "user": "andy",
