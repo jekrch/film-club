@@ -17766,7 +17766,14 @@
     "movieClubInfo": {
       "selector": "Gabe",
       "watchDate": null,
-      "clubRatings": [],
+      "clubRatings": [
+        {
+          "user": "andy",
+          "score": 7.5,
+          "blurb": null,
+          "scoreAddedAt": "2026-12-09T04:45:13Z"
+        }
+      ],
       "trophyInfo": null,
       "trophyNotes": null
     }
