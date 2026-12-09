@@ -204,26 +204,32 @@ const BuildUp: React.FC<{ draft: number; out: number; accent: string }> = ({
 /** The spotlights' light: warm, as the follow spot's is (see Spotlight). */
 const LIGHT = (alpha: number) => `rgba(255,236,200,${alpha})`;
 /** A beam's edge: the same light, a shade more amber where it thins out. */
-const EDGE = (alpha: number) => `rgba(255,208,150,${alpha})`;
-/** A beam's hot middle: the same light, nearer white. */
-const CORE = (alpha: number) => `rgba(255,246,228,${alpha})`;
+const EDGE = (alpha: number) => `rgba(255,196,128,${alpha})`;
+/** A beam's body: the same light, warm all through, so it never reads grey. */
+const CORE = (alpha: number) => `rgba(255,226,180,${alpha})`;
 /** A beam's spread either side of where it points, in degrees. */
-const BEAM_HALF_DEG = 7;
+const BEAM_HALF_DEG = 4.5;
 
 /**
- * A beam's light across its width, as a cone from its lamp: nothing at its
- * edges, amber as it thickens, near white down its middle. A conic gradient
- * from the lamp, so its soft edges taper with it, with no blur to pay for.
+ * A beam's light across its width, as a cone from its lamp: a firm edge, a
+ * full body, a little hotter down its middle, the way a spot's beam looks in
+ * haze. A conic gradient from the lamp, so its edges taper with it, with no
+ * blur to pay for.
  */
 const beamLight = (half: number): string =>
     `conic-gradient(from ${180 - half}deg at 50% 0%, transparent 0deg, ` +
-    `${EDGE(0.1)} ${half * 0.35}deg, ${CORE(0.34)} ${half * 0.8}deg, ` +
-    `${CORE(0.34)} ${half * 1.2}deg, ${EDGE(0.1)} ${half * 1.65}deg, transparent ${half * 2}deg)`;
-/** And along its length: strong at the lamp, thinning into the dark. */
+    `${EDGE(0.16)} ${half * 0.2}deg, ${CORE(0.3)} ${half * 0.5}deg, ${CORE(0.4)} ${half}deg, ` +
+    `${CORE(0.3)} ${half * 1.5}deg, ${EDGE(0.16)} ${half * 1.8}deg, transparent ${half * 2}deg)`;
+/**
+ * And along its length: full from the lamp, still strong across the name
+ * (about a third of the way), then thinning into the dark.
+ */
 const BEAM_FALLOFF =
-    'linear-gradient(to bottom, black, rgba(0,0,0,0.6) 30%, rgba(0,0,0,0.22) 65%, transparent 95%)';
+    'linear-gradient(to bottom, black 15%, rgba(0,0,0,0.7) 40%, rgba(0,0,0,0.3) 70%, transparent 95%)';
 /** The lamp itself, glaring where it hangs at the slide's top corner. */
-const LAMP_GLARE = `radial-gradient(closest-side, ${CORE(0.75)}, ${EDGE(0.28)} 30%, ${EDGE(0.06)} 60%, transparent)`;
+const LAMP_GLARE = `radial-gradient(closest-side, ${CORE(0.8)}, ${EDGE(0.3)} 30%, ${EDGE(0.06)} 60%, transparent)`;
+/** Where the lights land: a hot oval, warm at its rim. */
+const HIT = `radial-gradient(closest-side, ${CORE(0.4)}, ${EDGE(0.16)} 55%, transparent)`;
 
 /** Where a beam is pointing at a moment of its sweep: toward which mark, and how far off it. */
 type Mark = readonly ['near' | 'far' | 'settle', number];
@@ -240,19 +246,19 @@ const BEAMS: readonly { side: -1 | 1; path: readonly Mark[] }[] = [
         path: [
             ['near', 0],
             ['far', 0],
-            ['near', 8],
-            ['far', -6],
-            ['settle', -4],
+            ['near', 6],
+            ['far', -5],
+            ['settle', -3],
         ],
     },
     {
         side: -1,
         path: [
-            ['far', -10],
-            ['near', 6],
+            ['far', -8],
+            ['near', 4],
             ['far', 0],
-            ['near', 14],
-            ['settle', 5],
+            ['near', 10],
+            ['settle', 3],
         ],
     },
     {
@@ -262,17 +268,17 @@ const BEAMS: readonly { side: -1 | 1; path: readonly Mark[] }[] = [
             ['far', -4],
             ['near', 4],
             ['far', 0],
-            ['settle', -5],
+            ['settle', -3],
         ],
     },
     {
         side: 1,
         path: [
             ['far', 0],
-            ['near', 10],
-            ['far', -8],
-            ['near', 18],
-            ['settle', 4],
+            ['near', 8],
+            ['far', -6],
+            ['near', 12],
+            ['settle', 3],
         ],
     },
 ];
@@ -283,6 +289,9 @@ interface Rigging {
     height: number;
     /** The point both lights settle on: the middle of the name's first line. */
     target: { x: number; y: number };
+    /** That line's width and height, for the pool the lights make on it. */
+    span: number;
+    line: number;
 }
 
 /**
@@ -302,10 +311,14 @@ const Spotlights: React.FC<{
     const still = useStill();
     const layer = React.useRef<HTMLDivElement>(null);
     const [rig, setRig] = useState<Rigging | null>(null);
+    const on = meet - 0.2;
+    // Rigged just before they come on: by then the slide has come in and
+    // squeezed its content to fit, so the name is where it'll stay. Measured
+    // any sooner, it's still on its way up and they'd land below it.
+    const rigAt = Math.max(0, on - 0.1);
     useEffect(() => {
         if (still) return;
-        // A frame on, once the slide has squeezed its content to fit.
-        const frame = requestAnimationFrame(() => {
+        const timer = window.setTimeout(() => {
             const box = layer.current?.getBoundingClientRect();
             const title = nameRef.current;
             if (!box || !title) return;
@@ -329,12 +342,15 @@ const Spotlights: React.FC<{
                     x: (left + right) / 2 - box.left,
                     y: head.top + lineHeight / 2 - box.top,
                 },
+                span: right - left,
+                line: lineHeight,
             });
-        });
-        return () => cancelAnimationFrame(frame);
-    }, [still, nameRef]);
+        }, rigAt * 1000);
+        return () => window.clearTimeout(timer);
+    }, [still, nameRef, rigAt]);
     if (still) return null;
-    const on = meet - 0.2;
+    // Everything below mounts at `rigAt`, so is timed from there.
+    const delay = on - rigAt;
     const sweep = name + 0.5 - on;
     const fade = sweep + 1.6;
     const toRad = Math.PI / 180;
@@ -344,6 +360,26 @@ const Spotlights: React.FC<{
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 z-10 overflow-hidden mix-blend-screen"
         >
+            {rig && (
+                // Where they land, hottest while they're all on it.
+                <motion.div
+                    className="absolute"
+                    style={{
+                        left: rig.target.x - rig.span * 0.6,
+                        top: rig.target.y - rig.line * 1.3,
+                        width: rig.span * 1.2,
+                        height: rig.line * 2.6,
+                        background: HIT,
+                    }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: [0, 0, 1, 0] }}
+                    transition={{
+                        duration: fade,
+                        delay,
+                        times: [0, (sweep - 0.15) / fade, (sweep + 0.5) / fade, 1],
+                    }}
+                />
+            )}
             {rig &&
                 BEAMS.map(({ side, path }, i) => {
                     const { width, height, target } = rig;
@@ -372,7 +408,7 @@ const Spotlights: React.FC<{
                             animate={{ opacity: [0, 1, 1, 0] }}
                             transition={{
                                 duration: fade,
-                                delay: on,
+                                delay,
                                 times: [0, 0.3 / fade, (sweep + 0.5) / fade, 1],
                             }}
                         >
@@ -399,7 +435,7 @@ const Spotlights: React.FC<{
                                 animate={{ rotate: swing }}
                                 transition={{
                                     duration: sweep,
-                                    delay: on,
+                                    delay,
                                     times: [0, 0.28, 0.55, 0.8, 1],
                                     ease: 'easeInOut',
                                 }}
