@@ -12,6 +12,10 @@ name: Publish watch logs
 # deploy, and until then the site reads the live index for any film the
 # bundle doesn't know (`ensureFilmSummaries`).
 #
+# It looks a newly logged film up on closet-picks.com too. That file is in the
+# bundle, so when the film turns out to have Criterion Closet picks, this starts
+# a full deploy to show them. Most films have none, and then nothing is built.
+#
 # Every push here to `gh-pages` is a GitHub Pages build, and branch-published
 # sites have a soft limit of 10 of those an hour, shared with deploy.yml. The
 # wait below is what keeps a burst of saves (an evening of catching up, an
@@ -32,11 +36,11 @@ concurrency:
     group: data-deploy
     cancel-in-progress: true
 
-# `actions: read` is for the wait step, which lists runs of this workflow and
-# of deploy.yml.
+# `actions: write` is for the wait step, which lists runs of this workflow and
+# of deploy.yml, and for the last step, which can dispatch deploy.yml.
 permissions:
     contents: write
-    actions: read
+    actions: write
 
 jobs:
     publish:
@@ -110,6 +114,10 @@ jobs:
               with:
                   python-version: '3.10'
 
+            - name: Install Python dependencies
+              if: steps.wait.outputs.superseded != 'true'
+              run: python -m pip install --quiet requests
+
             # A summary for any film logged for the first time. A no-op, with no
             # network, when every logged film already has one. Allowed to fail:
             # the logs still publish, and the new row shows without its title
@@ -118,9 +126,7 @@ jobs:
               id: enrich
               if: steps.wait.outputs.superseded != 'true'
               continue-on-error: true
-              run: |
-                  python -m pip install --quiet requests
-                  python .github/scripts/enrich_list_films.py
+              run: python .github/scripts/enrich_list_films.py
               env:
                   LISTS_PATH: 'src/assets/lists.json'
                   WATCHED_DIR: 'src/assets/watched'
@@ -130,15 +136,39 @@ jobs:
                   OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
                   TMDB_KEY: ${{ secrets.TMDB_KEY }}
 
+            # The Criterion Closet picks of any film logged for the first time,
+            # matched on the summary the step above wrote. New films only: a
+            # full refresh reads every film's page, which a deploy can afford
+            # and this half-minute publish shouldn't. One request when no film
+            # is new. Allowed to fail: the next run or deploy retries.
+            - name: Find Criterion Closet picks
+              id: closet
+              if: steps.wait.outputs.superseded != 'true'
+              continue-on-error: true
+              run: python .github/scripts/fetch_closet_picks.py
+              env:
+                  JSON_PATH: 'src/assets/films.json'
+                  CLOSET_PICKS_PATH: 'src/assets/closetPicks.json'
+                  WATCHED_DIR: 'src/assets/watched'
+                  LISTS_PATH: 'src/assets/lists.json'
+                  LIST_FILMS_PATH: 'src/assets/listFilms.json'
+                  CLOSET_NEW_FILMS_ONLY: '1'
+
             # Committed with the default token, which starts no workflow, so
-            # this doesn't set off a full deploy of its own. The next full deploy
-            # bundles it.
-            - name: Commit enriched summaries
-              if: steps.wait.outputs.superseded != 'true' && steps.enrich.outcome == 'success'
+            # this doesn't set off a full deploy of its own. The step at the end
+            # starts one when a new strip needs it; otherwise the next full
+            # deploy bundles these.
+            - name: Commit enriched summaries and closet picks
+              if: steps.wait.outputs.superseded != 'true'
               run: |
-                  git add src/assets/listFilms.json
+                  # A failed enrich may have left its file half-written; a cut-short
+                  # closet run writes only what it finished, and is meant to be kept.
+                  if [ "$ENRICH_OUTCOME" = "success" ]; then
+                    git add src/assets/listFilms.json
+                  fi
+                  git add src/assets/closetPicks.json
                   if git diff --staged --quiet; then
-                    echo "No new summaries."
+                    echo "No new summaries or closet picks."
                     exit 0
                   fi
                   git config --local user.email "github-actions[bot]@users.noreply.github.com"
@@ -146,6 +176,8 @@ jobs:
                   git commit -m "Enrich list films for watch logs"
                   git pull --rebase --autostash
                   git push
+              env:
+                  ENRICH_OUTCOME: ${{ steps.enrich.outcome }}
 
             # Bun runs the generator straight from TypeScript, and it imports
             # nothing but Node built-ins, so there is no install step.
@@ -200,3 +232,16 @@ jobs:
                     sleep 5
                   done
                   exit 1
+
+            # A newly logged film with Criterion Closet picks: its strip is in
+            # the bundle, so it shows only after a build. Last, so the deploy
+            # starts after this run's publish rather than racing it. The commit
+            # above can't start deploy.yml, because commits made with
+            # GITHUB_TOKEN don't trigger workflows, but a workflow_dispatch made
+            # with it does.
+            - name: Deploy a new closet strip
+              if: steps.wait.outputs.superseded != 'true' && steps.closet.outputs.strips_changed == 'true'
+              run: gh workflow run deploy.yml --ref main
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}

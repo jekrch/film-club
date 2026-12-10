@@ -37,7 +37,7 @@ bun install
 | `bun run preview` | Preview the production build locally                                               |
 | `bun run lint`    | Run ESLint                                                                         |
 | `bun run test`    | Run the test suite                                                                 |
-| `bun run deploy`  | Deploy manually to GitHub Pages (normally handled by the Sync and Deploy workflow) |
+| `bun run deploy`  | Deploy manually to GitHub Pages (normally handled by the Deploy to GitHub Pages workflow) |
 
 ## Data Sources
 
@@ -47,14 +47,15 @@ Film and club data lives in JSON files under `src/assets/`. Some of it is writte
 - `src/assets/club.json`: Club member information.
 - `src/assets/trophies.json`: Club awards, recording who won what on which film. These are added by members on the film page rather than in the sheet, so the recipient is a structured field rather than free text. See [Awarding a trophy](#awarding-a-trophy).
 - `src/assets/overrides.json`: Edits made by members on the site. This covers their own ratings and reviews, along with the film's shared fields (selector, watch date, alternate cover, hero background). CI merges it into `films.json` at build time. A film added on the site starts out as an entry here.
-- [Film Club Google Sheet](https://docs.google.com/spreadsheets/d/1wGrX2xWrJlS6WFpNxzD73VrHW4ZnrfedjtK5C9EYeuw/edit?usp=sharing): The club's historical data, still read by the sync. New content doesn't need to be added here (see [Adding a new film](#adding-a-new-film)), but existing rows still work, and any field that hasn't been set on the site is still taken from the sheet.
+- `src/assets/closetPicks.json`: Which Criterion Closet visits took each film on the site, from [closet-picks.com](https://closet-picks.com). See [Automated Workflows](#automated-workflows).
+- [Film Club Google Sheet](https://docs.google.com/spreadsheets/d/1wGrX2xWrJlS6WFpNxzD73VrHW4ZnrfedjtK5C9EYeuw/edit?usp=sharing): The club's historical data. The site no longer reads it. Everything it held when its sync was retired is in `films.json`, and editing it changes nothing on the site. `.github/scripts/sync_sheet_to_json.py` is still there to run by hand.
 - Profile pictures live in `public/images/` and follow the `[firstname].jpg` convention (e.g., `jacob.jpg`). A member's `image` in `club.json` says which one to show; anyone without one gets `default-avatar.png`.
 
-Two repository secrets support the automated sync: `OMDB_API_KEY` for film details and `TMDB_KEY` (a bearer token) for extended crew data.
+Two repository secrets support the deploy's fetches: `OMDB_API_KEY` for film details and `TMDB_KEY` (a bearer token) for extended crew data.
 
 ## Managing Content
 
-Content is managed on the site after signing in with Google. The Google Sheet still works and still feeds the sync, and nothing was migrated out of it, but new content doesn't need to go there.
+Content is managed on the site after signing in with Google.
 
 ### Adding a new film
 
@@ -73,15 +74,13 @@ Open the film's page and use **Edit film details** to change the selector, watch
 
 **Edit my rating** covers your own score and review. Admins also get a member picker there, which is useful for entering everyone's scores during a call. Either way, the rating is recorded under that member's name.
 
-Fields that nobody has set on the site are still read from the sheet, field by field, and editing a sheet row still works for films that came from it. Where the two disagree, the site's value wins and the sync logs the difference.
-
 ### Awarding a trophy
 
 Trophies are awarded on the film's page rather than in the sheet. Sign in, open **Award a trophy** under the trophy gallery, pick the recipient, name the award, and add a note if there's a reason worth recording. It appears on the site about a minute later.
 
 Any member can award a trophy to any member. Removing one is more restricted: the member who gave it, or an admin, can edit or withdraw it, but the recipient can't.
 
-The sheet's `trophy_notes` column still works and still renders. Awards from both sources appear together on the film page and on the recipient's profile.
+Trophy notes from the sheet's old `trophy_notes` column still render. Awards from both sources appear together on the film page and on the recipient's profile.
 
 ### Member data
 
@@ -93,28 +92,21 @@ Add a `[firstname].jpg` image (lowercase) to `public/images/` and push to `main`
 
 ## Automated Workflows
 
-The **Sync and Deploy** GitHub Action handles data syncing and deployment. It runs twice daily (roughly 2 PM and 10 PM US Central) and can be triggered manually from the [Actions tab](https://github.com/jekrch/film-club/actions).
-
-On each run, the workflow:
-
-1. Reads the Google Sheet.
-2. For new IMDb IDs, fetches film details from OMDb and extended crew data from TMDb, transforms the fields to camelCase, and adds a new entry to `films.json` along with any club-specific data from the sheet.
-3. For existing films, updates club-specific fields from the sheet and backfills TMDb crew data where it's missing (tracked by the `tmdbCrewDataFetched` flag).
-4. Commits any changes to `films.json` back to `main`.
-5. Builds the app and deploys to GitHub Pages if changes were committed or the run was triggered manually.
-
 The **Deploy to GitHub Pages** workflow runs on every push to `main`, including the commit created by an edit made on the site. Before building, it:
 
 1. Creates a `films.json` entry for each film added on the site, using OMDb and TMDb (`create_submitted_films.py`). This is why a new film takes a minute to show up.
 2. Merges `overrides.json` into `films.json` (`apply_overrides.py`), which is where a new film picks up its selector, watch date, artwork, and ratings.
 3. Fills the poster/title cache for films the club never watched (`enrich_list_films.py`).
+4. Looks up the Criterion Closet picks of any film that's new to the site (`fetch_closet_picks.py`), and of every film when closet-picks.com has posted a new visit.
 
-All three steps are no-ops unless something changed. Step 1 uses the same fetching code as the sheet sync (`film_fetch.py`), so a film's record ends up the same either way.
+All four steps are no-ops unless something changed.
 
-Empty cells in the sheet are written as `null`, and special characters and formatting from the sheet are preserved.
+The **Publish watch logs** workflow handles a commit that changes only watch logs. It publishes them without a build, in about half a minute. A newly logged film gets its summary and its closet picks lookup here too, and if it turns out to have closet picks, the workflow starts a full deploy to show them.
+
+The **Sync Criterion Closet picks** workflow runs every Monday and can be triggered manually from the [Actions tab](https://github.com/jekrch/film-club/actions). It picks up new Closet videos in a week with no deploys, and starts a deploy if one of them took a film on the site.
 
 ## Contributing
 
-For code changes, branch from `main`, make your changes, and open a pull request. Merged changes are deployed by the Sync and Deploy workflow.
+For code changes, branch from `main`, make your changes, and open a pull request. Merged changes are deployed by the Deploy to GitHub Pages workflow.
 
 Content changes (films, ratings, member info) should go through the site as described in [Managing Content](#managing-content) rather than through code.

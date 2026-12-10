@@ -43,12 +43,25 @@ films.json; a logged or listed film's from its summary in listFilms.json, which
 enrich_list_films.py writes. A film logged so recently that it has no summary
 yet is left for a later run.
 
-Runs in deploy.yml (after enrich_list_films.py, so a new summary is there to
-match on) and in the twice-daily sheet sync. Not in data-deploy.yml: the file
-is in the bundle, and that workflow publishes a watch log without a build. A
-newly logged film gets its strip from the next sync or deploy. Both allow it to
-fail: a closet-picks.com outage should never hold up a deploy, and the next run
-retries.
+Runs wherever a film can be added, always after enrich_list_films.py so a new
+summary is there to match on:
+
+- deploy.yml, for a club film added on the site or a film put on a list. Also
+  the full refresh when the stamp moved, since a deploy is building anyway.
+- data-deploy.yml, for a newly logged film. That workflow publishes a watch log
+  in half a minute without a build, so it runs this with
+  CLOSET_NEW_FILMS_ONLY=1: new films are looked up, and a moved stamp is left
+  for a later run rather than read as a full refresh. The file is in the
+  bundle, so when a new strip turns up, data-deploy.yml starts a full deploy.
+- sync-closet-picks.yml, once a week, for new Closet videos when nothing else
+  has run.
+
+Every caller allows it to fail: a closet-picks.com outage should never hold up
+a deploy, and the next run retries.
+
+When the GITHUB_OUTPUT env var is set, writes `strips_changed=true` there if any
+film's strip gained, lost or changed a visit. A film newly found to have no
+visits changes the file but shows nothing new, so it isn't worth a deploy.
 """
 
 import html
@@ -362,6 +375,24 @@ def build_film_entry(imdb_id, cp_id, previous, visits, visit_cache):
     return {"cpId": cp_id, "visits": entries}
 
 
+def shown_strips(closet_file):
+    """What the site draws from a closet picks file: every film with a visit,
+    and the visits they point at. Two files that agree on this look the same."""
+    films = {
+        imdb_id: entry["visits"]
+        for imdb_id, entry in (closet_file.get("films") or {}).items()
+        if entry and entry.get("visits")
+    }
+    return films, closet_file.get("visits") or {}
+
+
+def _write_github_output(name, value):
+    path = os.environ.get("GITHUB_OUTPUT")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(f"{name}={value}\n")
+
+
 def fetch_closet_picks(
     films_path,
     output_path,
@@ -369,8 +400,14 @@ def fetch_closet_picks(
     lists_path=DEFAULT_LISTS_PATH,
     list_films_path=DEFAULT_LIST_FILMS_PATH,
     today=None,
+    new_films_only=False,
 ):
-    """Refresh the closet picks file. Returns True on success (no-op included)."""
+    """Refresh the closet picks file. Returns True on success (no-op included).
+
+    With `new_films_only`, only films with no entry yet are looked up, even when
+    the stamp says a full refresh is due. The stamp on file is then left alone,
+    so the next run without the option still does that refresh.
+    """
     today = today or date.today()
     wanted, films = collect_films(films_path, watched_dir, lists_path, list_films_path)
     current = _load_json(output_path, {})
@@ -387,8 +424,12 @@ def fetch_closet_picks(
         print("closet-picks.com's home page carried no dateModified; leaving the file as it is.")
         return False
 
-    full = _needs_full_refresh(source, date_modified, today)
-    if source.get("version") != VERSION:
+    # A version bump empties the file, so it is a full refresh whoever runs it.
+    version_changed = source.get("version") != VERSION
+    full = version_changed or (
+        not new_films_only and _needs_full_refresh(source, date_modified, today)
+    )
+    if version_changed:
         old_films, old_visits = {}, {}
 
     def _alias_changed(imdb_id):
@@ -442,7 +483,9 @@ def fetch_closet_picks(
     visits = {vid: visits[vid] for vid in sorted(visits, key=int) if vid in used}
 
     new_source = dict(source)
-    if complete:
+    # A new-films-only run that saw the stamp move read none of the films
+    # already on file, so recording the new stamp would skip their refresh.
+    if complete and (full or source.get("dateModified") == date_modified):
         new_source["dateModified"] = date_modified
         new_source["version"] = VERSION
         if full:
@@ -453,6 +496,9 @@ def fetch_closet_picks(
         "films": {i: new_films[i] for i in sorted(new_films)},
         "visits": visits,
     }
+    _write_github_output(
+        "strips_changed", str(shown_strips(output) != shown_strips(current)).lower()
+    )
     if output == current:
         print(f"{output_path} is already up to date.")
         return True
@@ -473,6 +519,7 @@ def main():
         os.environ.get("WATCHED_DIR", DEFAULT_WATCHED_DIR),
         os.environ.get("LISTS_PATH", DEFAULT_LISTS_PATH),
         os.environ.get("LIST_FILMS_PATH", DEFAULT_LIST_FILMS_PATH),
+        new_films_only=os.environ.get("CLOSET_NEW_FILMS_ONLY") == "1",
     )
 
 

@@ -61,7 +61,7 @@ export function watchedPath(owner: string): string {
 export const TROPHIES_PATH = 'src/assets/trophies.json';
 /**
  * Member profiles. Nothing else writes this file; CI only validates it
- * (`jq empty` in `deploy.yml` and `sync-google-sheet.yml`).
+ * (`jq empty` in `deploy.yml`).
  */
 export const CLUB_PATH = 'src/assets/club.json';
 /**
@@ -191,7 +191,7 @@ async function writeJson(
 
     if (resp.ok) return true;
     // 409 (and 422 for a stale sha) means someone committed in between: the
-    // twice-daily sheet sync, a deploy's derived-data commit, or another member.
+    // weekly closet sync, a deploy's derived-data commit, or another member.
     if (resp.status === 409 || resp.status === 422) return false;
     throw githubError(path, resp.status, await resp.text());
 }
