@@ -349,7 +349,8 @@
       "film": {
         "selector": "Joey",
         "updatedBy": "Jacob",
-        "updatedAt": "2026-12-09T15:00:00Z"
+        "updatedAt": "2026-12-09T15:00:00Z",
+        "poster": "https://s3.amazonaws.com/criterion-production/films/7053ad19be02c2f5762fcaaa159d2610/zhh3azNCrMn6HnSV8q2KdvWcxgbGyc_large.jpg"
       },
       "added": {
         "addedBy": "Jacob",
