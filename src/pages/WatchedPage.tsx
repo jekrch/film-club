@@ -40,6 +40,8 @@ import {
     type WatchedFilter,
 } from '../utils/watchedUtils';
 import { entriesFor, useWatchedLog } from '../hooks/useWatchedLog';
+import { useClosetPicksFile } from '../hooks/useClosetPicks';
+import { hasClosetPicks } from '../utils/closetPicks';
 import { useListEntrance } from '../hooks/useListEntrance';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { todayLocal } from '../utils/watchedEditUtils';
@@ -96,8 +98,26 @@ const WatchedPage: React.FC = () => {
     // counting all of it. The panel that carries them below `xl` starts closed.
     const [filter, setFilter] = useState<WatchedFilter>(NO_WATCHED_FILTER);
     const filtered = isWatchedFiltered(filter);
-    const listed = useMemo(() => filterWatched(resolved, filter), [resolved, filter]);
     const [panelOpen, setPanelOpen] = useState(false);
+    // The rail only exists where there's room for it: below `xl` it would be
+    // hidden anyway, and mounting it there costs a scroll listener for nothing.
+    const wide = useMediaQuery('(min-width: 1280px)');
+
+    // The closet toggle lives in the rail, so the file is fetched once the rail
+    // is on screen rather than on every visit to a phone.
+    const closetFile = useClosetPicksFile(wide || panelOpen || filter.closet);
+    const isClosetPick = useMemo(
+        () => (closetFile ? (imdbID: string) => hasClosetPicks(closetFile, imdbID) : undefined),
+        [closetFile]
+    );
+    const closetCount = useMemo(
+        () => (isClosetPick ? resolved.filter((entry) => isClosetPick(entry.imdbID)).length : null),
+        [resolved, isClosetPick]
+    );
+    const listed = useMemo(
+        () => filterWatched(resolved, filter, isClosetPick),
+        [resolved, filter, isClosetPick]
+    );
     const logged = useMemo(() => new Set(entries.map((entry) => entry.imdbID)), [entries]);
 
     /**
@@ -162,9 +182,6 @@ const WatchedPage: React.FC = () => {
         }
         return out;
     }, [page, railMonths]);
-    // The rail only exists where there's room for it: below `xl` it would be
-    // hidden anyway, and mounting it there costs a scroll listener for nothing.
-    const wide = useMediaQuery('(min-width: 1280px)');
     const activeMonth = useActiveMonth(wide ? sections.map((section) => section.key) : []);
     const jumpToMonth = useMonthJump(
         reduceMotion,
@@ -356,6 +373,7 @@ const WatchedPage: React.FC = () => {
                                 onJump={jumpToMonth}
                                 filter={filter}
                                 onFilterChange={changeFilter}
+                                closetCount={closetCount}
                             />
                         </Collapse>
 
@@ -483,6 +501,7 @@ const WatchedPage: React.FC = () => {
                                 onJump={jumpToMonth}
                                 filter={filter}
                                 onFilterChange={changeFilter}
+                                closetCount={closetCount}
                             />
                         </aside>
                     )}

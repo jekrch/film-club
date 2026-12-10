@@ -23,6 +23,7 @@ import HeroBanner from '../components/common/HeroBanner';
 import ProfileTrophyGallery from '../components/profile/ProfileTrophyGallery';
 import ProfileListsSection from '../components/profile/ProfileListsSection';
 import ProfileWatchedSection from '../components/profile/ProfileWatchedSection';
+import ProfileClosetTaste from '../components/profile/ProfileClosetTaste';
 import ProfileEditor from '../components/profile/ProfileEditor';
 import { useClubAuth } from '../auth/GoogleAuth';
 
@@ -276,6 +277,11 @@ const ProfilePage: React.FC = () => {
                     )}
                 </div>
             )}
+
+            {/* Loads the closet picks file and this member's watch log on its
+                own, and renders nothing until both are in or for a member
+                with no guest sharing two of their favorites. */}
+            <ProfileClosetTaste memberName={member.name} />
 
             {reviewBlurbs.length > 0 && (
                 <AccentCard className="mb-12">

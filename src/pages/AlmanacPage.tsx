@@ -32,6 +32,7 @@ import { useUnanimousScores } from '../hooks/useUnanimousScores';
 import UnanimousScoresCard from '../components/almanac/UnanimousScoresCard';
 import FilmConnectionGraph from '../components/almanac/FilmConnectionGraph';
 import TrophyCabinetCard from '../components/almanac/TrophyCabinetCard';
+import ClosetCrossoverCard from '../components/almanac/ClosetCrossoverCard';
 
 // Helper Functions (can be moved to utils if not already there)
 const formatTotalMinutes = (totalMinutes: number): string => {
@@ -403,6 +404,11 @@ const AlmanacPage: React.FC = () => {
 
             <div className="h-8" />
             <TrophyCabinetCard films={filmData} />
+
+            {/* Last on the page: its data loads as a chunk of its own, and
+                arriving here it pushes nothing down but the footer. Spaced by
+                its own margin, so no gap is left when it renders nothing. */}
+            <ClosetCrossoverCard films={filmData} className="mt-8" />
         </PageLayout>
     );
 };
