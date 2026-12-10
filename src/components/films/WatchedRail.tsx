@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { RectangleStackIcon } from '@heroicons/react/24/outline';
 
 import {
     MonthJumpList,
@@ -24,6 +25,11 @@ interface WatchedRailProps {
     onJump: (key: string) => void;
     filter: WatchedFilter;
     onFilterChange: (filter: WatchedFilter) => void;
+    /**
+     * How many films in the whole log a Criterion Closet guest took, or null
+     * until the closet file has loaded. The toggle waits for a count above zero.
+     */
+    closetCount: number | null;
     /**
      * `rail`: the column beside the log from `xl`, its month list sticking as
      * the page scrolls. `panel`: the same cards folded open under the header on
@@ -60,6 +66,7 @@ const WatchedRail: React.FC<WatchedRailProps> = ({
     onJump,
     filter,
     onFilterChange,
+    closetCount,
     variant = 'rail',
 }) => {
     const stats = useMemo(() => {
@@ -111,6 +118,27 @@ const WatchedRail: React.FC<WatchedRailProps> = ({
                     caption="avg score"
                 />
             </div>
+            {/* One line under the figures rather than a card of its own: it is
+                a single on/off, and counts the whole log as the bars do. */}
+            {closetCount !== null && closetCount > 0 && (
+                <button
+                    type="button"
+                    aria-pressed={filter.closet}
+                    title="Only films a guest took from the Criterion Closet"
+                    onClick={() => onFilterChange({ ...filter, closet: !filter.closet })}
+                    className={`mt-4 flex w-full items-center gap-2 border-t border-slate-700/60 pt-3 text-left text-xs transition-colors duration-200 ${
+                        filter.closet ? 'text-blue-300' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                >
+                    <RectangleStackIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="flex-1">Criterion Closet picks</span>
+                    <span
+                        className={`tabular-nums ${filter.closet ? 'text-blue-300' : 'text-slate-500'}`}
+                    >
+                        {closetCount}
+                    </span>
+                </button>
+            )}
         </RailCard>
     );
 

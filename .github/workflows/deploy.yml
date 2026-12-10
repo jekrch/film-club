@@ -158,16 +158,22 @@ jobs:
                   # and a later deploy fills them in; nothing fails for want of it.
                   TMDB_KEY: ${{ secrets.TMDB_KEY }}
 
-            # Step 6b: Record which Criterion Closet visits took each club film,
-            # from closet-picks.com. One request when nothing is new there and no
-            # film was added. Allowed to fail: an outage on that site shouldn't
-            # hold up a deploy, and the next run retries.
+            # Step 6b: Record which Criterion Closet visits took each film, from
+            # closet-picks.com: club films, and the logged and listed ones, which
+            # it matches on the summaries the step above wrote. One request when
+            # nothing is new there and no film was added. Allowed to fail: an
+            # outage on that site shouldn't hold up a deploy, and the next run
+            # retries.
             - name: Find Criterion Closet picks
               continue-on-error: true
               run: python .github/scripts/fetch_closet_picks.py
               env:
                   JSON_PATH: 'src/assets/films.json'
                   CLOSET_PICKS_PATH: 'src/assets/closetPicks.json'
+                  # Logged and listed films too, matched on their listFilms.json summary.
+                  WATCHED_DIR: 'src/assets/watched'
+                  LISTS_PATH: 'src/assets/lists.json'
+                  LIST_FILMS_PATH: 'src/assets/listFilms.json'
 
             # Step 7: Commit whatever the steps above derived, before the build,
             # so the deployed site never shows a half-applied state. All of them are

@@ -774,7 +774,27 @@ export interface WallRefinement {
     query: string;
     /** Lowercased member names. Empty means everyone, as the kind chips do. */
     members: Set<string>;
+    /**
+     * Keeps only events about a film this says yes to, such as one a Criterion
+     * Closet guest took. A list is about several films and drops out. Absent or
+     * null keeps everything.
+     */
+    films?: ((imdbId: string) => boolean) | null;
 }
+
+/** The one film an event is about, for {@link WallRefinement.films}. Null for a list. */
+const eventSubjectId = (event: WallEvent): string | null => {
+    switch (event.kind) {
+        case 'club-watch':
+        case 'late-review':
+        case 'trophy':
+            return event.film.imdbID;
+        case 'log':
+            return event.entry.imdbID;
+        case 'list':
+            return null;
+    }
+};
 
 /**
  * The events a search and a member selection leave on the wall, in wall order.
@@ -784,12 +804,16 @@ export interface WallRefinement {
  */
 export const refineWall = (
     events: WallEvent[],
-    { query, members }: WallRefinement
+    { query, members, films }: WallRefinement
 ): WallEvent[] => {
     const words = foldForSearch(query).split(/\s+/).filter(Boolean);
-    if (words.length === 0 && members.size === 0) return events;
+    if (words.length === 0 && members.size === 0 && !films) return events;
 
     return events.filter((event) => {
+        if (films) {
+            const imdbId = eventSubjectId(event);
+            if (!imdbId || !films(imdbId)) return false;
+        }
         if (members.size > 0 && !eventMembers(event).some((name) => members.has(name))) {
             return false;
         }

@@ -2,6 +2,7 @@ import React from 'react';
 import { ChevronDownIcon } from '@heroicons/react/20/solid';
 
 import Collapse from '../common/Collapse';
+import ClosetPicksStrip from './ClosetPicksStrip';
 import EntryPersonStrip from './EntryPersonStrip';
 import FilmStills from './FilmStills';
 import PlotParagraphs from './PlotParagraphs';
@@ -144,7 +145,7 @@ interface EntryDetailsPanelProps {
 
 /**
  * What a row knows about the film, opened out under it: tagline, summary,
- * credits, scores, stills, cast.
+ * credits, scores, stills, cast, and the Criterion Closet guests who took it.
  *
  * This exists because most films on a list or in a watch log are ones the club
  * never watched, and those have no page on this site — the row was the whole of
@@ -205,6 +206,10 @@ const EntryDetailsPanel: React.FC<EntryDetailsPanelProps> = ({
                     then who is in it. */}
         <EntryPersonStrip title="Crew" people={details.crew} />
         <EntryPersonStrip title="Cast" people={details.cast} />
+
+        {/* Last, as on the film page: what others made of it, after the film
+                    itself. Draws nothing for a film no Closet guest has taken. */}
+        <ClosetPicksStrip imdbId={imdbID} title={title} variant="panel" />
     </Collapse>
 );
 

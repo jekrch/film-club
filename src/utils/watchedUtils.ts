@@ -248,21 +248,31 @@ export interface WatchedFilter {
     score: number | null;
     /** An {@link entryDecade}. */
     decade: number | null;
+    /** Only films a Criterion Closet guest took; see `filterWatched`'s `isClosetPick`. */
+    closet: boolean;
 }
 
-export const NO_WATCHED_FILTER: WatchedFilter = { score: null, decade: null };
+export const NO_WATCHED_FILTER: WatchedFilter = { score: null, decade: null, closet: false };
 
 export const isWatchedFiltered = (filter: WatchedFilter): boolean =>
-    filter.score !== null || filter.decade !== null;
+    filter.score !== null || filter.decade !== null || filter.closet;
 
-/** The entries matching every part of the filter that is set, in their given order. */
-export const filterWatched = <T extends { score: number | null; year: string | null }>(
+/**
+ * The entries matching every part of the filter that is set, in their given
+ * order. `isClosetPick` answers the closet part; without it, the closet part is
+ * ignored rather than emptying the log while the closet file loads.
+ */
+export const filterWatched = <
+    T extends { imdbID: string; score: number | null; year: string | null },
+>(
     entries: T[],
-    filter: WatchedFilter
+    filter: WatchedFilter,
+    isClosetPick?: (imdbID: string) => boolean
 ): T[] =>
     entries.filter(
         (entry) =>
             (filter.score === null ||
                 (entry.score !== null && scoreBucket(entry.score) === filter.score)) &&
-            (filter.decade === null || entryDecade(entry) === filter.decade)
+            (filter.decade === null || entryDecade(entry) === filter.decade) &&
+            (!filter.closet || !isClosetPick || isClosetPick(entry.imdbID))
     );

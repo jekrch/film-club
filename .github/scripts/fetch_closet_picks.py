@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Record which Criterion Closet visits took each club film.
+"""Record which Criterion Closet visits took each film the site shows.
+
+That is every club film, and every film a member has logged or put on a list:
+those open into a details panel on their row, which shows the same strip the
+film page does.
 
 The source is closet-picks.com, a static site that scrapes criterion.com's
 Closet Picks pages daily and gives every film and every visit a page of its
@@ -19,25 +23,32 @@ Output, `src/assets/closetPicks.json`:
 A film maps to null when it has no page on closet-picks.com, which in practice
 means Criterion never released it. That is an answer, and it is not asked again
 until the next full refresh. `via` names the box set a guest took when the film
-was not picked on its own. A visit is stored once however many club films it
+was not picked on its own. A visit is stored once however many of our films it
 took, since a guest who took three of them is common.
 
 **Cheap when nothing changed.** closet-picks.com stamps its home page with the
 date of the newest visit it knows. Each run reads that one page. When the stamp
-matches the one on file, only club films with no entry yet are looked up (a film
-added since the last run). When it moved, every club film's page is read again
+matches the one on file, only films with no entry yet are looked up (a film
+added or logged since the last run). When it moved, every film's page is read again
 for new visits. A visit page is fetched only for a (film, visit) pair not
 already on file, because what a guest took never changes once published. So a
 run that finds one new video costs the home page, the film index, one page per
 matched film and the new visit's page.
 
 Matching has no shared id to go on. closet-picks.com carries no IMDb or TMDb
-id, so a club film matches on its normalized title and a year within one either
+id, so a film matches on its normalized title and a year within one either
 way, the director's surname breaking a tie. FILM_ALIASES covers films Criterion
-sells under another title.
+sells under another title. A club film's title, year and director come from
+films.json; a logged or listed film's from its summary in listFilms.json, which
+enrich_list_films.py writes. A film logged so recently that it has no summary
+yet is left for a later run.
 
-Runs in deploy.yml and in the twice-daily sheet sync. Both allow it to fail: a
-closet-picks.com outage should never hold up a deploy, and the next run retries.
+Runs in deploy.yml (after enrich_list_films.py, so a new summary is there to
+match on) and in the twice-daily sheet sync. Not in data-deploy.yml: the file
+is in the bundle, and that workflow publishes a watch log without a build. A
+newly logged film gets its strip from the next sync or deploy. Both allow it to
+fail: a closet-picks.com outage should never hold up a deploy, and the next run
+retries.
 """
 
 import html
@@ -52,6 +63,9 @@ from datetime import date, datetime
 import requests
 
 DEFAULT_FILMS_PATH = "src/assets/films.json"
+DEFAULT_WATCHED_DIR = "src/assets/watched"
+DEFAULT_LISTS_PATH = "src/assets/lists.json"
+DEFAULT_LIST_FILMS_PATH = "src/assets/listFilms.json"
 DEFAULT_OUTPUT_PATH = "src/assets/closetPicks.json"
 
 BASE_URL = "https://closet-picks.com"
@@ -64,11 +78,12 @@ VERSION = 1
 # moves, so a correction on closet-picks.com that adds no visit still lands.
 MAX_DAYS_BETWEEN_REFRESHES = 30
 
-# Club films that Criterion sells under another title, by closet-picks.com film
+# Films that Criterion sells under another title, by closet-picks.com film
 # id. None would block a wrong automatic match.
 FILM_ALIASES = {
     "tt0093295": "30569",  # Jane B. for Agnes V. -> Jane B. par Agnès V.
     "tt0117398": "28073",  # The Promise -> La promesse
+    "tt0154683": "797",  # The Sinners of Hell -> Jigoku
 }
 
 # Polite spacing between requests. A full refresh is a hundred-odd pages at most.
@@ -219,7 +234,7 @@ def _surnames(directors):
 
 
 def match_film(film, index_by_title):
-    """The closet-picks.com id for a club film, or None."""
+    """The closet-picks.com id for a film, or None."""
     alias = FILM_ALIASES.get(film.get("imdbID"), "missing")
     if alias != "missing":
         return alias
@@ -250,6 +265,43 @@ def _load_json(path, default):
             return json.load(f)
     except FileNotFoundError:
         return default
+
+
+def _entry_ids(entries):
+    return {
+        e["imdbID"] for e in entries or []
+        if isinstance(e, dict) and isinstance(e.get("imdbID"), str) and e["imdbID"].startswith("tt")
+    }
+
+
+def collect_films(films_path, watched_dir, lists_path, list_films_path):
+    """Every film the site shows a strip for, by IMDb id.
+
+    Returns (wanted, known): the ids that should have an entry, and for those
+    with a title to match on, the record to match with. A club film's record is
+    its own; a logged or listed film's is its listFilms.json summary.
+    """
+    club = {f["imdbID"]: f for f in _load_json(films_path, []) if isinstance(f, dict) and f.get("imdbID")}
+
+    referenced = set()
+    if os.path.isdir(watched_dir):
+        for name in sorted(os.listdir(watched_dir)):
+            if name.endswith(".json"):
+                log = _load_json(os.path.join(watched_dir, name), [])
+                referenced |= _entry_ids(log if isinstance(log, list) else [])
+    for film_list in _load_json(lists_path, []):
+        if isinstance(film_list, dict):
+            referenced |= _entry_ids(film_list.get("entries"))
+
+    summaries = _load_json(list_films_path, {})
+    known = dict(club)
+    for imdb_id in referenced - set(club):
+        summary = summaries.get(imdb_id)
+        if isinstance(summary, dict) and summary.get("title"):
+            known[imdb_id] = {**summary, "imdbID": imdb_id}
+        else:
+            print(f"No summary yet for logged film {imdb_id}; leaving it for a later run.")
+    return set(club) | referenced, known
 
 
 def _needs_full_refresh(source, date_modified, today):
@@ -310,16 +362,21 @@ def build_film_entry(imdb_id, cp_id, previous, visits, visit_cache):
     return {"cpId": cp_id, "visits": entries}
 
 
-def fetch_closet_picks(films_path, output_path, today=None):
+def fetch_closet_picks(
+    films_path,
+    output_path,
+    watched_dir=DEFAULT_WATCHED_DIR,
+    lists_path=DEFAULT_LISTS_PATH,
+    list_films_path=DEFAULT_LIST_FILMS_PATH,
+    today=None,
+):
     """Refresh the closet picks file. Returns True on success (no-op included)."""
     today = today or date.today()
-    films = _load_json(films_path, [])
+    wanted, films = collect_films(films_path, watched_dir, lists_path, list_films_path)
     current = _load_json(output_path, {})
     source = current.get("source") or {}
     old_films = current.get("films") or {}
     old_visits = current.get("visits") or {}
-
-    club = {f["imdbID"]: f for f in films if isinstance(f, dict) and f.get("imdbID")}
 
     try:
         date_modified = parse_date_modified(fetch("/"))
@@ -334,10 +391,21 @@ def fetch_closet_picks(films_path, output_path, today=None):
     if source.get("version") != VERSION:
         old_films, old_visits = {}, {}
 
-    todo = sorted(club) if full else sorted(i for i in club if i not in old_films)
+    def _alias_changed(imdb_id):
+        """An alias added (or edited) since this film was last looked up."""
+        if imdb_id not in FILM_ALIASES:
+            return False
+        entry = old_films.get(imdb_id)
+        return (entry or {}).get("cpId") != FILM_ALIASES[imdb_id]
+
+    todo = sorted(
+        i for i in films if full or i not in old_films or _alias_changed(i)
+    )
     print(f"{'Full refresh' if full else 'New films only'} ({date_modified}): {len(todo)} film(s) to look up.")
 
-    new_films = {i: old_films[i] for i in club if i in old_films}
+    # Kept for every film still shown, including one whose summary went
+    # missing; dropped for a film nobody shows any more.
+    new_films = {i: old_films[i] for i in wanted if i in old_films}
     visits = dict(old_visits)
     complete = True
 
@@ -353,7 +421,7 @@ def fetch_closet_picks(films_path, output_path, today=None):
 
         visit_cache = {}
         for imdb_id in todo:
-            film = club[imdb_id]
+            film = films[imdb_id]
             cp_id = match_film(film, index_by_title)
             if not cp_id:
                 new_films[imdb_id] = None
@@ -369,7 +437,7 @@ def fetch_closet_picks(films_path, output_path, today=None):
                 print(f"  skipped: {e}")
                 complete = False
 
-    # Visits no remaining film points at, e.g. after a film left films.json.
+    # Visits no remaining film points at, e.g. after a film left a log.
     used = {v["id"] for entry in new_films.values() if entry for v in entry["visits"]}
     visits = {vid: visits[vid] for vid in sorted(visits, key=int) if vid in used}
 
@@ -394,7 +462,7 @@ def fetch_closet_picks(films_path, output_path, today=None):
         f.write("\n")
 
     matched = sum(1 for e in output["films"].values() if e)
-    print(f"Wrote {output_path}: {matched} of {len(club)} club films on closet-picks.com, {len(visits)} visits.")
+    print(f"Wrote {output_path}: {matched} of {len(films)} films on closet-picks.com, {len(visits)} visits.")
     return complete
 
 
@@ -402,6 +470,9 @@ def main():
     return fetch_closet_picks(
         os.environ.get("JSON_PATH", DEFAULT_FILMS_PATH),
         os.environ.get("CLOSET_PICKS_PATH", DEFAULT_OUTPUT_PATH),
+        os.environ.get("WATCHED_DIR", DEFAULT_WATCHED_DIR),
+        os.environ.get("LISTS_PATH", DEFAULT_LISTS_PATH),
+        os.environ.get("LIST_FILMS_PATH", DEFAULT_LIST_FILMS_PATH),
     )
 
 

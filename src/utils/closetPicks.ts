@@ -1,4 +1,10 @@
-import type { ClosetPicksFile, ClosetPicksForFilm, ClosetVisit } from '../types/closetPicks';
+import type {
+    ClosetCrossover,
+    ClosetPicksFile,
+    ClosetPicksForFilm,
+    ClosetVisit,
+    ClosetVisitRecord,
+} from '../types/closetPicks';
 
 export const CLOSET_PICKS_SITE = 'https://closet-picks.com';
 
@@ -17,29 +23,96 @@ export function resolveClosetPicks(
     for (const ref of film.visits) {
         const record = data.visits[ref.id];
         if (!record) continue;
-        const youtubeKey = record.youtube ?? null;
-        visits.push({
-            id: ref.id,
-            guests: record.guests,
-            date: record.date,
-            via: ref.via ?? null,
-            youtubeKey,
-            thumbnailUrl: youtubeKey
-                ? `https://i.ytimg.com/vi/${youtubeKey}/mqdefault.jpg`
-                : (record.thumb ?? null),
-            externalUrl: youtubeKey
-                ? `https://www.youtube.com/watch?v=${youtubeKey}`
-                : record.vimeo
-                  ? `https://vimeo.com/${record.vimeo}`
-                  : `${CLOSET_PICKS_SITE}/visits/${ref.id}/`,
-        });
+        visits.push(toClosetVisit(ref.id, record, ref.via ?? null));
     }
     if (visits.length === 0) return null;
 
-    // ISO dates sort as strings; the id breaks a same-day tie the same way
-    // every time.
-    visits.sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id));
+    // Guests who took the film itself first, then the ones who took it inside
+    // a box set; newest first within each. ISO dates sort as strings, and the
+    // id breaks a same-day tie the same way every time.
+    visits.sort(
+        (a, b) =>
+            Number(!!a.via) - Number(!!b.via) ||
+            b.date.localeCompare(a.date) ||
+            Number(b.id) - Number(a.id)
+    );
     return { filmUrl: `${CLOSET_PICKS_SITE}/films/${film.cpId}/`, visits };
+}
+
+/**
+ * Whether any visit on file took the film, on its own or in a box set: the
+ * same test that decides whether its row and page show a strip, which is what
+ * the logs' closet filter narrows to.
+ */
+export function hasClosetPicks(data: ClosetPicksFile, imdbId: string | undefined): boolean {
+    const film = imdbId ? data.films[imdbId] : null;
+    return !!film && film.visits.some((ref) => !!data.visits[ref.id]);
+}
+
+/** A visit's record as a card renders it: where its thumbnail and video are. */
+function toClosetVisit(id: string, record: ClosetVisitRecord, via: string | null): ClosetVisit {
+    const youtubeKey = record.youtube ?? null;
+    return {
+        id,
+        guests: record.guests,
+        date: record.date,
+        via,
+        youtubeKey,
+        thumbnailUrl: youtubeKey
+            ? `https://i.ytimg.com/vi/${youtubeKey}/mqdefault.jpg`
+            : (record.thumb ?? null),
+        externalUrl: youtubeKey
+            ? `https://www.youtube.com/watch?v=${youtubeKey}`
+            : record.vimeo
+              ? `https://vimeo.com/${record.vimeo}`
+              : `${CLOSET_PICKS_SITE}/visits/${id}/`,
+    };
+}
+
+/**
+ * Every closet visit that took any of the given films, most films first, for
+ * the almanac. A film taken inside a box set counts as much as one taken on its
+ * own, since the guest still carried it out; more direct picks breaks a tie,
+ * then the newer visit. Each visit's films keep the order they were given in,
+ * those it took on their own first.
+ *
+ * Only the club's films should be passed: the file also holds films members
+ * logged or listed, which aren't the club's to claim.
+ */
+export function rankClosetCrossovers(
+    data: ClosetPicksFile,
+    imdbIds: readonly string[]
+): ClosetCrossover[] {
+    const byVisit = new Map<string, ClosetCrossover['films']>();
+    for (const imdbId of imdbIds) {
+        for (const ref of data.films[imdbId]?.visits ?? []) {
+            if (!data.visits[ref.id]) continue;
+            const films = byVisit.get(ref.id) ?? [];
+            // A film listed twice under one visit (on its own and in a set)
+            // is still one film.
+            if (films.some((film) => film.imdbId === imdbId)) continue;
+            films.push({ imdbId, via: ref.via ?? null });
+            byVisit.set(ref.id, films);
+        }
+    }
+
+    const ranked: ClosetCrossover[] = [];
+    byVisit.forEach((films, id) => {
+        const direct = films.filter((film) => !film.via);
+        ranked.push({
+            visit: toClosetVisit(id, data.visits[id], null),
+            films: [...direct, ...films.filter((film) => film.via)],
+            directCount: direct.length,
+        });
+    });
+    ranked.sort(
+        (a, b) =>
+            b.films.length - a.films.length ||
+            b.directCount - a.directCount ||
+            b.visit.date.localeCompare(a.visit.date) ||
+            Number(b.visit.id) - Number(a.visit.id)
+    );
+    return ranked;
 }
 
 /**
@@ -58,6 +131,16 @@ export function formatClosetVisitDate(isoDate: string): string {
 }
 
 let loading: Promise<ClosetPicksFile> | null = null;
+let loaded: ClosetPicksFile | null = null;
+
+/**
+ * The file if it has already loaded, else null. Lets a row's details panel
+ * draw its strip on the render it opens with, so the open animation measures
+ * the panel with the strip in it rather than clipping it and then jumping.
+ */
+export function peekClosetPicks(): ClosetPicksFile | null {
+    return loaded;
+}
 
 /**
  * The closet picks file, loaded once. A dynamic import, so the file is its own
@@ -66,7 +149,10 @@ let loading: Promise<ClosetPicksFile> | null = null;
 export function loadClosetPicks(): Promise<ClosetPicksFile> {
     if (!loading) {
         loading = import('../assets/closetPicks.json')
-            .then((module) => (module.default ?? module) as ClosetPicksFile)
+            .then((module) => {
+                loaded = (module.default ?? module) as ClosetPicksFile;
+                return loaded;
+            })
             .catch((error) => {
                 // Let the next film page try again rather than caching a failure.
                 loading = null;
