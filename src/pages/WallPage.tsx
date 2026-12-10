@@ -27,6 +27,8 @@ import { useListEntrance } from '../hooks/useListEntrance';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useClubAuth } from '../auth/GoogleAuth';
 import { ALL_MEMBERS, entriesFor, useWatchedLog } from '../hooks/useWatchedLog';
+import { useClosetPicksFile } from '../hooks/useClosetPicks';
+import { hasClosetPicks } from '../utils/closetPicks';
 import { watchedPathFor, watchedRowId } from '../utils/watchedUtils';
 import {
     buildWall,
@@ -218,7 +220,19 @@ const WallPage: React.FC = () => {
     const deferredQuery = useDeferredValue(query);
     const [members, setMembers] = useState<Set<string>>(new Set());
     const [order, setOrder] = useState<WallOrder>('newest');
-    const refined = query.trim() !== '' || members.size > 0 || order !== 'newest';
+    /** Only films a Criterion Closet guest took. */
+    const [closetOnly, setClosetOnly] = useState(false);
+    const refined = query.trim() !== '' || members.size > 0 || order !== 'newest' || closetOnly;
+
+    // Fetched once the panel with the toggle first opens, not for every visit.
+    const closetFile = useClosetPicksFile(searchOpen || closetOnly);
+    const closetFilter = useMemo(
+        () =>
+            closetOnly && closetFile
+                ? (imdbId: string) => hasClosetPicks(closetFile, imdbId)
+                : null,
+        [closetOnly, closetFile]
+    );
 
     /** The members with anything on the wall, in roster order — no chip for nobody. */
     const presentMembers = useMemo(() => {
@@ -227,8 +241,13 @@ const WallPage: React.FC = () => {
     }, [events]);
 
     const filtered = useMemo(
-        () => refineWall(narrowWall(events, kinds), { query: deferredQuery, members }),
-        [events, kinds, deferredQuery, members]
+        () =>
+            refineWall(narrowWall(events, kinds), {
+                query: deferredQuery,
+                members,
+                films: closetFilter,
+            }),
+        [events, kinds, deferredQuery, members, closetFilter]
     );
 
     // By date, paged in events rather than in boxes, so "40 of 112" counts the
@@ -315,6 +334,7 @@ const WallPage: React.FC = () => {
         setQuery('');
         setMembers(new Set());
         setOrder('newest');
+        setClosetOnly(false);
         setVisible(PAGE_SIZE);
     };
 
@@ -497,6 +517,12 @@ const WallPage: React.FC = () => {
                                         if (!next.delete(key)) next.add(key);
                                         return next;
                                     });
+                                    setVisible(PAGE_SIZE);
+                                }}
+                                closet={closetFile ? closetOnly : null}
+                                onToggleCloset={() => {
+                                    prepareReplay();
+                                    setClosetOnly((on) => !on);
                                     setVisible(PAGE_SIZE);
                                 }}
                                 order={order}
