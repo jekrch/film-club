@@ -53,6 +53,7 @@ import WatchTimelineNav from '../components/common/WatchTimelineNav';
 import LogResponses from '../components/responses/LogResponses';
 import { clubThreadId } from '../types/responses';
 import SelectionCommitteeBackground from '../components/common/SelectionCommitteeBackground';
+import ClosetPicksStrip from '../components/films/ClosetPicksStrip';
 import { CalendarDaysIcon, ChevronLeftIcon } from '@heroicons/react/24/outline';
 
 // Small-caps field label, the profile's stat-card label treatment.
@@ -608,6 +609,15 @@ const FilmDetailPage = () => {
                             </div>
                         </div>
                     )}
+
+                    {/* The Criterion Closet guests who took this film off
+                        the shelf. Loads on its own and draws nothing for a film
+                        nobody took, so it costs the page nothing up front. */}
+                    <ClosetPicksStrip
+                        imdbId={film.imdbID}
+                        title={film.title}
+                        className="mt-8 px-6 md:px-8"
+                    />
 
                     {film.movieClubInfo && (
                         <div className="mt-8 px-6 md:px-8">

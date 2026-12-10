@@ -1,0 +1,2769 @@
+{
+  "source": {
+    "dateModified": "2026-11-20",
+    "version": 1,
+    "refreshedAt": "2026-12-09"
+  },
+  "films": {
+    "tt0019254": {
+      "cpId": "228",
+      "visits": [
+        {
+          "id": "648"
+        },
+        {
+          "id": "612"
+        },
+        {
+          "id": "729"
+        }
+      ]
+    },
+    "tt0024069": null,
+    "tt0027977": {
+      "cpId": "27526",
+      "visits": [
+        {
+          "id": "602"
+        },
+        {
+          "id": "461"
+        },
+        {
+          "id": "990"
+        }
+      ]
+    },
+    "tt0033152": {
+      "cpId": "544",
+      "visits": [
+        {
+          "id": "527"
+        }
+      ]
+    },
+    "tt0036342": null,
+    "tt0039192": {
+      "cpId": "632",
+      "visits": [
+        {
+          "id": "464"
+        },
+        {
+          "id": "441"
+        },
+        {
+          "id": "594"
+        },
+        {
+          "id": "911"
+        },
+        {
+          "id": "887"
+        }
+      ]
+    },
+    "tt0045848": {
+      "cpId": "842",
+      "visits": [
+        {
+          "id": "442",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "486",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "630",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "664",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "729",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "757",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "780",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "842",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "836",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "916",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "932",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "1005",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "989",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "1026",
+          "via": "Ingmar Bergman’s Cinema"
+        }
+      ]
+    },
+    "tt0046345": {
+      "cpId": "27638",
+      "visits": [
+        {
+          "id": "537"
+        },
+        {
+          "id": "428"
+        },
+        {
+          "id": "442",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "486"
+        },
+        {
+          "id": "630",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "664",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "729",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "757",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "780",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "842",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "836",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "916",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "932",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "1005",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "944"
+        },
+        {
+          "id": "989",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "1026",
+          "via": "Ingmar Bergman’s Cinema"
+        }
+      ]
+    },
+    "tt0046911": {
+      "cpId": "575",
+      "visits": [
+        {
+          "id": "882"
+        },
+        {
+          "id": "928"
+        }
+      ]
+    },
+    "tt0048424": {
+      "cpId": "27525",
+      "visits": [
+        {
+          "id": "602"
+        },
+        {
+          "id": "599"
+        },
+        {
+          "id": "427"
+        },
+        {
+          "id": "560"
+        },
+        {
+          "id": "482"
+        },
+        {
+          "id": "591"
+        },
+        {
+          "id": "644"
+        },
+        {
+          "id": "684"
+        },
+        {
+          "id": "772"
+        },
+        {
+          "id": "928"
+        },
+        {
+          "id": "1006"
+        },
+        {
+          "id": "1024"
+        }
+      ]
+    },
+    "tt0048473": {
+      "cpId": "28021",
+      "visits": [
+        {
+          "id": "470",
+          "via": "The Apu Trilogy"
+        },
+        {
+          "id": "510",
+          "via": "The Apu Trilogy"
+        },
+        {
+          "id": "512",
+          "via": "The Apu Trilogy"
+        },
+        {
+          "id": "630",
+          "via": "The Apu Trilogy"
+        },
+        {
+          "id": "916",
+          "via": "The Apu Trilogy"
+        },
+        {
+          "id": "944",
+          "via": "The Apu Trilogy"
+        },
+        {
+          "id": "984",
+          "via": "The Apu Trilogy"
+        }
+      ]
+    },
+    "tt0050825": {
+      "cpId": "27522",
+      "visits": [
+        {
+          "id": "645"
+        },
+        {
+          "id": "485"
+        },
+        {
+          "id": "442"
+        },
+        {
+          "id": "514"
+        },
+        {
+          "id": "1029",
+          "via": "The Complete Kubrick"
+        },
+        {
+          "id": "1007"
+        },
+        {
+          "id": "1017",
+          "via": "The Complete Kubrick"
+        },
+        {
+          "id": "1023",
+          "via": "The Complete Kubrick"
+        }
+      ]
+    },
+    "tt0051792": {
+      "cpId": "27657",
+      "visits": [
+        {
+          "id": "589"
+        }
+      ]
+    },
+    "tt0052080": {
+      "cpId": "342",
+      "visits": [
+        {
+          "id": "513"
+        },
+        {
+          "id": "618"
+        },
+        {
+          "id": "749"
+        }
+      ]
+    },
+    "tt0053976": {
+      "cpId": "372",
+      "visits": [
+        {
+          "id": "526"
+        },
+        {
+          "id": "442",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "486",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "630",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "664",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "729",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "757",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "780",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "842",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "836",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "916",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "932",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "1005",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "989",
+          "via": "Ingmar Bergman’s Cinema"
+        },
+        {
+          "id": "1026",
+          "via": "Ingmar Bergman’s Cinema"
+        }
+      ]
+    },
+    "tt0055830": {
+      "cpId": "607",
+      "visits": [
+        {
+          "id": "438"
+        },
+        {
+          "id": "439"
+        },
+        {
+          "id": "557"
+        },
+        {
+          "id": "631"
+        }
+      ]
+    },
+    "tt0057427": {
+      "cpId": "28115",
+      "visits": []
+    },
+    "tt0057495": {
+      "cpId": "534",
+      "visits": [
+        {
+          "id": "600"
+        },
+        {
+          "id": "466"
+        }
+      ]
+    },
+    "tt0058003": {
+      "cpId": "1454",
+      "visits": [
+        {
+          "id": "529"
+        },
+        {
+          "id": "575"
+        },
+        {
+          "id": "588"
+        },
+        {
+          "id": "849"
+        }
+      ]
+    },
+    "tt0058006": {
+      "cpId": "33537",
+      "visits": [
+        {
+          "id": "892"
+        },
+        {
+          "id": "900"
+        }
+      ]
+    },
+    "tt0058430": {
+      "cpId": "665",
+      "visits": [
+        {
+          "id": "579"
+        },
+        {
+          "id": "651"
+        },
+        {
+          "id": "620"
+        },
+        {
+          "id": "618"
+        },
+        {
+          "id": "726"
+        }
+      ]
+    },
+    "tt0058898": {
+      "cpId": "207",
+      "visits": []
+    },
+    "tt0058946": {
+      "cpId": "248",
+      "visits": [
+        {
+          "id": "606"
+        },
+        {
+          "id": "607"
+        },
+        {
+          "id": "481"
+        },
+        {
+          "id": "519"
+        },
+        {
+          "id": "774"
+        },
+        {
+          "id": "793"
+        },
+        {
+          "id": "894"
+        },
+        {
+          "id": "943"
+        },
+        {
+          "id": "991"
+        }
+      ]
+    },
+    "tt0059415": {
+      "cpId": "246",
+      "visits": [
+        {
+          "id": "488"
+        },
+        {
+          "id": "537"
+        },
+        {
+          "id": "477"
+        },
+        {
+          "id": "455"
+        },
+        {
+          "id": "513"
+        },
+        {
+          "id": "582"
+        },
+        {
+          "id": "749"
+        },
+        {
+          "id": "737"
+        },
+        {
+          "id": "801"
+        },
+        {
+          "id": "944"
+        },
+        {
+          "id": "1011"
+        }
+      ]
+    },
+    "tt0060107": {
+      "cpId": "300",
+      "visits": [
+        {
+          "id": "630"
+        },
+        {
+          "id": "664"
+        },
+        {
+          "id": "633"
+        },
+        {
+          "id": "767"
+        },
+        {
+          "id": "793"
+        }
+      ]
+    },
+    "tt0060959": {
+      "cpId": "27854",
+      "visits": [
+        {
+          "id": "609",
+          "via": "Eclipse Series 32: Pearls of the Czech New Wave"
+        },
+        {
+          "id": "544"
+        },
+        {
+          "id": "801"
+        },
+        {
+          "id": "893"
+        },
+        {
+          "id": "938"
+        }
+      ]
+    },
+    "tt0062136": {
+      "cpId": "651",
+      "visits": [
+        {
+          "id": "537",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "600",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "470",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "442",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "431",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "443",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "588",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "634",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "658",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "773",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "763",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "800",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "809",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "823",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "863",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "905",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "937",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "932",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "1008",
+          "via": "The Complete Jacques Tati"
+        },
+        {
+          "id": "1024",
+          "via": "The Complete Jacques Tati"
+        }
+      ]
+    },
+    "tt0063350": {
+      "cpId": "29331",
+      "visits": [
+        {
+          "id": "449"
+        },
+        {
+          "id": "433"
+        },
+        {
+          "id": "436"
+        },
+        {
+          "id": "443"
+        },
+        {
+          "id": "561"
+        },
+        {
+          "id": "733"
+        },
+        {
+          "id": "846"
+        },
+        {
+          "id": "958"
+        },
+        {
+          "id": "993"
+        }
+      ]
+    },
+    "tt0063555": {
+      "cpId": "29219",
+      "visits": [
+        {
+          "id": "535"
+        },
+        {
+          "id": "582"
+        },
+        {
+          "id": "758"
+        },
+        {
+          "id": "769"
+        },
+        {
+          "id": "863"
+        },
+        {
+          "id": "891"
+        },
+        {
+          "id": "990"
+        }
+      ]
+    },
+    "tt0063633": {
+      "cpId": "27853",
+      "visits": [
+        {
+          "id": "651"
+        },
+        {
+          "id": "790"
+        }
+      ]
+    },
+    "tt0065234": {
+      "cpId": "1400",
+      "visits": [
+        {
+          "id": "466"
+        }
+      ]
+    },
+    "tt0066516": {
+      "cpId": "27860",
+      "visits": [
+        {
+          "id": "448"
+        },
+        {
+          "id": "914"
+        },
+        {
+          "id": "974"
+        }
+      ]
+    },
+    "tt0066993": null,
+    "tt0070077": {
+      "cpId": "1426",
+      "visits": [
+        {
+          "id": "452"
+        },
+        {
+          "id": "671"
+        },
+        {
+          "id": "797"
+        },
+        {
+          "id": "945"
+        },
+        {
+          "id": "1007"
+        },
+        {
+          "id": "1023"
+        }
+      ]
+    },
+    "tt0071129": {
+      "cpId": "208",
+      "visits": [
+        {
+          "id": "488"
+        },
+        {
+          "id": "606"
+        },
+        {
+          "id": "537"
+        },
+        {
+          "id": "439"
+        },
+        {
+          "id": "486",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "584"
+        },
+        {
+          "id": "660",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "639",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "720",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "682",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "764",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "775",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "765",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "831",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "821"
+        },
+        {
+          "id": "921",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "916",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "920",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "928",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "963",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "966",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "1008",
+          "via": "Essential Fellini"
+        },
+        {
+          "id": "1012"
+        }
+      ]
+    },
+    "tt0071141": {
+      "cpId": "152",
+      "visits": [
+        {
+          "id": "467"
+        },
+        {
+          "id": "661"
+        }
+      ]
+    },
+    "tt0072417": {
+      "cpId": "510",
+      "visits": [
+        {
+          "id": "489",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "604",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "607",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "470",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "440",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "437",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "441",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "492",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "520"
+        },
+        {
+          "id": "536",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "548",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "587",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "725",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "639",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "652",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "676",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "677",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "675"
+        },
+        {
+          "id": "749",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "786",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "849",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "852",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "857"
+        },
+        {
+          "id": "865",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "874",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "872",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "918",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "890"
+        },
+        {
+          "id": "915",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "920",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "1005"
+        },
+        {
+          "id": "950"
+        },
+        {
+          "id": "969",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "957",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "991",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "984",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "1021",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "1034",
+          "via": "John Cassavetes: Five Films"
+        },
+        {
+          "id": "1026",
+          "via": "John Cassavetes: Five Films"
+        }
+      ]
+    },
+    "tt0077729": null,
+    "tt0079082": null,
+    "tt0079641": null,
+    "tt0080140": {
+      "cpId": "1424",
+      "visits": []
+    },
+    "tt0081070": {
+      "cpId": "559",
+      "visits": [
+        {
+          "id": "777"
+        },
+        {
+          "id": "833"
+        }
+      ]
+    },
+    "tt0083190": {
+      "cpId": "28024",
+      "visits": [
+        {
+          "id": "603"
+        },
+        {
+          "id": "666"
+        },
+        {
+          "id": "796"
+        },
+        {
+          "id": "834"
+        },
+        {
+          "id": "1019"
+        }
+      ]
+    },
+    "tt0084516": null,
+    "tt0084740": {
+      "cpId": "27745",
+      "visits": [
+        {
+          "id": "658"
+        },
+        {
+          "id": "976"
+        },
+        {
+          "id": "1021"
+        }
+      ]
+    },
+    "tt0089374": {
+      "cpId": "29544",
+      "visits": [
+        {
+          "id": "522",
+          "via": "Police Story / Police Story 2"
+        },
+        {
+          "id": "626",
+          "via": "Police Story / Police Story 2"
+        },
+        {
+          "id": "799",
+          "via": "Police Story / Police Story 2"
+        },
+        {
+          "id": "800",
+          "via": "Police Story / Police Story 2"
+        },
+        {
+          "id": "887",
+          "via": "Police Story / Police Story 2"
+        },
+        {
+          "id": "956",
+          "via": "Police Story / Police Story 2"
+        },
+        {
+          "id": "991",
+          "via": "Police Story / Police Story 2"
+        }
+      ]
+    },
+    "tt0089504": {
+      "cpId": "29022",
+      "visits": [
+        {
+          "id": "437"
+        },
+        {
+          "id": "624"
+        },
+        {
+          "id": "677"
+        },
+        {
+          "id": "833"
+        }
+      ]
+    },
+    "tt0089603": {
+      "cpId": "588",
+      "visits": [
+        {
+          "id": "432"
+        },
+        {
+          "id": "453"
+        },
+        {
+          "id": "441"
+        },
+        {
+          "id": "544"
+        },
+        {
+          "id": "594"
+        },
+        {
+          "id": "963"
+        }
+      ]
+    },
+    "tt0091251": {
+      "cpId": "28895",
+      "visits": [
+        {
+          "id": "510"
+        },
+        {
+          "id": "566"
+        },
+        {
+          "id": "513"
+        },
+        {
+          "id": "641"
+        },
+        {
+          "id": "795"
+        },
+        {
+          "id": "898"
+        },
+        {
+          "id": "986"
+        },
+        {
+          "id": "1021"
+        }
+      ]
+    },
+    "tt0093177": null,
+    "tt0093295": {
+      "cpId": "30569",
+      "visits": [
+        {
+          "id": "441",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "560",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "482",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "536",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "532",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "548",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "624",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "641",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "725",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "653",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "662",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "681",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "683",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "798",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "768",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "799",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "801",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "873",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "898",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "949",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "966",
+          "via": "The Complete Films of Agnès Varda"
+        },
+        {
+          "id": "1038",
+          "via": "The Complete Films of Agnès Varda"
+        }
+      ]
+    },
+    "tt0093342": {
+      "cpId": "28638",
+      "visits": [
+        {
+          "id": "544",
+          "via": "The Koker Trilogy"
+        },
+        {
+          "id": "632",
+          "via": "The Koker Trilogy"
+        },
+        {
+          "id": "630",
+          "via": "The Koker Trilogy"
+        },
+        {
+          "id": "675",
+          "via": "The Koker Trilogy"
+        },
+        {
+          "id": "759",
+          "via": "The Koker Trilogy"
+        },
+        {
+          "id": "757",
+          "via": "The Koker Trilogy"
+        },
+        {
+          "id": "926",
+          "via": "The Koker Trilogy"
+        }
+      ]
+    },
+    "tt0093605": null,
+    "tt0097372": {
+      "cpId": "599",
+      "visits": [
+        {
+          "id": "474"
+        },
+        {
+          "id": "984"
+        }
+      ]
+    },
+    "tt0100142": {
+      "cpId": "774",
+      "visits": [
+        {
+          "id": "448"
+        },
+        {
+          "id": "661"
+        },
+        {
+          "id": "977",
+          "via": "A Whit Stillman Trilogy: Metropolitan, Barcelona, The Last Days of Disco"
+        },
+        {
+          "id": "975",
+          "via": "A Whit Stillman Trilogy: Metropolitan, Barcelona, The Last Days of Disco"
+        }
+      ]
+    },
+    "tt0101889": {
+      "cpId": "28719",
+      "visits": [
+        {
+          "id": "551"
+        },
+        {
+          "id": "676"
+        },
+        {
+          "id": "675"
+        },
+        {
+          "id": "957"
+        },
+        {
+          "id": "977"
+        }
+      ]
+    },
+    "tt0102048": {
+      "cpId": "3558",
+      "visits": []
+    },
+    "tt0106226": {
+      "cpId": "28834",
+      "visits": [
+        {
+          "id": "419"
+        },
+        {
+          "id": "441"
+        },
+        {
+          "id": "565"
+        },
+        {
+          "id": "640"
+        },
+        {
+          "id": "865"
+        },
+        {
+          "id": "911"
+        },
+        {
+          "id": "882"
+        }
+      ]
+    },
+    "tt0107653": {
+      "cpId": "220",
+      "visits": [
+        {
+          "id": "526"
+        },
+        {
+          "id": "467"
+        },
+        {
+          "id": "458"
+        },
+        {
+          "id": "423"
+        },
+        {
+          "id": "426"
+        },
+        {
+          "id": "551"
+        },
+        {
+          "id": "627"
+        },
+        {
+          "id": "612"
+        },
+        {
+          "id": "641"
+        },
+        {
+          "id": "730"
+        },
+        {
+          "id": "790"
+        },
+        {
+          "id": "820"
+        },
+        {
+          "id": "918"
+        },
+        {
+          "id": "916"
+        },
+        {
+          "id": "1019"
+        }
+      ]
+    },
+    "tt0109702": {
+      "cpId": "29385",
+      "visits": [
+        {
+          "id": "961"
+        }
+      ]
+    },
+    "tt0110620": null,
+    "tt0112769": {
+      "cpId": "27654",
+      "visits": [
+        {
+          "id": "741"
+        }
+      ]
+    },
+    "tt0113481": null,
+    "tt0116650": {
+      "cpId": "29197",
+      "visits": [
+        {
+          "id": "768"
+        }
+      ]
+    },
+    "tt0117398": {
+      "cpId": "28073",
+      "visits": [
+        {
+          "id": "472"
+        }
+      ]
+    },
+    "tt0117561": {
+      "cpId": "740",
+      "visits": []
+    },
+    "tt0123948": {
+      "cpId": "27666",
+      "visits": [
+        {
+          "id": "544"
+        },
+        {
+          "id": "668"
+        },
+        {
+          "id": "621"
+        },
+        {
+          "id": "652"
+        },
+        {
+          "id": "772"
+        },
+        {
+          "id": "931"
+        }
+      ]
+    },
+    "tt0171685": {
+      "cpId": "716",
+      "visits": [
+        {
+          "id": "648"
+        },
+        {
+          "id": "464"
+        },
+        {
+          "id": "470"
+        },
+        {
+          "id": "435"
+        },
+        {
+          "id": "492"
+        },
+        {
+          "id": "519"
+        },
+        {
+          "id": "590"
+        },
+        {
+          "id": "612"
+        }
+      ]
+    },
+    "tt0209933": {
+      "cpId": "29646",
+      "visits": [
+        {
+          "id": "673"
+        },
+        {
+          "id": "591"
+        },
+        {
+          "id": "634"
+        },
+        {
+          "id": "652"
+        },
+        {
+          "id": "860"
+        },
+        {
+          "id": "961"
+        },
+        {
+          "id": "976"
+        },
+        {
+          "id": "936"
+        }
+      ]
+    },
+    "tt1232826": null,
+    "tt13599944": null,
+    "tt1379182": null,
+    "tt2258281": {
+      "cpId": "28618",
+      "visits": [
+        {
+          "id": "1014"
+        }
+      ]
+    },
+    "tt2326554": null,
+    "tt27590147": null,
+    "tt33764258": null,
+    "tt3908142": null,
+    "tt4082068": {
+      "cpId": "29103",
+      "visits": [
+        {
+          "id": "423"
+        },
+        {
+          "id": "486"
+        }
+      ]
+    },
+    "tt45368240": null
+  },
+  "visits": {
+    "419": {
+      "guests": "Joanna Hogg",
+      "date": "2018-02-27",
+      "youtube": "d1BCAKfsoDk"
+    },
+    "423": {
+      "guests": "M.I.A. and Stephen Loveridge",
+      "date": "2017-11-24",
+      "youtube": "08UA7zgLanc"
+    },
+    "426": {
+      "guests": "Colin Quinn",
+      "date": "2021-10-12",
+      "youtube": "suNwxjzS6a8"
+    },
+    "427": {
+      "guests": "Nathan Lane",
+      "date": "2021-04-26",
+      "youtube": "iQfYMeRjR1g"
+    },
+    "428": {
+      "guests": "Claire Denis",
+      "date": "2017-10-02",
+      "youtube": "60ANFzjSnLo"
+    },
+    "431": {
+      "guests": "Kim Cattrall",
+      "date": "2018-02-13",
+      "youtube": "o2Lj-2N2EPQ"
+    },
+    "432": {
+      "guests": "Gaspar Noé",
+      "date": "2015-07-05",
+      "youtube": "U_2R7T4-78E"
+    },
+    "433": {
+      "guests": "John Dwyer",
+      "date": "2018-05-11",
+      "youtube": "g_sFEPf61_g"
+    },
+    "435": {
+      "guests": "Desiree Akhavan",
+      "date": "2018-06-19",
+      "youtube": "hQWo5_ZJct8"
+    },
+    "436": {
+      "guests": "Matthew Modine",
+      "date": "2018-05-26",
+      "youtube": "Gugp7YzVuC4"
+    },
+    "437": {
+      "guests": "James L. Brooks",
+      "date": "2017-12-06",
+      "youtube": "HRr5Ivc40CI"
+    },
+    "438": {
+      "guests": "Flying Lotus",
+      "date": "2017-03-19",
+      "youtube": "MAysUV9xN6c"
+    },
+    "439": {
+      "guests": "Lucrecia Martel",
+      "date": "2017-09-17",
+      "youtube": "iwhenYVvCVE"
+    },
+    "440": {
+      "guests": "Euzhan Palcy",
+      "date": "2017-11-05",
+      "youtube": "L5P4n_sxkA0"
+    },
+    "441": {
+      "guests": "Isabel Sandoval",
+      "date": "2021-02-16",
+      "youtube": "NySo5Sggpu0"
+    },
+    "442": {
+      "guests": "Terry Gilliam",
+      "date": "2018-01-27",
+      "youtube": "926c1196Pnk"
+    },
+    "443": {
+      "guests": "Five Comics",
+      "date": "2019-01-24",
+      "youtube": "d7zuU2a_Tt4"
+    },
+    "448": {
+      "guests": "Tavi Gevinson",
+      "date": "2017-06-30",
+      "youtube": "6hSwRskOwdU"
+    },
+    "449": {
+      "guests": "Jacqueline Novak and John Early",
+      "date": "2018-04-05",
+      "youtube": "k9c6EUVVWjU"
+    },
+    "452": {
+      "guests": "Chris Eigeman",
+      "date": "2016-04-15",
+      "youtube": "3ubQAunfwdo"
+    },
+    "453": {
+      "guests": "Joachim Trier",
+      "date": "2016-03-31",
+      "youtube": "qF3qYnnuGxI"
+    },
+    "455": {
+      "guests": "Karina Longworth",
+      "date": "2017-12-20",
+      "youtube": "AHUyj4kFmF4"
+    },
+    "458": {
+      "guests": "Sean Baker",
+      "date": "2015-07-31",
+      "youtube": "lCv5MnpDqYc"
+    },
+    "461": {
+      "guests": "Cristian Mungiu",
+      "date": "2016-08-26",
+      "youtube": "8gxFRWp4gVU"
+    },
+    "464": {
+      "guests": "Charlotte Rampling and Andrew Haigh",
+      "date": "2015-08-01",
+      "youtube": "F3-hyGZuyqk"
+    },
+    "466": {
+      "guests": "Tim Robbins",
+      "date": "2016-08-11",
+      "youtube": "Ylv_adLFI9M"
+    },
+    "467": {
+      "guests": "Yorgos Lanthimos & Ariane Labed",
+      "date": "2015-06-10",
+      "youtube": "3QAY9OY-ho4"
+    },
+    "470": {
+      "guests": "Barry Jenkins",
+      "date": "2016-09-24",
+      "youtube": "R7HLpe65fHY"
+    },
+    "472": {
+      "guests": "Agnès Varda",
+      "date": "2015-06-17",
+      "youtube": "s7Jx0Pjq_kQ"
+    },
+    "474": {
+      "guests": "Aubrey Plaza and Jeff Baena",
+      "date": "2017-07-05",
+      "youtube": "b78bW2EoXeM"
+    },
+    "477": {
+      "guests": "Lee Unkrich",
+      "date": "2017-07-04",
+      "youtube": "WnO5_ZfUDoM"
+    },
+    "481": {
+      "guests": "Garrett Bradley",
+      "date": "2021-10-07",
+      "youtube": "U7QE6yAGyqc"
+    },
+    "482": {
+      "guests": "Charlotte Gainsbourg",
+      "date": "2022-03-17",
+      "youtube": "y10-tjb5Y5w"
+    },
+    "485": {
+      "guests": "Owen Kline",
+      "date": "2016-12-02",
+      "youtube": "zrllJjiEYg8"
+    },
+    "486": {
+      "guests": "Cate Blanchett and Todd Field",
+      "date": "2022-10-04",
+      "youtube": "K_rAKw7q6RY"
+    },
+    "488": {
+      "guests": "Bill Hader",
+      "date": "2011-03-02",
+      "youtube": "348qOuXOAXo"
+    },
+    "489": {
+      "guests": "Robert Downey Sr.",
+      "date": "2011-09-12",
+      "youtube": "ZHBVH6ut2k8"
+    },
+    "492": {
+      "guests": "Gina Prince-Bythewood",
+      "date": "2022-09-12",
+      "youtube": "42NzYofW5eM"
+    },
+    "510": {
+      "guests": "Sally Potter",
+      "date": "2022-10-06",
+      "youtube": "LIBhzriiG-g"
+    },
+    "512": {
+      "guests": "Amir Naderi",
+      "date": "2022-11-08",
+      "youtube": "hDgU4rZRnGs"
+    },
+    "513": {
+      "guests": "Jerzy Skolimowski",
+      "date": "2023-06-14",
+      "youtube": "VC-4KKe3WGM"
+    },
+    "514": {
+      "guests": "Frederick Wiseman",
+      "date": "2022-10-05",
+      "youtube": "kOpRVNqOZUA"
+    },
+    "519": {
+      "guests": "Elegance Bratton",
+      "date": "2022-10-21",
+      "youtube": "7eZDsZWqrBE"
+    },
+    "520": {
+      "guests": "Charlotte Wells",
+      "date": "2022-10-11",
+      "youtube": "4uIXEiSB87I"
+    },
+    "522": {
+      "guests": "Daniels",
+      "date": "2022-11-30",
+      "youtube": "ZpZXgO_3vN4"
+    },
+    "526": {
+      "guests": "Alfonso Cuarón and Paweł Pawlikowski",
+      "date": "2013-10-04",
+      "youtube": "BGvcB42YnM8"
+    },
+    "527": {
+      "guests": "Floyd Norman",
+      "date": "2022-11-03",
+      "youtube": "mSuVyxoy6Hw"
+    },
+    "529": {
+      "guests": "André Gregory and Wallace Shawn",
+      "date": "2014-05-10",
+      "youtube": "xjMy2RSgBAo"
+    },
+    "532": {
+      "guests": "Sara Dosa",
+      "date": "2023-01-31",
+      "youtube": "-thqiKKZack"
+    },
+    "535": {
+      "guests": "Cauleen Smith",
+      "date": "2022-10-03",
+      "youtube": "aYvCHrvbWLs"
+    },
+    "536": {
+      "guests": "Pauline Chalamet",
+      "date": "2022-11-09",
+      "youtube": "muWBBWZpd4Q"
+    },
+    "537": {
+      "guests": "Louis Garrel",
+      "date": "2016-03-07",
+      "youtube": "c2Xf_iXTjXg"
+    },
+    "544": {
+      "guests": "Ari Aster",
+      "date": "2023-04-01",
+      "youtube": "psV-DcsnU1Y"
+    },
+    "548": {
+      "guests": "Charlie Day",
+      "date": "2023-04-04",
+      "youtube": "lQMK7yKCaUM"
+    },
+    "551": {
+      "guests": "Alessandro Borghi, Felix van Groeningen, and Charlotte Vandermeersch",
+      "date": "2023-04-01",
+      "youtube": "gDK8bLi2PoA"
+    },
+    "557": {
+      "guests": "Yo La Tengo",
+      "date": "2023-01-31",
+      "youtube": "IhICyf1kUUw"
+    },
+    "560": {
+      "guests": "Agnès B.",
+      "date": "2022-03-11",
+      "youtube": "KnBJbIzYI80"
+    },
+    "561": {
+      "guests": "Raúl Castillo",
+      "date": "2022-11-01",
+      "youtube": "FurjMTpCV9s"
+    },
+    "565": {
+      "guests": "Jean-Pierre and Luc Dardenne",
+      "date": "2023-03-02",
+      "youtube": "6sTDUur1III"
+    },
+    "566": {
+      "guests": "Roger & James Deakins",
+      "date": "2023-05-16",
+      "youtube": "juhiRVORJ8o"
+    },
+    "575": {
+      "guests": "Park Chan-wook",
+      "date": "2022-10-31",
+      "vimeo": "853427660",
+      "thumb": "https://s3.amazonaws.com/criterion-production/images/5499-55564757f9d0bc7c6093024a489f1a64/wddwsN8LLbglFFvWxPvae5dIaaxMqD_original.jpg"
+    },
+    "579": {
+      "guests": "Hideo Kojima",
+      "date": "2023-06-17",
+      "youtube": "YUou0rghddc"
+    },
+    "582": {
+      "guests": "Rebecca Miller",
+      "date": "2023-08-01",
+      "youtube": "FcyNcbgapbE"
+    },
+    "584": {
+      "guests": "Roger Corman",
+      "date": "2023-09-05",
+      "youtube": "-paCwBPzHX0"
+    },
+    "587": {
+      "guests": "Alden Ehrenreich",
+      "date": "2023-10-09",
+      "youtube": "Q47Wpmx2dDI"
+    },
+    "588": {
+      "guests": "Paul B. Preciado",
+      "date": "2023-10-03",
+      "youtube": "XqDpc-bnT_U"
+    },
+    "589": {
+      "guests": "Tyler Mitchell",
+      "date": "2023-09-18",
+      "youtube": "Xupq6TR3Q9Y"
+    },
+    "590": {
+      "guests": "Raven Jackson",
+      "date": "2023-10-11",
+      "youtube": "pDr2Ptl1ce8"
+    },
+    "591": {
+      "guests": "Todd Haynes",
+      "date": "2023-10-20",
+      "youtube": "9-xwsIW_otg"
+    },
+    "594": {
+      "guests": "Hari Nef",
+      "date": "2023-06-06",
+      "youtube": "DtFFk4V4YJs"
+    },
+    "599": {
+      "guests": "Harris Savides",
+      "date": "2012-04-23",
+      "youtube": "cQFAPBbjsaI"
+    },
+    "600": {
+      "guests": "Ira Sachs",
+      "date": "2016-06-27",
+      "youtube": "FA4mnGD5Qi8"
+    },
+    "602": {
+      "guests": "Michael K. Williams",
+      "date": "2011-03-01",
+      "youtube": "JJiL6ps8hZQ"
+    },
+    "603": {
+      "guests": "Patrick Brice",
+      "date": "2015-09-15",
+      "youtube": "D1r8aWfOXcI"
+    },
+    "604": {
+      "guests": "Jack Garfein",
+      "date": "2012-09-25",
+      "youtube": "LhDI8R0Mskg"
+    },
+    "606": {
+      "guests": "Philip Kaufman",
+      "date": "2012-04-12",
+      "youtube": "5sMFHvBEvKI"
+    },
+    "607": {
+      "guests": "The Wolfpack",
+      "date": "2015-07-09",
+      "youtube": "edCT-dyYA0s"
+    },
+    "609": {
+      "guests": "Slavoj Žižek",
+      "date": "2014-09-26",
+      "youtube": "OqpxT_iJ8Mc"
+    },
+    "612": {
+      "guests": "Hlynur Pálmason",
+      "date": "2023-11-15",
+      "youtube": "gowVPl5YriI"
+    },
+    "618": {
+      "guests": "Willem Dafoe",
+      "date": "2023-12-07",
+      "youtube": "9tG_cBdvo2c"
+    },
+    "620": {
+      "guests": "Lila Avilés",
+      "date": "2023-11-13",
+      "youtube": "0PMTo4SK__s"
+    },
+    "621": {
+      "guests": "Charles Melton",
+      "date": "2024-01-03",
+      "youtube": "Ee5Gfzsji4k"
+    },
+    "624": {
+      "guests": "Kleber Mendonça Filho",
+      "date": "2023-10-12",
+      "youtube": "vkJN9gRtjtk"
+    },
+    "626": {
+      "guests": "Joel Edgerton",
+      "date": "2023-05-19",
+      "youtube": "r86Fqtb4LNk"
+    },
+    "627": {
+      "guests": "Barbara Sukowa",
+      "date": "2023-06-07",
+      "youtube": "d0QVNb8HFTg"
+    },
+    "630": {
+      "guests": "Nuri Bilge Ceylan",
+      "date": "2023-10-10",
+      "youtube": "6dIOWv_3CeM"
+    },
+    "631": {
+      "guests": "Paul Giamatti",
+      "date": "2024-02-06",
+      "youtube": "ANxxsFUojco"
+    },
+    "632": {
+      "guests": "Julio Torres",
+      "date": "2023-07-11",
+      "youtube": "elTc11bMkDs"
+    },
+    "633": {
+      "guests": "Matteo Garrone",
+      "date": "2023-11-02",
+      "youtube": "0EqzFc4YC50"
+    },
+    "634": {
+      "guests": "Wim Wenders",
+      "date": "2023-12-07",
+      "youtube": "6dXSH9n2aC4"
+    },
+    "639": {
+      "guests": "Molly Ringwald",
+      "date": "2024-03-11",
+      "youtube": "d_ZBeZ_C0v8"
+    },
+    "640": {
+      "guests": "Bertrand Bonello",
+      "date": "2024-04-03",
+      "youtube": "ciZvA3lnvJE"
+    },
+    "641": {
+      "guests": "Callum Turner",
+      "date": "2024-01-24",
+      "youtube": "cQJp-FoH0Es"
+    },
+    "644": {
+      "guests": "Kerry Condon",
+      "date": "2024-03-28",
+      "youtube": "8kII05HTS6c"
+    },
+    "645": {
+      "guests": "Guillermo del Toro",
+      "date": "2010-09-22",
+      "youtube": "49Al7eYy6sg"
+    },
+    "648": {
+      "guests": "Adrian Utley",
+      "date": "2011-10-05",
+      "youtube": "ZqNSY5xz_r8"
+    },
+    "651": {
+      "guests": "Manuel Garcia-Rulfo",
+      "date": "2023-07-05",
+      "youtube": "1PvtSPjBvyU"
+    },
+    "652": {
+      "guests": "Ryusuke Hamaguchi",
+      "date": "2024-05-03",
+      "youtube": "4xQfOvRfWno"
+    },
+    "653": {
+      "guests": "Cheryl Dunye",
+      "date": "2024-03-17",
+      "youtube": "24ZeFtAssNE"
+    },
+    "658": {
+      "guests": "Jane Schoenbrun",
+      "date": "2024-04-16",
+      "youtube": "Q0iOBmGQKQ8"
+    },
+    "660": {
+      "guests": "DEVO: Gerald Casale and Mark Mothersbaugh",
+      "date": "2024-01-28",
+      "youtube": "B-aQkQrZP24"
+    },
+    "661": {
+      "guests": "Jeremy O. Harris",
+      "date": "2024-04-16",
+      "youtube": "j9c7TOz0YK8"
+    },
+    "662": {
+      "guests": "Annie Baker and Lucian Johnston",
+      "date": "2024-04-09",
+      "youtube": "2PbpLSLidBw"
+    },
+    "664": {
+      "guests": "Catherine Breillat",
+      "date": "2023-10-11",
+      "youtube": "FXz316FCzyI"
+    },
+    "666": {
+      "guests": "Ayo Edebiri",
+      "date": "2024-06-17",
+      "youtube": "7LvIlPvrjGk"
+    },
+    "668": {
+      "guests": "Koji Yakusho",
+      "date": "2023-12-11",
+      "youtube": "5qabOrVV3DQ"
+    },
+    "671": {
+      "guests": "Gina Gershon",
+      "date": "2024-07-02",
+      "youtube": "Rz6_8c617Ik"
+    },
+    "673": {
+      "guests": "Jeremy Thomas",
+      "date": "2023-09-19",
+      "youtube": "7pFXCqtYmDM"
+    },
+    "675": {
+      "guests": "Zoë Kravitz and Channing Tatum",
+      "date": "2024-07-09",
+      "youtube": "MJqjhDImNcY"
+    },
+    "676": {
+      "guests": "Carol Kane",
+      "date": "2024-06-14",
+      "youtube": "TDU3_n78jkc"
+    },
+    "677": {
+      "guests": "Winona Ryder",
+      "date": "2024-06-16",
+      "youtube": "7qAT_K_YQOA"
+    },
+    "681": {
+      "guests": "Jerry Schatzberg",
+      "date": "2024-05-22",
+      "youtube": "DHzWP5Pj2wM"
+    },
+    "682": {
+      "guests": "Lee Daniels",
+      "date": "2024-08-02",
+      "youtube": "dqNtp1bAI8o"
+    },
+    "683": {
+      "guests": "Agnieszka Holland",
+      "date": "2024-06-21",
+      "youtube": "pU-zkQTKtpQ"
+    },
+    "684": {
+      "guests": "Jude Law",
+      "date": "2024-09-16",
+      "youtube": "rVdefw0skK0"
+    },
+    "720": {
+      "guests": "Bill Hader",
+      "date": "2024-07-23",
+      "youtube": "y2TK8IHWIcY"
+    },
+    "725": {
+      "guests": "JR",
+      "date": "2024-02-27",
+      "youtube": "h5R5ydQZEPA"
+    },
+    "726": {
+      "guests": "Jennifer Kent",
+      "date": "2024-09-18",
+      "youtube": "4puN5ASOPGs"
+    },
+    "729": {
+      "guests": "Anna Kendrick",
+      "date": "2024-10-07",
+      "youtube": "CuZo__82POU"
+    },
+    "730": {
+      "guests": "Andrew Garfield",
+      "date": "2024-10-02",
+      "youtube": "3tH0irhiQVg"
+    },
+    "733": {
+      "guests": "Janelle Monáe",
+      "date": "2024-10-01",
+      "youtube": "iBpffnfc3AI"
+    },
+    "737": {
+      "guests": "Payal Kapadia",
+      "date": "2024-10-08",
+      "youtube": "CzKnRQkPXdg"
+    },
+    "741": {
+      "guests": "Isabelle Huppert",
+      "date": "2024-10-03",
+      "youtube": "GwSwBAo2FYo"
+    },
+    "749": {
+      "guests": "Marianne Jean-Baptiste & Mike Leigh",
+      "date": "2024-10-07",
+      "youtube": "d1RJNZak2Dw"
+    },
+    "757": {
+      "guests": "Pamela Anderson",
+      "date": "2024-11-12",
+      "youtube": "tyo_tJuhw8U"
+    },
+    "758": {
+      "guests": "Norman Reedus",
+      "date": "2024-12-12",
+      "youtube": "6GAcaHKcqZY"
+    },
+    "759": {
+      "guests": "Maura Delpero",
+      "date": "2024-10-24",
+      "youtube": "cPPlAVrvhGY"
+    },
+    "763": {
+      "guests": "Francis Ford Coppola",
+      "date": "2024-12-19",
+      "youtube": "ZgWDtPVNQ7Y"
+    },
+    "764": {
+      "guests": "Jacques Audiard",
+      "date": "2024-10-17",
+      "youtube": "kgkI4ZRJkvU"
+    },
+    "765": {
+      "guests": "Juliette Binoche and Ralph Fiennes",
+      "date": "2024-12-04",
+      "youtube": "K15A83bYrKo"
+    },
+    "767": {
+      "guests": "Walter Salles",
+      "date": "2025-01-06",
+      "youtube": "KmsLWBUOVk8"
+    },
+    "768": {
+      "guests": "John David Washington and Malcolm Washington",
+      "date": "2025-01-13",
+      "youtube": "-Tc0JZz6hFM"
+    },
+    "769": {
+      "guests": "Robert Eggers",
+      "date": "2024-12-17",
+      "youtube": "uLH8TfnsY9Y"
+    },
+    "772": {
+      "guests": "Chiara Mastroianni",
+      "date": "2024-12-13",
+      "youtube": "oRwDxyMc6G8"
+    },
+    "773": {
+      "guests": "John Lithgow",
+      "date": "2024-11-21",
+      "youtube": "on1zBg40eJ4"
+    },
+    "774": {
+      "guests": "Zeinabu irene Davis",
+      "date": "2024-10-08",
+      "youtube": "23Mi6YwElYw"
+    },
+    "775": {
+      "guests": "Ken Burns",
+      "date": "2024-11-04",
+      "youtube": "NCTUZ7bX0SE"
+    },
+    "777": {
+      "guests": "Harris Dickinson",
+      "date": "2024-12-17",
+      "youtube": "mUrp1Czlkzk"
+    },
+    "780": {
+      "guests": "Atom Egoyan",
+      "date": "2025-01-26",
+      "youtube": "X0yY-bMTFq4"
+    },
+    "786": {
+      "guests": "Julia Garner",
+      "date": "2024-11-20",
+      "youtube": "hsB1e2aV4Vo"
+    },
+    "790": {
+      "guests": "Carrie Coon",
+      "date": "2025-02-19",
+      "youtube": "CgaVmNJscms"
+    },
+    "793": {
+      "guests": "Hans Zimmer",
+      "date": "2025-03-14",
+      "youtube": "2o4oC0diM8E"
+    },
+    "795": {
+      "guests": "Griffin Dunne",
+      "date": "2025-02-20",
+      "youtube": "Jf9qeR7aJ3E"
+    },
+    "796": {
+      "guests": "Amy Irving",
+      "date": "2025-02-06",
+      "youtube": "SNT0QRnkN3I"
+    },
+    "797": {
+      "guests": "Mark Rylance",
+      "date": "2025-03-21",
+      "youtube": "ZwcnZjmh0a8"
+    },
+    "798": {
+      "guests": "Rosanna Arquette",
+      "date": "2025-01-07",
+      "youtube": "pKgdw6EjmeE"
+    },
+    "799": {
+      "guests": "Bowen Yang",
+      "date": "2025-03-12",
+      "youtube": "CWsXjptCScU"
+    },
+    "800": {
+      "guests": "Seth Rogen & Evan Goldberg",
+      "date": "2025-03-28",
+      "youtube": "BjY2SluwCME"
+    },
+    "801": {
+      "guests": "Rosamund Pike",
+      "date": "2025-03-26",
+      "youtube": "fiuHyOtavek"
+    },
+    "809": {
+      "guests": "Claude Lelouch",
+      "date": "2025-04-03",
+      "youtube": "mITzH5WIe84"
+    },
+    "820": {
+      "guests": "Natasha Lyonne",
+      "date": "2025-05-08",
+      "youtube": "sNUAkiIoTFk"
+    },
+    "821": {
+      "guests": "Diego Luna",
+      "date": "2025-04-22",
+      "youtube": "D4yc-PgEpqo"
+    },
+    "823": {
+      "guests": "Michael Cera",
+      "date": "2025-05-13",
+      "youtube": "fmXifiwHR-k"
+    },
+    "831": {
+      "guests": "Michelle Zauner",
+      "date": "2025-02-12",
+      "youtube": "gmeWU8oqy-A"
+    },
+    "833": {
+      "guests": "Seth Meyers",
+      "date": "2025-05-09",
+      "youtube": "-pfZlhfY4JM"
+    },
+    "834": {
+      "guests": "Ryan Coogler",
+      "date": "2025-05-01",
+      "youtube": "V_wzBKheKEE"
+    },
+    "836": {
+      "guests": "Charles Burnett",
+      "date": "2025-04-18",
+      "youtube": "FvEjl2VUT8c"
+    },
+    "842": {
+      "guests": "David Cronenberg",
+      "date": "2025-04-17",
+      "youtube": "UUM9Wrn2F3c"
+    },
+    "846": {
+      "guests": "Simon Pegg",
+      "date": "2025-05-20",
+      "youtube": "vIYr2eAlazo"
+    },
+    "849": {
+      "guests": "Barbie Ferreira",
+      "date": "2025-04-04",
+      "youtube": "RpttR1gI91Q"
+    },
+    "852": {
+      "guests": "RZA",
+      "date": "2025-05-27",
+      "youtube": "4BOvz4Z6eM8"
+    },
+    "857": {
+      "guests": "Jamie Lee Curtis",
+      "date": "2025-07-28",
+      "youtube": "oZlpLwWeKvA"
+    },
+    "860": {
+      "guests": "Margaret Qualley",
+      "date": "2025-07-21",
+      "youtube": "Ddh6FBvHFi0"
+    },
+    "863": {
+      "guests": "David Byrne",
+      "date": "2025-06-16",
+      "youtube": "Hp2jZ7epT6s"
+    },
+    "865": {
+      "guests": "Judd Apatow",
+      "date": "2025-08-14",
+      "youtube": "pnzdSo4vkck"
+    },
+    "872": {
+      "guests": "Mark Duplass",
+      "date": "2025-09-10",
+      "youtube": "6BP4x9kxi7s"
+    },
+    "873": {
+      "guests": "Marion Cotillard",
+      "date": "2025-09-12",
+      "youtube": "sPP5CuNVNU8"
+    },
+    "874": {
+      "guests": "Cillian Murphy",
+      "date": "2025-09-09",
+      "youtube": "v4Ze7Yo9jgY"
+    },
+    "882": {
+      "guests": "June Squibb",
+      "date": "2025-10-27",
+      "youtube": "K0nb9ECXdGE"
+    },
+    "887": {
+      "guests": "Edgar Wright",
+      "date": "2025-10-10",
+      "youtube": "f-bklvjQftk"
+    },
+    "890": {
+      "guests": "Claire Danes",
+      "date": "2025-10-03",
+      "youtube": "nudBFPgWGGA"
+    },
+    "891": {
+      "guests": "Kahlil Joseph",
+      "date": "2025-10-08",
+      "youtube": "PPw7sJJkQFY"
+    },
+    "892": {
+      "guests": "Wagner Moura",
+      "date": "2025-09-28",
+      "youtube": "hvOnBK-L-zg"
+    },
+    "893": {
+      "guests": "Elle Fanning",
+      "date": "2025-10-01",
+      "youtube": "4G7KuHCJMFg"
+    },
+    "894": {
+      "guests": "Kathryn Bigelow",
+      "date": "2025-10-27",
+      "youtube": "oXDO1X8yQyA"
+    },
+    "898": {
+      "guests": "Nia DaCosta",
+      "date": "2025-10-23",
+      "youtube": "ZAYw4GYFh10"
+    },
+    "900": {
+      "guests": "Yorgos Lanthimos",
+      "date": "2025-10-21",
+      "youtube": "wFditJEjgjI"
+    },
+    "905": {
+      "guests": "Bi Gan",
+      "date": "2025-10-08",
+      "youtube": "92CSq0Ct_dQ"
+    },
+    "911": {
+      "guests": "Guillermo del Toro",
+      "date": "2025-09-07",
+      "youtube": "CcscEY2KoS8"
+    },
+    "914": {
+      "guests": "Florence Welch",
+      "date": "2025-10-29",
+      "youtube": "p4g1Tz4F8Vo"
+    },
+    "915": {
+      "guests": "Will Arnett",
+      "date": "2025-12-10",
+      "youtube": "KE2G9pU6PbM"
+    },
+    "916": {
+      "guests": "Lav Diaz",
+      "date": "2025-10-15",
+      "youtube": "wuWY9CPr2hI"
+    },
+    "918": {
+      "guests": "Stellan Skarsgård",
+      "date": "2025-09-29",
+      "youtube": "vpw582iA-n4"
+    },
+    "920": {
+      "guests": "Jodie Foster",
+      "date": "2026-01-06",
+      "youtube": "wO2fHMqAXO8"
+    },
+    "921": {
+      "guests": "Reginald Hudlin",
+      "date": "2025-09-04",
+      "youtube": "HvTo60eXjcs"
+    },
+    "926": {
+      "guests": "Alex Winter",
+      "date": "2025-11-17",
+      "youtube": "284iOLWmQCw"
+    },
+    "928": {
+      "guests": "Laura Dern",
+      "date": "2026-01-12",
+      "youtube": "c2IZf_NRJKs"
+    },
+    "931": {
+      "guests": "Halle Berry",
+      "date": "2026-02-05",
+      "youtube": "NxtUjQOrJZU"
+    },
+    "932": {
+      "guests": "Christoph Waltz",
+      "date": "2026-02-05",
+      "youtube": "fJcVa4vYMHs"
+    },
+    "936": {
+      "guests": "Maggie Gyllenhaal",
+      "date": "2026-02-03",
+      "youtube": "6YDJ0lLnkHA"
+    },
+    "937": {
+      "guests": "Shinichiro Watanabe",
+      "date": "2025-11-24",
+      "youtube": "kwoCtvdYYSo"
+    },
+    "938": {
+      "guests": "Mitski",
+      "date": "2026-02-17",
+      "youtube": "Om6PPF-C_G4"
+    },
+    "943": {
+      "guests": "Cary Elwes",
+      "date": "2026-01-14",
+      "youtube": "mIugin2XpV4"
+    },
+    "944": {
+      "guests": "Sofia Coppola & Marc Jacobs",
+      "date": "2026-03-03",
+      "youtube": "qLH-ZyrEBn8"
+    },
+    "945": {
+      "guests": "John Slattery",
+      "date": "2026-03-03",
+      "youtube": "B_Rhewt6f1E"
+    },
+    "949": {
+      "guests": "Jack Harlow",
+      "date": "2026-03-23",
+      "youtube": "2GEOljy1JKg"
+    },
+    "950": {
+      "guests": "Sophy Romvari",
+      "date": "2026-03-19",
+      "youtube": "ziMJzKbYF4g"
+    },
+    "956": {
+      "guests": "Bob Odenkirk",
+      "date": "2026-04-08",
+      "youtube": "_SDB919kWLo"
+    },
+    "957": {
+      "guests": "Oscar Isaac",
+      "date": "2026-04-16",
+      "youtube": "-GZ1xYEZDgc"
+    },
+    "958": {
+      "guests": "Steve Zahn",
+      "date": "2026-03-19",
+      "youtube": "QElu6xNs6Q8"
+    },
+    "961": {
+      "guests": "Ira Sachs",
+      "date": "2025-08-25",
+      "youtube": "ENCPEKroK44"
+    },
+    "963": {
+      "guests": "Boots Riley",
+      "date": "2026-04-06",
+      "youtube": "E_66gXXfrbA"
+    },
+    "966": {
+      "guests": "Robert De Niro",
+      "date": "2026-04-22",
+      "youtube": "1yXOFLr_LJc"
+    },
+    "969": {
+      "guests": "John Cameron Mitchell",
+      "date": "2026-03-26",
+      "youtube": "4iilUJHpAf0"
+    },
+    "974": {
+      "guests": "Hannah Einbinder",
+      "date": "2026-04-14",
+      "youtube": "FDm1avEBSBM"
+    },
+    "975": {
+      "guests": "Noah Wyle",
+      "date": "2026-04-20",
+      "youtube": "RU3Csk-y1-w"
+    },
+    "976": {
+      "guests": "Carla Simón",
+      "date": "2025-10-07",
+      "youtube": "lxM1ic5nX7o"
+    },
+    "977": {
+      "guests": "Billy Eichner",
+      "date": "2026-04-16",
+      "youtube": "9GRs6AfiH-E"
+    },
+    "984": {
+      "guests": "Christopher Nolan",
+      "date": "2026-06-19",
+      "youtube": "t9fgFt-Ibik"
+    },
+    "986": {
+      "guests": "Cooper Hoffman",
+      "date": "2026-06-11",
+      "youtube": "6UCSuaFuwrY"
+    },
+    "989": {
+      "guests": "Fred Armisen and Carrie Brownstein",
+      "date": "2026-05-31",
+      "youtube": "uy3FoDjNR-k"
+    },
+    "990": {
+      "guests": "Thomas Bangalter",
+      "date": "2026-06-08",
+      "youtube": "uaajhIBkE-g"
+    },
+    "991": {
+      "guests": "Eric Andre",
+      "date": "2026-06-17",
+      "youtube": "kJqymGEIMt0"
+    },
+    "993": {
+      "guests": "Danny McBride",
+      "date": "2026-06-23",
+      "youtube": "3lFsnL7N5sA"
+    },
+    "1005": {
+      "guests": "Vincent D’Onofrio",
+      "date": "2026-02-20",
+      "vimeo": "1226635091",
+      "thumb": "https://s3.amazonaws.com/criterion-production/images/7564-608a5398f2c7252d6e76e76e6200c38a/XAUjBsEhlVtnoKKwjFsM5BcEKA6S0t_original.jpg"
+    },
+    "1006": {
+      "guests": "Karen O and Barnaby Clay",
+      "date": "2026-08-10",
+      "vimeo": "1228105602",
+      "thumb": "https://s3.amazonaws.com/criterion-production/images/7568-647708c9abd54a1c9889e850fe778103/aiblDW1xPzsl99JdDnJtGOdCNOjulX_original.jpg"
+    },
+    "1007": {
+      "guests": "Ben Mankiewicz",
+      "date": "2026-08-24",
+      "vimeo": "1228142217",
+      "thumb": "https://s3.amazonaws.com/criterion-production/images/7576-4c79345ae433d77d0c8c810d6567c1c7/5R2Ycc9qi71mXlEjpHSQuzU4M9lRJo_original.jpg"
+    },
+    "1008": {
+      "guests": "Isaac Mizrahi",
+      "date": "2026-09-09",
+      "vimeo": "1228166179",
+      "thumb": "https://s3.amazonaws.com/criterion-production/images/7572-723db6ad9f3ee0a46a7637063456fa24/5giTRwvRnfsYmxnUBr3kwtXoBvdYT7_original.jpg"
+    },
+    "1011": {
+      "guests": "Sharon Horgan",
+      "date": "2026-09-16",
+      "vimeo": "1232390173",
+      "thumb": "https://s3.amazonaws.com/criterion-production/images/7588-1e840ad639cc312cd6eb40275a68e214/ZrJ3BY9glEbSg1mGh4eOfcArgyaSjF_original.jpg"
+    },
+    "1012": {
+      "guests": "Glenn Close",
+      "date": "2026-09-18",
+      "vimeo": "1233064129",
+      "thumb": "https://s3.amazonaws.com/criterion-production/images/7592-43f7bb6a9dfae741550c251a1e3689cc/TrqOH7gRLwNIwf9QLaJ7gVsA19TWnQ_original.jpg"
+    },
+    "1014": {
+      "guests": "Sebastian Stan",
+      "date": "2026-09-21",
+      "youtube": "imlsabY7xyw"
+    },
+    "1017": {
+      "guests": "Jonathan Anderson",
+      "date": "2026-09-10",
+      "youtube": "MNQIocAU01E"
+    },
+    "1019": {
+      "guests": "Jeremy Allen White",
+      "date": "2026-10-05",
+      "youtube": "7Dl3FbSOiz0"
+    },
+    "1021": {
+      "guests": "Javier Calvo and Javier Ambrossi",
+      "date": "2026-09-10",
+      "youtube": "XlbWJFeQsLU"
+    },
+    "1023": {
+      "guests": "John Turturro",
+      "date": "2026-10-08",
+      "youtube": "3dv1vVkvS1U"
+    },
+    "1024": {
+      "guests": "Parker Posey",
+      "date": "2026-10-22",
+      "youtube": "7Xrml8gDD-M"
+    },
+    "1026": {
+      "guests": "Jessica Chastain",
+      "date": "2026-11-04",
+      "youtube": "Ign29M8zcqg"
+    },
+    "1029": {
+      "guests": "James Gray",
+      "date": "2026-08-12",
+      "youtube": "rMD10CcVjm4"
+    },
+    "1034": {
+      "guests": "Lee Chang-dong",
+      "date": "2026-09-26",
+      "youtube": "2cIkJzjtmpE"
+    },
+    "1038": {
+      "guests": "Isabella Rossellini",
+      "date": "2026-11-20",
+      "youtube": "4Qflm2Tmvv0"
+    }
+  }
+}

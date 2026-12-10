@@ -37,10 +37,20 @@ jobs:
                   OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
                   TMDB_KEY: ${{ secrets.TMDB_KEY }}
 
+            # New Closet videos land on closet-picks.com without anything here
+            # changing, so this sync is what picks them up. One request when
+            # there is nothing new. Allowed to fail, like the step in deploy.yml.
+            - name: Find Criterion Closet picks
+              continue-on-error: true
+              run: python .github/scripts/fetch_closet_picks.py
+              env:
+                  JSON_PATH: 'src/assets/films.json'
+                  CLOSET_PICKS_PATH: 'src/assets/closetPicks.json'
+
             - name: Check for changes
               id: check_changes
               run: |
-                  git add src/assets/films.json src/assets/persons.json
+                  git add src/assets/films.json src/assets/persons.json src/assets/closetPicks.json
                   if git diff --staged --quiet; then
                     echo "changed=false" >> $GITHUB_OUTPUT
                   else
