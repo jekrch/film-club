@@ -89,7 +89,7 @@ jobs:
                   # Everything the app imports at build time, plus overrides.json, which
                   # the derived-data steps below read. Validating first means a bad file
                   # fails here with its own name rather than deep inside a Python step.
-                  for file in club.json films.json lists.json listFilms.json overrides.json responses.json trophies.json watched/*.json; do
+                  for file in club.json closetPicks.json films.json lists.json listFilms.json overrides.json responses.json trophies.json watched/*.json; do
                     path="src/assets/$file"
                     if [ -f "$path" ]; then
                       echo "Validating $file..."
@@ -158,8 +158,19 @@ jobs:
                   # and a later deploy fills them in; nothing fails for want of it.
                   TMDB_KEY: ${{ secrets.TMDB_KEY }}
 
-            # Step 7: Commit whatever those three steps derived, before the build,
-            # so the deployed site never shows a half-applied state. All three are
+            # Step 6b: Record which Criterion Closet visits took each club film,
+            # from closet-picks.com. One request when nothing is new there and no
+            # film was added. Allowed to fail: an outage on that site shouldn't
+            # hold up a deploy, and the next run retries.
+            - name: Find Criterion Closet picks
+              continue-on-error: true
+              run: python .github/scripts/fetch_closet_picks.py
+              env:
+                  JSON_PATH: 'src/assets/films.json'
+                  CLOSET_PICKS_PATH: 'src/assets/closetPicks.json'
+
+            # Step 7: Commit whatever the steps above derived, before the build,
+            # so the deployed site never shows a half-applied state. All of them are
             # no-ops on the source-only pushes that make up most deploys.
             #
             # `persons.json` rides along because a newly created film references
@@ -167,7 +178,7 @@ jobs:
             # the film that was just added would link to nothing.
             - name: Commit derived data
               run: |
-                  git add src/assets/films.json src/assets/listFilms.json src/assets/persons.json
+                  git add src/assets/films.json src/assets/listFilms.json src/assets/persons.json src/assets/closetPicks.json
                   if git diff --staged --quiet; then
                     echo "No derived data changes to commit."
                     exit 0
