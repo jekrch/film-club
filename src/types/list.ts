@@ -199,8 +199,7 @@ export interface ListFilmSummary {
      * IMDb, Rotten Tomatoes and Metacritic as OMDB gave them, in the shape
      * `films.json` uses.
      *
-     * Frozen at the moment the film was fetched, unlike a club film's, which the
-     * twice-daily sheet sync refreshes. Bumping `OMDB_VERSION` in
+     * Frozen at the moment the film was fetched. Bumping `OMDB_VERSION` in
      * `enrich_list_films.py` is what refreshes these.
      */
     ratings?: { source: string; value: string }[];

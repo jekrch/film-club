@@ -1,0 +1,75 @@
+name: Sync Criterion Closet picks
+
+# New Closet videos land on closet-picks.com without anything here changing.
+# A deploy notices one too (fetch_closet_picks.py reads the site's stamp on
+# every run), so this is the weekly backstop for a week with no deploys.
+#
+# Films added to the site don't wait for this. deploy.yml looks up a new club
+# film or list film, and data-deploy.yml a newly logged one, as they land.
+on:
+    schedule:
+        # Mondays, 15:00 UTC (9 or 10 AM US Central).
+        - cron: '0 15 * * 1'
+    workflow_dispatch:
+
+# `actions: write` lets the last step dispatch deploy.yml.
+permissions:
+    contents: write
+    actions: write
+
+jobs:
+    sync:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                  python-version: '3.10'
+
+            - name: Install dependencies
+              run: |
+                  python -m pip install --upgrade pip
+                  pip install requests
+
+            # Not allowed to fail here, unlike in the deploys: this run exists
+            # only for this step, so an outage should show as a failed run.
+            - name: Find Criterion Closet picks
+              id: closet
+              run: python .github/scripts/fetch_closet_picks.py
+              env:
+                  JSON_PATH: 'src/assets/films.json'
+                  CLOSET_PICKS_PATH: 'src/assets/closetPicks.json'
+                  WATCHED_DIR: 'src/assets/watched'
+                  LISTS_PATH: 'src/assets/lists.json'
+                  LIST_FILMS_PATH: 'src/assets/listFilms.json'
+
+            # Runs after a failure too. A refresh cut short still writes what it
+            # read, and leaves the stamp alone so the next run reads the rest.
+            - name: Commit changes
+              if: ${{ !cancelled() }}
+              run: |
+                  git add src/assets/closetPicks.json
+                  if git diff --staged --quiet; then
+                    echo "No closet picks changes to commit."
+                    exit 0
+                  fi
+                  git config --local user.email "github-actions[bot]@users.noreply.github.com"
+                  git config --local user.name "github-actions[bot]"
+                  git commit -m "Update Criterion Closet picks"
+                  # The worker commits member edits to main at any time.
+                  git pull --rebase --autostash
+                  git push
+
+            # The push above can't start deploy.yml, because commits made with
+            # GITHUB_TOKEN don't trigger workflows, but a workflow_dispatch made
+            # with it does. Only when a strip changed: a film newly found to be
+            # in no closet changes the file but nothing on the site.
+            - name: Trigger deploy
+              if: ${{ !cancelled() && steps.closet.outputs.strips_changed == 'true' }}
+              run: gh workflow run deploy.yml --ref main
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
