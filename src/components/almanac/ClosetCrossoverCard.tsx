@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { PlayIcon } from '@heroicons/react/24/solid';
 import { Film } from '../../types/film';
 import type { ClosetCrossover, ClosetVisit } from '../../types/closetPicks';
@@ -10,7 +11,10 @@ import {
     rankClosetCrossovers,
 } from '../../utils/closetPicks';
 import AccentCard from '../common/AccentCard';
+import AnimatedHeight from '../common/AnimatedHeight';
+import BoxSetToggle from '../common/BoxSetToggle';
 import TrailerModal from '../common/TrailerModal';
+import { closetPosterMotion, closetRowMotion } from '../common/closetMotion';
 import FilmPosterThumb from './FilmPosterThumb';
 
 /** How many visits the section shows. */
@@ -29,6 +33,8 @@ interface ClosetCrossoverCardProps {
  * The closet file is its own chunk, so the section renders nothing until it has
  * loaded, and nothing if it fails to. It sits last on the page, so arriving late
  * moves nothing but the footer.
+ *
+ * Box sets count unless the reader turns them off.
  */
 const ClosetCrossoverCard: React.FC<ClosetCrossoverCardProps> = ({ films, className }) => {
     const data = useClosetPicksFile();
@@ -36,70 +42,92 @@ const ClosetCrossoverCard: React.FC<ClosetCrossoverCardProps> = ({ films, classN
     // its close animation rather than vanishing.
     const [playing, setPlaying] = useState<ClosetVisit | null>(null);
     const [isPlayerOpen, setIsPlayerOpen] = useState(false);
+    const [countBoxSets, setCountBoxSets] = useState(true);
 
     const filmsById = useMemo(() => new Map(films.map((film) => [film.imdbID, film])), [films]);
-    const ranked = useMemo(
-        () => (data ? rankClosetCrossovers(data, Array.from(filmsById.keys())) : []),
-        [data, filmsById]
-    );
+    const { withSets, direct } = useMemo(() => {
+        if (!data) return { withSets: [], direct: [] };
+        const ids = Array.from(filmsById.keys());
+        return {
+            withSets: rankClosetCrossovers(data, ids),
+            direct: rankClosetCrossovers(data, ids, { boxSets: false }),
+        };
+    }, [data, filmsById]);
 
-    if (ranked.length === 0) return null;
+    if (withSets.length === 0) return null;
+    const hasBoxSets = withSets.some((crossover) => crossover.directCount < crossover.films.length);
+    const ranked = countBoxSets ? withSets : direct;
     const shown = ranked.slice(0, CLOSET_CROSSOVER_LIMIT);
 
     return (
         <AccentCard className={className}>
-            {playing?.youtubeKey && (
-                <TrailerModal
-                    isOpen={isPlayerOpen}
-                    onClose={() => setIsPlayerOpen(false)}
-                    trailerKey={playing.youtubeKey}
-                    title={`${playing.guests}’s Closet Picks`}
-                    label={`${playing.guests}’s Closet Picks`}
-                />
-            )}
-
-            <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h4 className="font-serif text-2xl italic text-slate-100">
-                    Criterion Closet Crossover
-                </h4>
-                <span className="h-px flex-grow self-center bg-slate-700/60" aria-hidden="true" />
-                <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
-                    <span className="mr-1 font-serif text-sm normal-case tracking-normal tabular-nums text-slate-300">
-                        {ranked.length}
-                    </span>
-                    visit{ranked.length !== 1 ? 's' : ''} took a club film
-                </span>
-            </div>
-            <p className="mb-5 text-xs italic text-slate-400">
-                The guests whose picks ran closest to ours. Posters underlined in indigo were taken
-                only inside a box set.
-            </p>
-
-            <ol className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
-                {shown.map((crossover) => (
-                    <CrossoverRow
-                        key={crossover.visit.id}
-                        crossover={crossover}
-                        filmsById={filmsById}
-                        onPlay={() => {
-                            setPlaying(crossover.visit);
-                            setIsPlayerOpen(true);
-                        }}
+            <MotionConfig reducedMotion="user">
+                {playing?.youtubeKey && (
+                    <TrailerModal
+                        isOpen={isPlayerOpen}
+                        onClose={() => setIsPlayerOpen(false)}
+                        trailerKey={playing.youtubeKey}
+                        title={`${playing.guests}’s Closet Picks`}
+                        label={`${playing.guests}’s Closet Picks`}
                     />
-                ))}
-            </ol>
+                )}
 
-            <p className="mt-5 text-[11px] text-slate-500">
-                Counted by{' '}
-                <a
-                    href={CLOSET_PICKS_SITE}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-slate-400 transition-colors hover:text-blue-300"
-                >
-                    closet-picks.com
-                </a>
-            </p>
+                <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <h4 className="font-serif text-2xl italic text-slate-100">
+                        Criterion Closet Crossover
+                    </h4>
+                    <span
+                        className="h-px flex-grow self-center bg-slate-700/60"
+                        aria-hidden="true"
+                    />
+                    <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
+                        <span className="mr-1 font-serif text-sm normal-case tracking-normal tabular-nums text-slate-300">
+                            {ranked.length}
+                        </span>
+                        visit{ranked.length !== 1 ? 's' : ''} took a club film
+                    </span>
+                </div>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                    <p className="text-sm text-slate-400">
+                        Guests who walked out with the most films the club has watched.
+                    </p>
+                    {hasBoxSets && (
+                        <BoxSetToggle checked={countBoxSets} onChange={setCountBoxSets} />
+                    )}
+                </div>
+
+                {/* Flipping the switch re-sorts in place: see closetMotion. */}
+                <AnimatedHeight>
+                    <ol className="relative grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
+                        <AnimatePresence initial={false} mode="popLayout">
+                            {shown.map((crossover) => (
+                                <motion.li key={crossover.visit.id} {...closetRowMotion}>
+                                    <CrossoverRow
+                                        crossover={crossover}
+                                        filmsById={filmsById}
+                                        onPlay={() => {
+                                            setPlaying(crossover.visit);
+                                            setIsPlayerOpen(true);
+                                        }}
+                                    />
+                                </motion.li>
+                            ))}
+                        </AnimatePresence>
+                    </ol>
+                </AnimatedHeight>
+
+                <p className="mt-5 text-[11px] text-slate-500">
+                    Picks via{' '}
+                    <a
+                        href={CLOSET_PICKS_SITE}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-slate-400 transition-colors hover:text-blue-300"
+                    >
+                        closet-picks.com
+                    </a>
+                </p>
+            </MotionConfig>
         </AccentCard>
     );
 };
@@ -141,7 +169,7 @@ const CrossoverRow: React.FC<CrossoverRowProps> = ({ crossover, filmsById, onPla
         'group/visit block w-28 flex-shrink-0 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50 sm:w-36';
 
     return (
-        <li className="flex items-start gap-3 sm:gap-4">
+        <div className="flex items-start gap-3 sm:gap-4">
             {visit.youtubeKey ? (
                 <button type="button" onClick={onPlay} className={thumbClasses} aria-label={label}>
                     {thumb}
@@ -162,50 +190,50 @@ const CrossoverRow: React.FC<CrossoverRowProps> = ({ crossover, filmsById, onPla
                 <p className="font-serif text-base leading-tight text-slate-100 line-clamp-2">
                     {visit.guests}
                 </p>
-                <p className="mt-0.5 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
-                    <span className="mr-1 font-serif text-sm normal-case tracking-normal tabular-nums text-slate-300">
-                        {films.length}
-                    </span>
-                    club film{films.length !== 1 ? 's' : ''}
+                <p className="mt-0.5 text-xs text-slate-500">
+                    <span className="tabular-nums">{films.length}</span> club film
+                    {films.length !== 1 ? 's' : ''}
+                    {/* Indigo ties the count to the posters' box-set underline. */}
                     {boxSetCount > 0 && (
-                        <span className="whitespace-nowrap normal-case tracking-normal text-indigo-200/70">
-                            {' '}
-                            &middot; {boxSetCount === films.length ? 'all' : boxSetCount} in a box
-                            set
+                        <span className="whitespace-nowrap text-indigo-300/70">
+                            {' · '}
+                            {boxSetCount === films.length ? 'all' : boxSetCount} in a box set
                         </span>
                     )}
-                    <span className="whitespace-nowrap normal-case tracking-normal tabular-nums">
-                        {' '}
-                        &middot; {formatClosetVisitDate(visit.date)}
+                    <span className="whitespace-nowrap tabular-nums">
+                        {' · '}
+                        {formatClosetVisitDate(visit.date)}
                     </span>
                 </p>
-                <ul className="mt-2 flex flex-wrap gap-1.5">
-                    {films.map(({ imdbId, via }) => {
-                        const film = filmsById.get(imdbId);
-                        if (!film) return null;
-                        const name = `${film.title} (${film.year})`;
-                        return (
-                            <li key={imdbId}>
-                                <Link
-                                    to={`/films/${imdbId}`}
-                                    title={via ? `${name}, in ${via}` : name}
-                                    aria-label={via ? `${name}, in the box set ${via}` : name}
-                                    className="block rounded transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
-                                >
-                                    <FilmPosterThumb film={film} />
-                                    <span
-                                        className={`mt-1 block h-0.5 rounded-full ${
-                                            via ? 'bg-indigo-400/70' : 'bg-transparent'
-                                        }`}
-                                        aria-hidden="true"
-                                    />
-                                </Link>
-                            </li>
-                        );
-                    })}
+                <ul className="relative mt-2 flex flex-wrap gap-1.5">
+                    <AnimatePresence initial={false} mode="popLayout">
+                        {films.map(({ imdbId, via }) => {
+                            const film = filmsById.get(imdbId);
+                            if (!film) return null;
+                            const name = `${film.title} (${film.year})`;
+                            return (
+                                <motion.li key={imdbId} {...closetPosterMotion}>
+                                    <Link
+                                        to={`/films/${imdbId}`}
+                                        title={via ? `${name}, in ${via}` : name}
+                                        aria-label={via ? `${name}, in the box set ${via}` : name}
+                                        className="block rounded transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
+                                    >
+                                        <FilmPosterThumb film={film} />
+                                        <span
+                                            className={`mt-1 block h-0.5 rounded-full ${
+                                                via ? 'bg-indigo-400/70' : 'bg-transparent'
+                                            }`}
+                                            aria-hidden="true"
+                                        />
+                                    </Link>
+                                </motion.li>
+                            );
+                        })}
+                    </AnimatePresence>
                 </ul>
             </div>
-        </li>
+        </div>
     );
 };
 

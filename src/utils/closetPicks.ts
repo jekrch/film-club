@@ -78,15 +78,19 @@ function toClosetVisit(id: string, record: ClosetVisitRecord, via: string | null
  *
  * Only the club's films should be passed: the file also holds films members
  * logged or listed, which aren't the club's to claim.
+ *
+ * With `boxSets: false` only films taken on their own count.
  */
 export function rankClosetCrossovers(
     data: ClosetPicksFile,
-    imdbIds: readonly string[]
+    imdbIds: readonly string[],
+    { boxSets = true }: { boxSets?: boolean } = {}
 ): ClosetCrossover[] {
     const byVisit = new Map<string, ClosetCrossover['films']>();
     for (const imdbId of imdbIds) {
         for (const ref of data.films[imdbId]?.visits ?? []) {
             if (!data.visits[ref.id]) continue;
+            if (!boxSets && ref.via) continue;
             const films = byVisit.get(ref.id) ?? [];
             // A film listed twice under one visit (on its own and in a set)
             // is still one film.

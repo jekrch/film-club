@@ -100,6 +100,12 @@ describe('matchClosetTaste', () => {
         ]);
     });
 
+    it('can leave box sets out', () => {
+        // Twenty took B only in a set, which leaves them one film: not enough.
+        const matches = matchClosetTaste(data, scores({ ttA: 8, ttB: 8 }), { boxSets: false });
+        expect(matches.map((m) => [m.guests, m.pickCount])).toEqual([['Guest Ten', 2]]);
+    });
+
     it('needs two films in common', () => {
         expect(matchClosetTaste(data, scores({ ttA: 10 }))).toEqual([]);
     });

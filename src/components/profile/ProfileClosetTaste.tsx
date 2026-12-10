@@ -1,10 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { PlayIcon } from '@heroicons/react/24/solid';
-import { ArchiveBoxIcon } from '@heroicons/react/24/outline';
 
 import AccentCard from '../common/AccentCard';
+import AnimatedHeight from '../common/AnimatedHeight';
+import BoxSetToggle from '../common/BoxSetToggle';
 import TrailerModal from '../common/TrailerModal';
+import { closetPosterMotion, closetRowMotion } from '../common/closetMotion';
 import { findFilmSummary } from '../../api/filmSummaries';
 import { useClosetPicksFile } from '../../hooks/useClosetPicks';
 import { entriesFor, useWatchedLog } from '../../hooks/useWatchedLog';
@@ -29,23 +32,31 @@ const clubFilms = new Map(filmData.map((film) => [film.imdbID, film]));
 /**
  * The Criterion Closet guests whose picks share the most films this member
  * scored 7 or higher, each with their video and the films in common. A film
- * they took in a box set has an indigo frame, as on the film page's strip.
+ * they took in a box set is underlined in indigo, as on the almanac.
  *
  * Reads the member's watch log as well as their club scores, so it waits for
  * the log before drawing: ranking on club scores alone and then reshuffling
  * when the log lands would move rows under the reader. A log that fails to
  * load leaves the club scores to go on. Renders nothing for a member with no
  * guest sharing at least two films.
+ *
+ * Box sets count unless the reader turns them off; the checkbox for that shows
+ * only when one of the guests listed took a shared film in a set.
  */
 const ProfileClosetTaste: React.FC<ProfileClosetTasteProps> = ({ memberName }) => {
     const data = useClosetPicksFile();
     const { log, failed } = useWatchedLog([memberName]);
     const logReady = log !== null || failed;
 
-    const matches = useMemo(() => {
-        if (!data || !logReady) return [];
+    const [countBoxSets, setCountBoxSets] = useState(true);
+
+    const { withSets, direct } = useMemo(() => {
+        if (!data || !logReady) return { withSets: [], direct: [] };
         const scores = memberScores(memberName, filmData, entriesFor(log, memberName));
-        return matchClosetTaste(data, scores);
+        return {
+            withSets: matchClosetTaste(data, scores),
+            direct: matchClosetTaste(data, scores, { boxSets: false }),
+        };
     }, [data, log, logReady, memberName]);
 
     // The last video opened stays mounted after closing, so the modal can run
@@ -53,56 +64,84 @@ const ProfileClosetTaste: React.FC<ProfileClosetTasteProps> = ({ memberName }) =
     const [playing, setPlaying] = useState<ClosetVisit | null>(null);
     const [isPlayerOpen, setIsPlayerOpen] = useState(false);
 
-    if (matches.length === 0) return null;
+    // A guest with two direct picks has two picks with sets counted too, so
+    // this is empty only when there's nothing to show either way.
+    if (withSets.length === 0) return null;
+    const hasBoxSets = withSets.some((match) => match.films.some((film) => film.via));
+    const matches = countBoxSets ? withSets : direct;
 
     return (
         <AccentCard className="mb-12">
-            {playing?.youtubeKey && (
-                <TrailerModal
-                    isOpen={isPlayerOpen}
-                    onClose={() => setIsPlayerOpen(false)}
-                    trailerKey={playing.youtubeKey}
-                    title={playing.guests}
-                    label={`${playing.guests}’s Closet Picks`}
-                />
-            )}
+            <MotionConfig reducedMotion="user">
+                {playing?.youtubeKey && (
+                    <TrailerModal
+                        isOpen={isPlayerOpen}
+                        onClose={() => setIsPlayerOpen(false)}
+                        trailerKey={playing.youtubeKey}
+                        title={playing.guests}
+                        label={`${playing.guests}’s Closet Picks`}
+                    />
+                )}
 
-            <div className="mb-2 flex items-center gap-x-3">
-                <ArchiveBoxIcon className="h-5 w-5 text-indigo-300/80" aria-hidden="true" />
-                <h4 className="text-xl font-bold text-slate-100">Kindred Closets</h4>
-                <span className="h-px flex-grow bg-slate-700/60" />
-            </div>
-            <p className="mb-6 text-sm text-slate-400">
-                Criterion Closet guests whose picks share the most films {memberName} scored{' '}
-                {CLOSET_TASTE_MIN_SCORE} or higher. A box set counts as one pick.
-            </p>
+                <div className="mb-1 flex items-center gap-x-3">
+                    <h4 className="text-xl font-bold text-slate-100">Kindred Closets</h4>
+                    <span className="h-px flex-grow bg-slate-700/60" />
+                </div>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                    <p className="text-sm text-slate-400">
+                        Criterion Closet guests who walked out with the most films {memberName} gave
+                        a {CLOSET_TASTE_MIN_SCORE} or better.
+                    </p>
+                    {hasBoxSets && (
+                        <BoxSetToggle checked={countBoxSets} onChange={setCountBoxSets} />
+                    )}
+                </div>
 
-            <ul className="space-y-2">
-                {matches.map((match) => (
-                    <li key={match.guests}>
-                        <MatchRow
-                            match={match}
-                            memberName={memberName}
-                            onPlay={() => {
-                                setPlaying(match.visit);
-                                setIsPlayerOpen(true);
-                            }}
-                        />
-                    </li>
-                ))}
-            </ul>
+                {/* Flipping the switch re-sorts in place: see closetMotion. */}
+                <AnimatedHeight>
+                    {matches.length === 0 && (
+                        <motion.p
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            className="text-sm italic text-slate-500"
+                        >
+                            No guest took two of them on their own.
+                        </motion.p>
+                    )}
+                    <ul className="relative divide-y divide-slate-700/60">
+                        <AnimatePresence initial={false} mode="popLayout">
+                            {matches.map((match) => (
+                                <motion.li
+                                    key={match.guests}
+                                    {...closetRowMotion}
+                                    className="py-4 first:pt-0 last:pb-0"
+                                >
+                                    <MatchRow
+                                        match={match}
+                                        memberName={memberName}
+                                        onPlay={() => {
+                                            setPlaying(match.visit);
+                                            setIsPlayerOpen(true);
+                                        }}
+                                    />
+                                </motion.li>
+                            ))}
+                        </AnimatePresence>
+                    </ul>
+                </AnimatedHeight>
 
-            <p className="mt-3 text-[11px] text-slate-500">
-                Counted by{' '}
-                <a
-                    href={CLOSET_PICKS_SITE}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-slate-400 transition-colors hover:text-blue-300"
-                >
-                    closet-picks.com
-                </a>
-            </p>
+                <p className="mt-5 text-[11px] text-slate-500">
+                    Picks via{' '}
+                    <a
+                        href={CLOSET_PICKS_SITE}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-slate-400 transition-colors hover:text-blue-300"
+                    >
+                        closet-picks.com
+                    </a>
+                </p>
+            </MotionConfig>
         </AccentCard>
     );
 };
@@ -114,7 +153,8 @@ interface MatchRowProps {
 }
 
 const MatchRow: React.FC<MatchRowProps> = ({ match, memberName, onPlay }) => {
-    const { visit, films, visitCount, pickCount } = match;
+    const { visit, films, visitCount, pickCount, directCount } = match;
+    const boxSetCount = films.length - directCount;
     const label = `Watch ${match.guests}’s Closet Picks`;
     const thumb = (
         <span className="relative block aspect-video overflow-hidden rounded bg-slate-800 ring-1 ring-slate-600/80 shadow-md shadow-black/40">
@@ -142,7 +182,7 @@ const MatchRow: React.FC<MatchRowProps> = ({ match, memberName, onPlay }) => {
         'group/video block w-28 flex-shrink-0 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50 sm:w-40';
 
     return (
-        <div className="flex items-start gap-3 rounded-xl border border-slate-600/30 bg-slate-700/25 p-3 sm:gap-4">
+        <div className="flex items-start gap-3 sm:gap-4">
             {/* A YouTube video plays in place; a Vimeo-only visit opens there,
                 as on the film page's strip. */}
             {visit.youtubeKey ? (
@@ -167,21 +207,26 @@ const MatchRow: React.FC<MatchRowProps> = ({ match, memberName, onPlay }) => {
                 </h5>
                 <p className="mt-0.5 text-xs text-slate-500">
                     <span className="tabular-nums">{pickCount}</span> picks in common
-                    {films.length > pickCount && (
-                        <>
-                            , <span className="tabular-nums">{films.length}</span> films
-                        </>
+                    {/* Indigo ties the count to the posters' box-set underline,
+                        as on the almanac. */}
+                    {boxSetCount > 0 && (
+                        <span className="whitespace-nowrap text-indigo-300/70">
+                            {' · '}
+                            {boxSetCount === films.length ? 'all' : boxSetCount} in a box set
+                        </span>
                     )}
                     {' · '}
                     <span className="tabular-nums">{formatClosetVisitDate(visit.date)}</span>
                     {visitCount > 1 && ` · ${visitCount} visits`}
                 </p>
-                <ul className="mt-2 flex flex-wrap gap-1.5">
-                    {films.map((film) => (
-                        <li key={film.imdbId}>
-                            <SharedFilm film={film} memberName={memberName} />
-                        </li>
-                    ))}
+                <ul className="relative mt-2 flex flex-wrap gap-1.5">
+                    <AnimatePresence initial={false} mode="popLayout">
+                        {films.map((film) => (
+                            <motion.li key={film.imdbId} {...closetPosterMotion}>
+                                <SharedFilm film={film} memberName={memberName} />
+                            </motion.li>
+                        ))}
+                    </AnimatePresence>
                 </ul>
             </div>
         </div>
@@ -208,10 +253,8 @@ const SharedFilm: React.FC<{ film: ClosetTasteFilm; memberName: string }> = ({
         film.via ? `; taken in the box set ${film.via}` : ''
     }`;
 
-    // Indigo for a box set, as the film page's strip marks them.
-    const frame = `block h-12 w-8 overflow-hidden rounded shadow-sm shadow-black/40 ring-1 transition-transform duration-200 hover:-translate-y-0.5 ${
-        film.via ? 'ring-indigo-400/60' : 'ring-slate-600/40'
-    }`;
+    const frame =
+        'block h-12 w-8 overflow-hidden rounded shadow-sm shadow-black/40 ring-1 ring-slate-600/40 transition-transform duration-200 hover:-translate-y-0.5';
 
     return (
         <Link
@@ -225,6 +268,13 @@ const SharedFilm: React.FC<{ film: ClosetTasteFilm; memberName: string }> = ({
             ) : (
                 <span className={`${frame} bg-slate-800`} />
             )}
+            {/* Underlined in indigo when taken in a box set, as on the almanac. */}
+            <span
+                className={`mt-1 block h-0.5 rounded-full ${
+                    film.via ? 'bg-indigo-400/70' : 'bg-transparent'
+                }`}
+                aria-hidden="true"
+            />
         </Link>
     );
 };
