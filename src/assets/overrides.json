@@ -344,19 +344,18 @@
         "year": "2026"
       }
     },
-    "tt0106332": {
+    "tt0058898": {
       "ratings": {},
       "film": {
         "selector": "Joey",
         "updatedBy": "Jacob",
-        "updatedAt": "2026-12-09T05:26:47Z",
-        "poster": "https://images.criterion.com/films/0a21daac708a99e761df1530b0bcbbbb/39QIK2lnUNDARIhbxHclkjUnjRIc3R_large.jpg"
+        "updatedAt": "2026-12-09T15:00:00Z"
       },
       "added": {
         "addedBy": "Jacob",
-        "addedAt": "2026-12-09T05:24:59Z",
-        "title": "Farewell My Concubine",
-        "year": "1993"
+        "addedAt": "2026-12-09T15:00:00Z",
+        "title": "Alphaville",
+        "year": "1965"
       }
     }
   }

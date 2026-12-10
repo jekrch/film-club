@@ -145,9 +145,7 @@ const StripPicture: React.FC<{
     onSettled: () => void;
 }> = ({ art, box, strip, forCanvas, clear, onSettled }) => {
     const [attempt, setAttempt] = useState(0);
-    const [natural, setNatural] = useState<{ w: number; h: number; clear?: number } | null>(
-        null
-    );
+    const [natural, setNatural] = useState<{ w: number; h: number; clear?: number } | null>(null);
     const tries = forCanvas ? 2 : 1;
     const still = art.stills[Math.floor(attempt / tries)];
     const plain = !forCanvas || attempt % 2 === 1;

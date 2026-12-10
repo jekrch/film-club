@@ -583,9 +583,9 @@ export const FILM_LEADS: Record<string, FilmLead> = {
         // The cast list bills the Father first, but he's in none of the stills; she's the film's story.
         character: 'Older Daughter',
         actor: 'Angeliki Papoulia',
-        // After the dumbbell.
+        // After the dumbbell. A close-up: marked at her mouth, so her chin clears the member's face.
         still: 'https://image.tmdb.org/t/p/w1280/mIuO2lahGmOEuqaCu8cu3oelYkX.jpg',
-        focus: { x: 0.72, y: 0.36 },
+        focus: { x: 0.68, y: 0.5 },
         quote: 'Do you know what Dad will do if he finds out I lick your keyboard?',
     },
 
@@ -653,7 +653,8 @@ export const FILM_LEADS: Record<string, FilmLead> = {
     tt0107653: {
         // Round the door.
         still: 'https://image.tmdb.org/t/p/w1280/uIh3mW3AuSM7ww7NYtvSWDQ1zc7.jpg',
-        focus: { x: 0.5, y: 0.3 },
+        // Marked at his nose, so his chin clears the member's face.
+        focus: { x: 0.48, y: 0.4 },
         quote: 'Resolve is never stronger in the morning, after the night it was never weaker.',
     },
 };
@@ -672,10 +673,13 @@ export const FILM_LEADS: Record<string, FilmLead> = {
 export const STILL_FOCUS: Record<string, { x: number; y: number }> = {
     // The Boy Friend (tt0066858): in the skullcap, square on, close; her nose.
     'uv7TlTv7IXv8AEOiK2XgFBigYnS.jpg': { x: 0.53, y: 0.55 },
-    // Dogtooth (tt1379182): close-up, mouth bloodied, looking down; her mouth.
+    // Dogtooth (tt1379182): as its lead in FILM_LEADS has it, for where it's
+    // another face's key art.
     'mIuO2lahGmOEuqaCu8cu3oelYkX.jpg': { x: 0.68, y: 0.5 },
     // The Devils (tt0066993): Sister Jeanne before the altar, looking up.
     'tt0066993-backdrop.jpg': { x: 0.48, y: 0.52 },
     // Andrei Rublev (tt0060107): Boriska against the carved stone.
     'tt0060107-backdrop.jpg': { x: 0.47, y: 0.45 },
+    // Pather Panchali (tt0048473): Apu, very close, looking off.
+    'wadoNHCMPElgYuOqLxqDQqXpTMx.jpg': { x: 0.35, y: 0.5 },
 };
