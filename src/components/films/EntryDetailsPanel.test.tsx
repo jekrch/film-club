@@ -95,3 +95,42 @@ describe('EntryDetailsPanel', () => {
         expect(panel()).toBeNull();
     });
 });
+
+describe('EntryDetailsPanel closet picks', () => {
+    // His Girl Friday: a film members have logged, not a club film, which the
+    // closet picks file covers too. Read from the real generated file.
+    it('shows the Criterion Closet guests who took a logged film', async () => {
+        render(
+            <EntryDetailsPanel
+                details={details}
+                panelId="panel"
+                open
+                title="His Girl Friday"
+                imdbID="tt0032599"
+            />
+        );
+
+        expect(await screen.findByText('Criterion Closet')).toBeInTheDocument();
+        expect(
+            screen.getAllByRole('button', { name: /^Watch .*’s Closet Picks/ }).length
+        ).toBeGreaterThan(0);
+    });
+
+    it('draws no strip for a film no guest has taken', async () => {
+        render(
+            <EntryDetailsPanel
+                details={details}
+                panelId="panel"
+                open
+                title="A Film"
+                imdbID="tt1000001"
+            />
+        );
+
+        // Wait for the file to load, then confirm nothing came of it.
+        await act(async () => {
+            await import('../../assets/closetPicks.json');
+        });
+        expect(screen.queryByText('Criterion Closet')).not.toBeInTheDocument();
+    });
+});

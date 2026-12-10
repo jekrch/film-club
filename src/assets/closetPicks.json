@@ -19,7 +19,22 @@
         }
       ]
     },
+    "tt0021884": null,
+    "tt0023622": {
+      "cpId": "723",
+      "visits": [
+        {
+          "id": "609"
+        },
+        {
+          "id": "975"
+        }
+      ]
+    },
     "tt0024069": null,
+    "tt0025878": null,
+    "tt0026138": null,
+    "tt0027260": null,
     "tt0027977": {
       "cpId": "27526",
       "visits": [
@@ -34,6 +49,51 @@
         }
       ]
     },
+    "tt0032599": {
+      "cpId": "27903",
+      "visits": [
+        {
+          "id": "457"
+        },
+        {
+          "id": "428"
+        },
+        {
+          "id": "429"
+        },
+        {
+          "id": "511"
+        },
+        {
+          "id": "587"
+        },
+        {
+          "id": "760"
+        },
+        {
+          "id": "793"
+        },
+        {
+          "id": "839"
+        },
+        {
+          "id": "974"
+        },
+        {
+          "id": "978"
+        },
+        {
+          "id": "979"
+        },
+        {
+          "id": "998"
+        }
+      ]
+    },
+    "tt0033045": {
+      "cpId": "29034",
+      "visits": []
+    },
     "tt0033152": {
       "cpId": "544",
       "visits": [
@@ -42,7 +102,70 @@
         }
       ]
     },
+    "tt0034881": {
+      "cpId": "27771",
+      "visits": [
+        {
+          "id": "463"
+        },
+        {
+          "id": "458"
+        },
+        {
+          "id": "474"
+        },
+        {
+          "id": "653"
+        },
+        {
+          "id": "914"
+        }
+      ]
+    },
+    "tt0035258": null,
+    "tt0035567": {
+      "cpId": "29137",
+      "visits": []
+    },
     "tt0036342": null,
+    "tt0037008": null,
+    "tt0037865": {
+      "cpId": "29602",
+      "visits": [
+        {
+          "id": "625"
+        },
+        {
+          "id": "946"
+        },
+        {
+          "id": "1003"
+        }
+      ]
+    },
+    "tt0037913": {
+      "cpId": "29025",
+      "visits": [
+        {
+          "id": "849"
+        },
+        {
+          "id": "1003"
+        }
+      ]
+    },
+    "tt0038577": {
+      "cpId": "815",
+      "visits": [
+        {
+          "id": "488"
+        },
+        {
+          "id": "482"
+        }
+      ]
+    },
+    "tt0038854": null,
     "tt0039192": {
       "cpId": "632",
       "visits": [
@@ -63,6 +186,10 @@
         }
       ]
     },
+    "tt0040155": null,
+    "tt0041509": null,
+    "tt0043132": null,
+    "tt0045564": null,
     "tt0045848": {
       "cpId": "842",
       "visits": [
@@ -124,6 +251,7 @@
         }
       ]
     },
+    "tt0046126": null,
     "tt0046345": {
       "cpId": "27638",
       "visits": [
@@ -193,6 +321,23 @@
         }
       ]
     },
+    "tt0046478": {
+      "cpId": "369",
+      "visits": [
+        {
+          "id": "579"
+        },
+        {
+          "id": "788"
+        },
+        {
+          "id": "916"
+        },
+        {
+          "id": "926"
+        }
+      ]
+    },
     "tt0046911": {
       "cpId": "575",
       "visits": [
@@ -204,6 +349,21 @@
         }
       ]
     },
+    "tt0047811": {
+      "cpId": "635",
+      "visits": [
+        {
+          "id": "519"
+        },
+        {
+          "id": "591"
+        },
+        {
+          "id": "911"
+        }
+      ]
+    },
+    "tt0048119": null,
     "tt0048424": {
       "cpId": "27525",
       "visits": [
@@ -278,6 +438,26 @@
         }
       ]
     },
+    "tt0048527": null,
+    "tt0048790": null,
+    "tt0049966": {
+      "cpId": "636",
+      "visits": [
+        {
+          "id": "485"
+        },
+        {
+          "id": "519"
+        },
+        {
+          "id": "591"
+        },
+        {
+          "id": "1003"
+        }
+      ]
+    },
+    "tt0050280": null,
     "tt0050825": {
       "cpId": "27522",
       "visits": [
@@ -310,6 +490,7 @@
         }
       ]
     },
+    "tt0050894": null,
     "tt0051792": {
       "cpId": "27657",
       "visits": [
@@ -332,6 +513,7 @@
         }
       ]
     },
+    "tt0053925": null,
     "tt0053976": {
       "cpId": "372",
       "visits": [
@@ -396,6 +578,9 @@
         }
       ]
     },
+    "tt0055256": null,
+    "tt0055505": null,
+    "tt0055614": null,
     "tt0055830": {
       "cpId": "607",
       "visits": [
@@ -428,6 +613,7 @@
         }
       ]
     },
+    "tt0057603": null,
     "tt0058003": {
       "cpId": "1454",
       "visits": [
@@ -456,6 +642,7 @@
         }
       ]
     },
+    "tt0058333": null,
     "tt0058430": {
       "cpId": "665",
       "visits": [
@@ -591,6 +778,7 @@
         }
       ]
     },
+    "tt0061512": null,
     "tt0062136": {
       "cpId": "651",
       "visits": [
@@ -708,6 +896,20 @@
         }
       ]
     },
+    "tt0063522": {
+      "cpId": "27927",
+      "visits": [
+        {
+          "id": "607"
+        },
+        {
+          "id": "474"
+        },
+        {
+          "id": "443"
+        }
+      ]
+    },
     "tt0063555": {
       "cpId": "29219",
       "visits": [
@@ -767,7 +969,10 @@
         }
       ]
     },
+    "tt0066858": null,
     "tt0066993": null,
+    "tt0069427": null,
+    "tt0070047": null,
     "tt0070077": {
       "cpId": "1426",
       "visits": [
@@ -1047,13 +1252,185 @@
         }
       ]
     },
+    "tt0073540": {
+      "cpId": "565",
+      "visits": [
+        {
+          "id": "530"
+        },
+        {
+          "id": "609"
+        },
+        {
+          "id": "449"
+        },
+        {
+          "id": "647"
+        },
+        {
+          "id": "878"
+        },
+        {
+          "id": "914"
+        }
+      ]
+    },
+    "tt0074486": {
+      "cpId": "28382",
+      "visits": [
+        {
+          "id": "607"
+        },
+        {
+          "id": "457"
+        },
+        {
+          "id": "664"
+        },
+        {
+          "id": "658"
+        },
+        {
+          "id": "733"
+        },
+        {
+          "id": "842"
+        },
+        {
+          "id": "878"
+        },
+        {
+          "id": "1006"
+        }
+      ]
+    },
+    "tt0076162": {
+      "cpId": "27523",
+      "visits": [
+        {
+          "id": "488"
+        },
+        {
+          "id": "528"
+        },
+        {
+          "id": "453"
+        },
+        {
+          "id": "446"
+        },
+        {
+          "id": "632"
+        },
+        {
+          "id": "663"
+        },
+        {
+          "id": "776"
+        },
+        {
+          "id": "793"
+        },
+        {
+          "id": "991"
+        }
+      ]
+    },
+    "tt0077405": {
+      "cpId": "213",
+      "visits": [
+        {
+          "id": "607"
+        },
+        {
+          "id": "647"
+        },
+        {
+          "id": "1018"
+        },
+        {
+          "id": "796"
+        },
+        {
+          "id": "878"
+        },
+        {
+          "id": "891"
+        }
+      ]
+    },
     "tt0077729": null,
+    "tt0077745": null,
+    "tt0078754": {
+      "cpId": "28561",
+      "visits": [
+        {
+          "id": "610"
+        },
+        {
+          "id": "603"
+        },
+        {
+          "id": "453"
+        },
+        {
+          "id": "452"
+        },
+        {
+          "id": "600"
+        },
+        {
+          "id": "477"
+        },
+        {
+          "id": "419"
+        },
+        {
+          "id": "550"
+        },
+        {
+          "id": "661"
+        },
+        {
+          "id": "729"
+        },
+        {
+          "id": "734"
+        },
+        {
+          "id": "820"
+        },
+        {
+          "id": "850"
+        },
+        {
+          "id": "860"
+        },
+        {
+          "id": "943"
+        },
+        {
+          "id": "944"
+        },
+        {
+          "id": "969"
+        },
+        {
+          "id": "991"
+        }
+      ]
+    },
     "tt0079082": null,
     "tt0079641": null,
     "tt0080140": {
       "cpId": "1424",
       "visits": []
     },
+    "tt0080360": {
+      "cpId": "29506",
+      "visits": []
+    },
+    "tt0080749": null,
     "tt0081070": {
       "cpId": "559",
       "visits": [
@@ -1065,6 +1442,24 @@
         }
       ]
     },
+    "tt0081505": {
+      "cpId": "35285",
+      "visits": [
+        {
+          "id": "1029",
+          "via": "The Complete Kubrick"
+        },
+        {
+          "id": "1017",
+          "via": "The Complete Kubrick"
+        },
+        {
+          "id": "1023",
+          "via": "The Complete Kubrick"
+        }
+      ]
+    },
+    "tt0082971": null,
     "tt0083190": {
       "cpId": "28024",
       "visits": [
@@ -1085,7 +1480,9 @@
         }
       ]
     },
+    "tt0083907": null,
     "tt0084516": null,
+    "tt0084649": null,
     "tt0084740": {
       "cpId": "27745",
       "visits": [
@@ -1100,6 +1497,7 @@
         }
       ]
     },
+    "tt0089218": null,
     "tt0089374": {
       "cpId": "29544",
       "visits": [
@@ -1170,6 +1568,42 @@
         },
         {
           "id": "963"
+        }
+      ]
+    },
+    "tt0089885": null,
+    "tt0090756": {
+      "cpId": "29144",
+      "visits": [
+        {
+          "id": "487"
+        },
+        {
+          "id": "517"
+        },
+        {
+          "id": "631"
+        },
+        {
+          "id": "748"
+        },
+        {
+          "id": "757"
+        },
+        {
+          "id": "758"
+        },
+        {
+          "id": "796"
+        },
+        {
+          "id": "846"
+        },
+        {
+          "id": "854"
+        },
+        {
+          "id": "998"
         }
       ]
     },
@@ -1341,6 +1775,8 @@
         }
       ]
     },
+    "tt0098354": null,
+    "tt0099329": null,
     "tt0100142": {
       "cpId": "774",
       "visits": [
@@ -1360,6 +1796,7 @@
         }
       ]
     },
+    "tt0100506": null,
     "tt0101889": {
       "cpId": "28719",
       "visits": [
@@ -1384,6 +1821,7 @@
       "cpId": "3558",
       "visits": []
     },
+    "tt0103247": null,
     "tt0106226": {
       "cpId": "28834",
       "visits": [
@@ -1521,6 +1959,18 @@
         }
       ]
     },
+    "tt0133751": null,
+    "tt0154683": {
+      "cpId": "797",
+      "visits": [
+        {
+          "id": "432"
+        },
+        {
+          "id": "579"
+        }
+      ]
+    },
     "tt0171685": {
       "cpId": "716",
       "visits": [
@@ -1579,9 +2029,14 @@
         }
       ]
     },
+    "tt0373450": null,
+    "tt1131734": null,
+    "tt12300742": null,
     "tt1232826": null,
+    "tt13521006": null,
     "tt13599944": null,
     "tt1379182": null,
+    "tt14173636": null,
     "tt2258281": {
       "cpId": "28618",
       "visits": [
@@ -1592,7 +2047,12 @@
     },
     "tt2326554": null,
     "tt27590147": null,
+    "tt31170389": null,
+    "tt32916440": null,
     "tt33764258": null,
+    "tt35519455": null,
+    "tt37287335": null,
+    "tt38077943": null,
     "tt3908142": null,
     "tt4082068": {
       "cpId": "29103",
@@ -1605,7 +2065,12 @@
         }
       ]
     },
-    "tt45368240": null
+    "tt4178092": null,
+    "tt45368240": null,
+    "tt5052448": null,
+    "tt5606664": null,
+    "tt6335734": null,
+    "tt7858616": null
   },
   "visits": {
     "419": {
@@ -1632,6 +2097,11 @@
       "guests": "Claire Denis",
       "date": "2017-10-02",
       "youtube": "60ANFzjSnLo"
+    },
+    "429": {
+      "guests": "John Sayles",
+      "date": "2018-03-24",
+      "youtube": "g4SrBi2bYiM"
     },
     "431": {
       "guests": "Kim Cattrall",
@@ -1693,6 +2163,11 @@
       "date": "2019-01-24",
       "youtube": "d7zuU2a_Tt4"
     },
+    "446": {
+      "guests": "Ethan Hawke and Jonathan Marc Sherman",
+      "date": "2017-05-22",
+      "youtube": "ETrJUaoa1Zc"
+    },
     "448": {
       "guests": "Tavi Gevinson",
       "date": "2017-06-30",
@@ -1718,6 +2193,11 @@
       "date": "2017-12-20",
       "youtube": "AHUyj4kFmF4"
     },
+    "457": {
+      "guests": "Alicia Malone",
+      "date": "2017-02-19",
+      "youtube": "7QT96iMk0Kw"
+    },
     "458": {
       "guests": "Sean Baker",
       "date": "2015-07-31",
@@ -1727,6 +2207,11 @@
       "guests": "Cristian Mungiu",
       "date": "2016-08-26",
       "youtube": "8gxFRWp4gVU"
+    },
+    "463": {
+      "guests": "Laurie Anderson",
+      "date": "2015-06-19",
+      "youtube": "Kc9_lqHmNsg"
     },
     "464": {
       "guests": "Charlotte Rampling and Andrew Haigh",
@@ -1783,6 +2268,11 @@
       "date": "2022-10-04",
       "youtube": "K_rAKw7q6RY"
     },
+    "487": {
+      "guests": "Kyle MacLachlan",
+      "date": "2022-08-15",
+      "youtube": "gzdBFeaNFSA"
+    },
     "488": {
       "guests": "Bill Hader",
       "date": "2011-03-02",
@@ -1803,6 +2293,11 @@
       "date": "2022-10-06",
       "youtube": "LIBhzriiG-g"
     },
+    "511": {
+      "guests": "Ron Shelton",
+      "date": "2022-07-27",
+      "youtube": "Ubj-944IcYI"
+    },
     "512": {
       "guests": "Amir Naderi",
       "date": "2022-11-08",
@@ -1817,6 +2312,11 @@
       "guests": "Frederick Wiseman",
       "date": "2022-10-05",
       "youtube": "kOpRVNqOZUA"
+    },
+    "517": {
+      "guests": "Vicky Krieps",
+      "date": "2022-10-02",
+      "youtube": "mAanJ3WWKjw"
     },
     "519": {
       "guests": "Elegance Bratton",
@@ -1843,10 +2343,20 @@
       "date": "2022-11-03",
       "youtube": "mSuVyxoy6Hw"
     },
+    "528": {
+      "guests": "André Bonzel",
+      "date": "2011-10-01",
+      "youtube": "M0vs4ni4Tuo"
+    },
     "529": {
       "guests": "André Gregory and Wallace Shawn",
       "date": "2014-05-10",
       "youtube": "xjMy2RSgBAo"
+    },
+    "530": {
+      "guests": "Bong Joon Ho",
+      "date": "2014-06-27",
+      "youtube": "qBgZQCkUp7E"
     },
     "532": {
       "guests": "Sara Dosa",
@@ -1877,6 +2387,11 @@
       "guests": "Charlie Day",
       "date": "2023-04-04",
       "youtube": "lQMK7yKCaUM"
+    },
+    "550": {
+      "guests": "Benjamin Millepied",
+      "date": "2023-04-18",
+      "youtube": "uF970Ynyb3U"
     },
     "551": {
       "guests": "Alessandro Borghi, Felix van Groeningen, and Charlotte Vandermeersch",
@@ -1999,6 +2514,11 @@
       "date": "2014-09-26",
       "youtube": "OqpxT_iJ8Mc"
     },
+    "610": {
+      "guests": "Volker Schlöndorff",
+      "date": "2014-10-17",
+      "youtube": "Egip8AX68EI"
+    },
     "612": {
       "guests": "Hlynur Pálmason",
       "date": "2023-11-15",
@@ -2023,6 +2543,11 @@
       "guests": "Kleber Mendonça Filho",
       "date": "2023-10-12",
       "youtube": "vkJN9gRtjtk"
+    },
+    "625": {
+      "guests": "Lina Rodriguez",
+      "date": "2023-10-30",
+      "youtube": "0zexLRuhoVY"
     },
     "626": {
       "guests": "Joel Edgerton",
@@ -2084,6 +2609,11 @@
       "date": "2010-09-22",
       "youtube": "49Al7eYy6sg"
     },
+    "647": {
+      "guests": "Maya and Ethan Hawke",
+      "date": "2024-04-05",
+      "youtube": "YxzCSz-4CIw"
+    },
     "648": {
       "guests": "Adrian Utley",
       "date": "2011-10-05",
@@ -2123,6 +2653,11 @@
       "guests": "Annie Baker and Lucian Johnston",
       "date": "2024-04-09",
       "youtube": "2PbpLSLidBw"
+    },
+    "663": {
+      "guests": "Bill Pope",
+      "date": "2023-10-06",
+      "youtube": "l56hwzq1Uog"
     },
     "664": {
       "guests": "Catherine Breillat",
@@ -2214,6 +2749,11 @@
       "date": "2024-10-01",
       "youtube": "iBpffnfc3AI"
     },
+    "734": {
+      "guests": "Amelia Dimoldenberg",
+      "date": "2024-10-09",
+      "youtube": "fIvSlhjmbxc"
+    },
     "737": {
       "guests": "Payal Kapadia",
       "date": "2024-10-08",
@@ -2223,6 +2763,11 @@
       "guests": "Isabelle Huppert",
       "date": "2024-10-03",
       "youtube": "GwSwBAo2FYo"
+    },
+    "748": {
+      "guests": "Jarvis Cocker",
+      "date": "2024-09-13",
+      "youtube": "B-F7GT82izA"
     },
     "749": {
       "guests": "Marianne Jean-Baptiste & Mike Leigh",
@@ -2243,6 +2788,11 @@
       "guests": "Maura Delpero",
       "date": "2024-10-24",
       "youtube": "cPPlAVrvhGY"
+    },
+    "760": {
+      "guests": "Kevin Smith",
+      "date": "2024-09-26",
+      "youtube": "5eCxfZKIG90"
     },
     "763": {
       "guests": "Francis Ford Coppola",
@@ -2294,6 +2844,11 @@
       "date": "2024-11-04",
       "youtube": "NCTUZ7bX0SE"
     },
+    "776": {
+      "guests": "Maura Tierney",
+      "date": "2024-11-19",
+      "youtube": "M3mCdWe4X-0"
+    },
     "777": {
       "guests": "Harris Dickinson",
       "date": "2024-12-17",
@@ -2308,6 +2863,11 @@
       "guests": "Julia Garner",
       "date": "2024-11-20",
       "youtube": "hsB1e2aV4Vo"
+    },
+    "788": {
+      "guests": "Julia Fox",
+      "date": "2025-01-21",
+      "youtube": "ZbuxEu2EoFI"
     },
     "790": {
       "guests": "Carrie Coon",
@@ -2394,6 +2954,11 @@
       "date": "2025-04-18",
       "youtube": "FvEjl2VUT8c"
     },
+    "839": {
+      "guests": "Steve Coogan",
+      "date": "2025-03-27",
+      "youtube": "9vp9ruYEYHA"
+    },
     "842": {
       "guests": "David Cronenberg",
       "date": "2025-04-17",
@@ -2409,10 +2974,20 @@
       "date": "2025-04-04",
       "youtube": "RpttR1gI91Q"
     },
+    "850": {
+      "guests": "Danny Boyle",
+      "date": "2025-06-02",
+      "youtube": "Ud1T9R6vy2s"
+    },
     "852": {
       "guests": "RZA",
       "date": "2025-05-27",
       "youtube": "4BOvz4Z6eM8"
+    },
+    "854": {
+      "guests": "Betsey Johnson",
+      "date": "2025-07-31",
+      "youtube": "BlsETid3hSw"
     },
     "857": {
       "guests": "Jamie Lee Curtis",
@@ -2448,6 +3023,11 @@
       "guests": "Cillian Murphy",
       "date": "2025-09-09",
       "youtube": "v4Ze7Yo9jgY"
+    },
+    "878": {
+      "guests": "Ethel Cain",
+      "date": "2025-07-22",
+      "youtube": "ld19PMXUyqg"
     },
     "882": {
       "guests": "June Squibb",
@@ -2584,6 +3164,11 @@
       "date": "2026-03-03",
       "youtube": "B_Rhewt6f1E"
     },
+    "946": {
+      "guests": "Kim Morgan",
+      "date": "2025-12-02",
+      "youtube": "_VIKYAIu23o"
+    },
     "949": {
       "guests": "Jack Harlow",
       "date": "2026-03-23",
@@ -2649,6 +3234,16 @@
       "date": "2026-04-16",
       "youtube": "9GRs6AfiH-E"
     },
+    "978": {
+      "guests": "Geena Davis",
+      "date": "2026-05-12",
+      "youtube": "QqzRI0d_5TA"
+    },
+    "979": {
+      "guests": "David Tennant",
+      "date": "2026-05-19",
+      "youtube": "RoXYGX-tM7c"
+    },
     "984": {
       "guests": "Christopher Nolan",
       "date": "2026-06-19",
@@ -2678,6 +3273,18 @@
       "guests": "Danny McBride",
       "date": "2026-06-23",
       "youtube": "3lFsnL7N5sA"
+    },
+    "998": {
+      "guests": "Adam Scott",
+      "date": "2026-07-06",
+      "vimeo": "1221852976",
+      "thumb": "https://s3.amazonaws.com/criterion-production/images/7520-28baa31967a9f3cc34204445fede0003/XYM36MRwA9lG4Nm6X7SldfhhQx5nFH_original.jpg"
+    },
+    "1003": {
+      "guests": "Jack Coyne",
+      "date": "2026-06-15",
+      "vimeo": "1224988481",
+      "thumb": "https://s3.amazonaws.com/criterion-production/images/7556-c31f6ce8439c9651d03626edfe923453/lQ7SgYnMFcS2LSaGRMARVjs4uLEp5Y_original.jpg"
     },
     "1005": {
       "guests": "Vincent D’Onofrio",
@@ -2724,6 +3331,11 @@
       "guests": "Jonathan Anderson",
       "date": "2026-09-10",
       "youtube": "MNQIocAU01E"
+    },
+    "1018": {
+      "guests": "Frederick Elmes",
+      "date": "2024-04-10",
+      "youtube": "8nqIBE6-w_o"
     },
     "1019": {
       "guests": "Jeremy Allen White",

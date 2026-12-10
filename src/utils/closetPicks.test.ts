@@ -1,4 +1,9 @@
-import { formatClosetVisitDate, loadClosetPicks, resolveClosetPicks } from './closetPicks';
+import {
+    formatClosetVisitDate,
+    loadClosetPicks,
+    rankClosetCrossovers,
+    resolveClosetPicks,
+} from './closetPicks';
 import type { ClosetPicksFile } from '../types/closetPicks';
 
 const data: ClosetPicksFile = {
@@ -29,13 +34,14 @@ const data: ClosetPicksFile = {
 };
 
 describe('resolveClosetPicks', () => {
-    it('lists a film’s visits newest first, each with how to watch it', () => {
+    it('lists direct picks newest first, then box-set picks, each with how to watch it', () => {
         const picks = resolveClosetPicks(data, 'tt0000001')!;
 
         expect(picks.filmUrl).toBe('https://closet-picks.com/films/150/');
-        expect(picks.visits.map((v) => v.id)).toEqual(['1008', '419', '500']);
+        // Mizrahi is the newest visit, but took the film only in a box set.
+        expect(picks.visits.map((v) => v.id)).toEqual(['419', '500', '1008']);
 
-        const [mizrahi, hogg, nobody] = picks.visits;
+        const [hogg, nobody, mizrahi] = picks.visits;
         expect(hogg).toMatchObject({
             guests: 'Joanna Hogg',
             via: null,
@@ -61,6 +67,51 @@ describe('resolveClosetPicks', () => {
         expect(resolveClosetPicks(data, 'tt0000003')).toBeNull(); // never taken
         expect(resolveClosetPicks(data, 'tt9999999')).toBeNull(); // not looked up yet
         expect(resolveClosetPicks(data, undefined)).toBeNull();
+    });
+});
+
+describe('rankClosetCrossovers', () => {
+    const file: ClosetPicksFile = {
+        source: {},
+        films: {
+            tt1: { cpId: '1', visits: [{ id: '10' }, { id: '20', via: 'A Set' }, { id: '30' }] },
+            tt2: { cpId: '2', visits: [{ id: '10', via: 'B Set' }, { id: '20' }, { id: '40' }] },
+            tt3: { cpId: '3', visits: [{ id: '30' }, { id: '99' }] },
+            tt4: null,
+            // Not a club film: a member logged it.
+            tt5: { cpId: '5', visits: [{ id: '40' }, { id: '40' }] },
+        },
+        visits: {
+            '10': { guests: 'Older Two', date: '2016-01-01', youtube: 'abc' },
+            '20': { guests: 'Newer Two', date: '2024-01-01' },
+            '30': { guests: 'Both Direct', date: '2010-01-01' },
+            '40': { guests: 'Just One', date: '2025-01-01' },
+        },
+    };
+
+    it('ranks by club films taken, then by how many were direct, then the newer visit', () => {
+        const ranked = rankClosetCrossovers(file, ['tt1', 'tt2', 'tt3', 'tt4']);
+
+        // 30 took two on their own; 10 and 20 one each, 20 the newer.
+        expect(ranked.map((c) => c.visit.id)).toEqual(['30', '20', '10', '40']);
+        expect(ranked[1]).toMatchObject({
+            directCount: 1,
+            // Direct first, whatever order the films came in.
+            films: [
+                { imdbId: 'tt2', via: null },
+                { imdbId: 'tt1', via: 'A Set' },
+            ],
+            visit: { guests: 'Newer Two', via: null },
+        });
+    });
+
+    it('counts only the films given, and each once', () => {
+        const ranked = rankClosetCrossovers(file, ['tt5']);
+
+        expect(ranked).toHaveLength(1);
+        expect(ranked[0].films).toEqual([{ imdbId: 'tt5', via: null }]);
+        // A visit with no record (99) is skipped, as on the film page.
+        expect(rankClosetCrossovers(file, ['tt3']).map((c) => c.visit.id)).toEqual(['30']);
     });
 });
 

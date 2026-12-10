@@ -5,6 +5,7 @@ import {
     BarsArrowUpIcon,
     ClockIcon,
     MagnifyingGlassIcon,
+    RectangleStackIcon,
     XMarkIcon,
 } from '@heroicons/react/24/outline';
 
@@ -16,7 +17,7 @@ import type { WallOrder } from '../../utils/wallUtils';
 
 /**
  * The wall's search: one small button in the header, opening onto a panel with a
- * search field, the members, and the order.
+ * search field, the members, a Criterion Closet toggle, and the order.
  *
  * Folded away by default because the wall is read top to bottom far more often
  * than it is searched, and a toolbar standing over it all the time would push
@@ -91,6 +92,12 @@ interface PanelProps {
     /** Lowercased, as {@link WallRefinement} keeps them. */
     selected: Set<string>;
     onToggleMember: (name: string) => void;
+    /**
+     * Narrowing to films a Criterion Closet guest took. Null hides the toggle,
+     * while the closet file hasn't loaded or couldn't be.
+     */
+    closet: boolean | null;
+    onToggleCloset: () => void;
     order: WallOrder;
     onOrderChange: (order: WallOrder) => void;
     refined: boolean;
@@ -107,6 +114,8 @@ const WallSearchPanel: React.FC<PanelProps> = ({
     members,
     selected,
     onToggleMember,
+    closet,
+    onToggleCloset,
     order,
     onOrderChange,
     refined,
@@ -188,32 +197,64 @@ const WallSearchPanel: React.FC<PanelProps> = ({
                 </div>
 
                 <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    {members.length > 1 && (
-                        <div
-                            className="flex flex-wrap gap-1.5"
-                            role="group"
-                            aria-label="Filter by member"
-                        >
-                            {members.map((name) => {
-                                const active = selected.has(name.toLowerCase());
-                                return (
-                                    <button
-                                        key={name}
-                                        type="button"
-                                        aria-pressed={active}
-                                        onClick={() => onToggleMember(name)}
-                                        className={classNames(
-                                            'group inline-flex items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2.5 text-xs transition-colors duration-200',
-                                            active
-                                                ? 'border-blue-400/50 bg-blue-500/10 text-slate-100'
-                                                : 'border-slate-700/70 bg-slate-800/30 text-slate-400 hover:border-slate-500 hover:text-slate-200'
-                                        )}
-                                    >
-                                        <Avatar name={name} dim={!active && selected.size > 0} />
-                                        {name}
-                                    </button>
-                                );
-                            })}
+                    {(members.length > 1 || closet !== null) && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {members.length > 1 && (
+                                <div
+                                    className="flex flex-wrap gap-1.5"
+                                    role="group"
+                                    aria-label="Filter by member"
+                                >
+                                    {members.map((name) => {
+                                        const active = selected.has(name.toLowerCase());
+                                        return (
+                                            <button
+                                                key={name}
+                                                type="button"
+                                                aria-pressed={active}
+                                                onClick={() => onToggleMember(name)}
+                                                className={classNames(
+                                                    'group inline-flex items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2.5 text-xs transition-colors duration-200',
+                                                    active
+                                                        ? 'border-blue-400/50 bg-blue-500/10 text-slate-100'
+                                                        : 'border-slate-700/70 bg-slate-800/30 text-slate-400 hover:border-slate-500 hover:text-slate-200'
+                                                )}
+                                            >
+                                                <Avatar
+                                                    name={name}
+                                                    dim={!active && selected.size > 0}
+                                                />
+                                                {name}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            )}
+
+                            {/* Beside the members rather than in the order row, which
+                                is already full on a phone; this row wraps. */}
+                            {closet !== null && (
+                                <button
+                                    type="button"
+                                    aria-pressed={closet}
+                                    onClick={onToggleCloset}
+                                    title="Only films a guest took from the Criterion Closet"
+                                    className={classNames(
+                                        'inline-flex items-center gap-1 rounded-full border py-0.5 pl-1.5 pr-2.5 text-xs transition-colors duration-200',
+                                        closet
+                                            ? 'border-blue-400/50 bg-blue-500/10 text-slate-100'
+                                            : 'border-slate-700/70 bg-slate-800/30 text-slate-400 hover:border-slate-500 hover:text-slate-200'
+                                    )}
+                                >
+                                    <span className="flex h-5 w-4 items-center justify-center">
+                                        <RectangleStackIcon
+                                            className="h-3.5 w-3.5"
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                    Closet picks
+                                </button>
+                            )}
                         </div>
                     )}
 

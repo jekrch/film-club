@@ -693,6 +693,24 @@ describe('refineWall', () => {
         // Gabe rated A Club Film, but Mark picked it.
         expect(kept.some((event) => event.id === 'club-tt0000001')).toBe(false);
     });
+
+    it('keeps only events about a film the predicate takes, and never a list', () => {
+        const all = events();
+        const taken = new Set(
+            all.flatMap((event) => (event.kind === 'club-watch' ? [event.film.imdbID] : []))
+        );
+        const kept = refineWall(all, {
+            query: '',
+            members: new Set(),
+            films: (imdbId) => taken.has(imdbId),
+        });
+        expect(kept.length).toBeGreaterThan(0);
+        expect(kept.some((event) => event.kind === 'list')).toBe(false);
+        expect(kept.some((event) => event.kind === 'log')).toBe(
+            all.some((event) => event.kind === 'log' && taken.has(event.entry.imdbID))
+        );
+        expect(refineWall(all, { query: '', members: new Set(), films: () => false })).toEqual([]);
+    });
 });
 
 describe('rankWallRows', () => {

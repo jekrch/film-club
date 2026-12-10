@@ -28,7 +28,11 @@ describe('ClosetPicksStrip', () => {
         render(<ClosetPicksStrip imdbId="tt0000001" title="8½" />);
 
         expect(await screen.findByText('Joanna Hogg')).toBeInTheDocument();
-        expect(screen.getByText('Taken off the shelf in 2 visits')).toBeInTheDocument();
+        expect(
+            screen.getByText('Taken off the shelf in 2 visits · 1 only in a box set')
+        ).toBeInTheDocument();
+        // Called out on the card that took it in a set, and on that card alone.
+        expect(screen.getAllByText('Box set only')).toHaveLength(1);
         expect(screen.getByText('Essential Fellini')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'closet-picks.com' })).toHaveAttribute(
             'href',
@@ -54,7 +58,7 @@ describe('ClosetPicksStrip', () => {
 
         expect(
             await screen.findByRole('link', {
-                name: 'Watch Isaac Mizrahi’s Closet Picks, who took Essential Fellini (opens in a new tab)',
+                name: 'Watch Isaac Mizrahi’s Closet Picks, who took it only in the box set Essential Fellini (opens in a new tab)',
             })
         ).toHaveAttribute('href', 'https://vimeo.com/1228166179');
     });

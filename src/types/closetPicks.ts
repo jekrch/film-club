@@ -4,8 +4,9 @@
  * `.github/scripts/fetch_closet_picks.py`; see that file for how it is matched
  * and kept fresh.
  *
- * Not imported into the main bundle. Only the film page reads it, so it loads
- * as its own chunk the first time one opens (`loadClosetPicks`).
+ * Not imported into the main bundle. Only the film page, the row details panel
+ * and the almanac read it, so it loads as its own chunk the first time one
+ * opens (`loadClosetPicks`).
  */
 
 /** One visit, stored once however many club films it took. */
@@ -57,6 +58,15 @@ export interface ClosetVisit {
 export interface ClosetPicksForFilm {
     /** The film's page on closet-picks.com, for the credit line. */
     filmUrl: string;
-    /** Newest first. */
+    /** Direct picks before box-set ones, newest first within each. */
     visits: ClosetVisit[];
+}
+
+/** One visit ranked by how many club films it took, for the almanac. */
+export interface ClosetCrossover {
+    /** `via` is always null here: it belongs to each film below. */
+    visit: ClosetVisit;
+    /** Those taken on their own first. `via` names the box set otherwise. */
+    films: { imdbId: string; via: string | null }[];
+    directCount: number;
 }

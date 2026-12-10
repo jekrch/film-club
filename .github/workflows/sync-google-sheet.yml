@@ -38,14 +38,20 @@ jobs:
                   TMDB_KEY: ${{ secrets.TMDB_KEY }}
 
             # New Closet videos land on closet-picks.com without anything here
-            # changing, so this sync is what picks them up. One request when
-            # there is nothing new. Allowed to fail, like the step in deploy.yml.
+            # changing, so this sync is what picks them up. So is a newly logged
+            # film: a watch-log save publishes without a build (data-deploy.yml),
+            # and the strip for it is in the bundle. One request when there is
+            # nothing new. Allowed to fail, like the step in deploy.yml.
             - name: Find Criterion Closet picks
               continue-on-error: true
               run: python .github/scripts/fetch_closet_picks.py
               env:
                   JSON_PATH: 'src/assets/films.json'
                   CLOSET_PICKS_PATH: 'src/assets/closetPicks.json'
+                  # Logged and listed films too, matched on their listFilms.json summary.
+                  WATCHED_DIR: 'src/assets/watched'
+                  LISTS_PATH: 'src/assets/lists.json'
+                  LIST_FILMS_PATH: 'src/assets/listFilms.json'
 
             - name: Check for changes
               id: check_changes

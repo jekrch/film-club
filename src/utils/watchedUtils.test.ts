@@ -261,7 +261,12 @@ describe('resolveWatchedEntry details', () => {
 });
 
 describe('watched filters', () => {
-    const row = (score: number | null, year: string | null) => ({ score, year });
+    let rowCount = 0;
+    const row = (score: number | null, year: string | null) => ({
+        imdbID: `tt${String(++rowCount).padStart(7, '0')}`,
+        score,
+        year,
+    });
 
     it('buckets a score under its whole number, within the scale', () => {
         expect(scoreBucket(7.5)).toBe(7);
@@ -286,13 +291,23 @@ describe('watched filters', () => {
 
     it('matches every part that is set, and drops unscored rows from a score filter', () => {
         const rows = [row(7, '1961'), row(7.5, '1975'), row(6, '1968'), row(null, '1964')];
-        expect(filterWatched(rows, { score: 7, decade: null })).toEqual([rows[0], rows[1]]);
-        expect(filterWatched(rows, { score: null, decade: 1960 })).toEqual([
+        expect(filterWatched(rows, { ...NO_WATCHED_FILTER, score: 7 })).toEqual([rows[0], rows[1]]);
+        expect(filterWatched(rows, { ...NO_WATCHED_FILTER, decade: 1960 })).toEqual([
             rows[0],
             rows[2],
             rows[3],
         ]);
-        expect(filterWatched(rows, { score: 7, decade: 1960 })).toEqual([rows[0]]);
-        expect(isWatchedFiltered({ score: 7, decade: null })).toBe(true);
+        expect(filterWatched(rows, { score: 7, decade: 1960, closet: false })).toEqual([rows[0]]);
+        expect(isWatchedFiltered({ ...NO_WATCHED_FILTER, score: 7 })).toBe(true);
+    });
+
+    it('narrows to closet picks when told which they are, and waits when not', () => {
+        const rows = [row(7, '1961'), row(6, '1975'), row(null, '1964')];
+        const closet = { ...NO_WATCHED_FILTER, closet: true };
+        const taken = new Set([rows[1].imdbID]);
+        expect(isWatchedFiltered(closet)).toBe(true);
+        expect(filterWatched(rows, closet, (id) => taken.has(id))).toEqual([rows[1]]);
+        expect(filterWatched(rows, closet)).toEqual(rows);
+        expect(filterWatched(rows, NO_WATCHED_FILTER, () => false)).toEqual(rows);
     });
 });
