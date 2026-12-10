@@ -75,6 +75,8 @@ interface Options {
     minScore?: number;
     minShared?: number;
     limit?: number;
+    /** False to count only films taken on their own, leaving box sets out. */
+    boxSets?: boolean;
 }
 
 /**
@@ -89,6 +91,9 @@ interface Options {
  * otherwise level the one sharing the member's favorites comes first.
  *
  * A guest who visited twice is one guest, with the picks of both visits.
+ *
+ * With `boxSets: false` a film taken only inside a set doesn't count, and a
+ * guest who shares nothing else drops out.
  */
 export function matchClosetTaste(
     data: ClosetPicksFile,
@@ -97,6 +102,7 @@ export function matchClosetTaste(
         minScore = CLOSET_TASTE_MIN_SCORE,
         minShared = CLOSET_TASTE_MIN_SHARED,
         limit = CLOSET_TASTE_LIMIT,
+        boxSets = true,
     }: Options = {}
 ): ClosetTasteMatch[] {
     const byGuests = new Map<
@@ -107,6 +113,7 @@ export function matchClosetTaste(
     scores.forEach((score, imdbId) => {
         if (score < minScore) return;
         for (const visit of resolveClosetPicks(data, imdbId)?.visits ?? []) {
+            if (!boxSets && visit.via) continue;
             let guest = byGuests.get(visit.guests);
             if (!guest) {
                 guest = { visits: new Map(), films: new Map() };

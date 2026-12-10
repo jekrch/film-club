@@ -105,6 +105,21 @@ describe('rankClosetCrossovers', () => {
         });
     });
 
+    it('can leave box sets out', () => {
+        const ranked = rankClosetCrossovers(file, ['tt1', 'tt2', 'tt3', 'tt4'], {
+            boxSets: false,
+        });
+
+        // 10 and 20 each lose their set, leaving one film apiece, as 40 has.
+        expect(ranked.map((c) => [c.visit.id, c.films.length])).toEqual([
+            ['30', 2],
+            ['40', 1],
+            ['20', 1],
+            ['10', 1],
+        ]);
+        expect(ranked.every((c) => c.films.every((film) => film.via === null))).toBe(true);
+    });
+
     it('counts only the films given, and each once', () => {
         const ranked = rankClosetCrossovers(file, ['tt5']);
 

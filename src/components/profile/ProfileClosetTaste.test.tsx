@@ -82,7 +82,25 @@ describe('ProfileClosetTaste', () => {
         expect(guests).toEqual(['Joanna Hogg', 'Isaac Mizrahi']);
         expect(
             screen.getByText(
-                (_, el) => el?.tagName === 'P' && el.textContent === '3 picks in common · Feb 2018'
+                (_, el) =>
+                    el?.tagName === 'P' &&
+                    el.textContent === '3 picks in common · 1 in a box set · Feb 2018'
+            )
+        ).toBeInTheDocument();
+    });
+
+    it('can leave box sets out', async () => {
+        renderFor('Andy');
+
+        fireEvent.click(await screen.findByRole('switch', { name: 'Count box sets' }));
+
+        // Hogg loses the logged film they took in a set; Mizrahi, level on
+        // picks, shares the member's higher scores.
+        const guests = screen.getAllByRole('heading', { level: 5 }).map((h) => h.textContent);
+        expect(guests).toEqual(['Isaac Mizrahi', 'Joanna Hogg']);
+        expect(
+            screen.getByText(
+                (_, el) => el?.tagName === 'P' && el.textContent === '2 picks in common · Feb 2018'
             )
         ).toBeInTheDocument();
     });

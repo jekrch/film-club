@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 import ClosetCrossoverCard from './ClosetCrossoverCard';
@@ -52,6 +52,20 @@ describe('ClosetCrossoverCard', () => {
         expect(
             screen.getByRole('link', { name: 'Beta (1960), in the box set The Beta Box' })
         ).toHaveAttribute('href', '/films/tt2');
+    });
+
+    it('can leave box sets out', async () => {
+        renderCard();
+
+        fireEvent.click(await screen.findByRole('switch', { name: 'Count box sets' }));
+
+        expect(screen.getAllByRole('listitem')[0]).toHaveTextContent(/2\s*club films · Feb 2018/);
+        // Gone once its exit has faded out.
+        await waitFor(() =>
+            expect(
+                screen.queryByRole('link', { name: 'Beta (1960), in the box set The Beta Box' })
+            ).not.toBeInTheDocument()
+        );
     });
 
     it('plays a YouTube visit in place and sends a Vimeo one out', async () => {
