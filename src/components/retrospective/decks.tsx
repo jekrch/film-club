@@ -417,8 +417,8 @@ export const memberDeck = (
             artStrength: TITLE_ART,
             node: (
                 <TitleCard
-                    eyebrow={`The Criterion Club · ${report.year}`}
-                    title={`${report.member.name}'s year`}
+                    eyebrow="The Criterion Club"
+                    title={`${report.member.name}'s ${report.year}`}
                     subtitle={report.member.title}
                     accent={accent}
                     reel={yearReel}
