@@ -1,19 +1,86 @@
-import type { JSX } from 'react';
+import { useId, type JSX } from 'react';
+import GoldGradient from './GoldGradient';
+import { laurelBranch, round } from './laurel';
 import { TrophyIcon } from '@heroicons/react/24/outline';
 
 type IconProps = { className?: string };
 
-// One large trophy in hairline strokes, for seating behind a trophy section's
-// header — once per section, not once per tile, where a cropped repeat reads as
-// noise. Thin lines at this size look engraved rather than like a blob, and the
-// radial mask keeps it to its corner. Pass position/size utilities (and any hover
-// tint) via `className`; the host must be `relative overflow-hidden`.
-export const TrophyEmblem = ({ className = '' }: IconProps) => (
-    <TrophyIcon
-        aria-hidden="true"
-        className={`pointer-events-none absolute select-none rotate-[8deg] [stroke-width:0.5] text-amber-400/[0.08] transition-colors duration-300 [mask-image:radial-gradient(circle_at_65%_35%,black_25%,transparent_68%)] ${className}`}
-    />
+/** The emblem's wreath: two open, airy branches whose stems cross at the foot. */
+const WREATH = laurelBranch({
+    cx: 100,
+    cy: 100,
+    r: 70,
+    from: 84, // just past the bottom, so the two stems cross
+    to: 242,
+    leaves: 10,
+    outer: 18,
+    inner: 13,
+    outerSpread: 0.7,
+    innerSpread: 0.5,
+    taper: 0.4,
+    ramp: 0.75,
+    width: 0.32,
+    outerAt: 0.3,
+    innerAt: 0.75,
+    tipLength: 10,
+    tipWidth: 2.2,
+});
+
+/** A five-pointed star at the wreath's heart. */
+const STAR = (() => {
+    const points: string[] = [];
+    for (let i = 0; i < 10; i++) {
+        const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+        const reach = i % 2 ? 5.5 : 13;
+        points.push(
+            `${round(100 + reach * Math.cos(angle))} ${round(100 + reach * Math.sin(angle))}`
+        );
+    }
+    return `M${points.join('L')}Z`;
+})();
+
+const WreathBranch = () => (
+    <>
+        <path d={WREATH.stem} />
+        {WREATH.leaves.map((d) => (
+            <path key={d} d={d} />
+        ))}
+    </>
 );
+
+// A laurel wreath round a star, engraved in gilt hairlines: the retrospective's
+// festival laurel, opened out into a whole wreath. Seated once behind a trophy
+// section's header, never per tile. The lines stay a hairline at any size
+// (non-scaling strokes), and the mask fades the wreath out away from its corner.
+// Pass position/size utilities via `className`; the host must be `relative
+// overflow-hidden`.
+export const TrophyEmblem = ({ className = '' }: IconProps) => {
+    const gradient = useId();
+    return (
+        <svg
+            viewBox="0 0 200 200"
+            aria-hidden="true"
+            className={`pointer-events-none absolute select-none rotate-[10deg] [&_path]:[vector-effect:non-scaling-stroke] opacity-[0.32] [mask-image:radial-gradient(circle_at_60%_40%,black_50%,transparent_95%)] ${className}`}
+        >
+            <defs>
+                <GoldGradient id={gradient} x1="100" y1="25" x2="100" y2="180" />
+            </defs>
+            <g
+                fill="none"
+                stroke={`url(#${gradient})`}
+                strokeWidth={1}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            >
+                <WreathBranch />
+                <g transform="translate(200 0) scale(-1 1)">
+                    <WreathBranch />
+                </g>
+                <path d={STAR} />
+            </g>
+        </svg>
+    );
+};
 
 const svgBase = {
     viewBox: '0 0 24 24',

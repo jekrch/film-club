@@ -3,105 +3,36 @@ import { motion } from 'framer-motion';
 import { resolveTrophyIcon } from '../../common/trophyIcons';
 import { useStill } from '../slideClock';
 import { beat, MOTION, SETTLE } from './format';
+import GoldGradient from '../../common/GoldGradient';
+import { laurelBranch, leafPath } from '../../common/laurel';
 
 /**
  * Film-festival dressing for the trophy slides: the laurel branches that frame
  * an "official selection", and a gilded palm frond of the kind a festival hands
- * its top prize in. Drawn here from a little geometry rather than traced from
- * anyone's mark, so they read as "festival" without being any one festival's.
+ * its top prize in. The gold and the laurel geometry are shared with the site's
+ * trophy sections (`common/laurel`, `common/GoldGradient`).
  */
 
-/** Gold leaf, running warm into the deck's copper at the shadowed end. */
-const GOLD_STOPS = [
-    { offset: '0%', color: '#f6e3a1' },
-    { offset: '45%', color: '#d9a534' },
-    { offset: '100%', color: '#b76e41' },
-];
-
-const GoldGradient: React.FC<{ id: string; x1: string; y1: string; x2: string; y2: string }> = ({
-    id,
-    ...line
-}) => (
-    <linearGradient id={id} gradientUnits="userSpaceOnUse" {...line}>
-        {GOLD_STOPS.map((stop) => (
-            <stop key={stop.offset} offset={stop.offset} stopColor={stop.color} />
-        ))}
-    </linearGradient>
-);
-
-const round = (n: number): number => Math.round(n * 100) / 100;
-
-/** A pointed leaf from `base` to `tip`, `width` across at its widest. */
-const leafPath = (base: [number, number], tip: [number, number], width: number): string => {
-    const [bx, by] = base;
-    const [tx, ty] = tip;
-    const mx = (bx + tx) / 2;
-    const my = (by + ty) / 2;
-    const len = Math.hypot(tx - bx, ty - by) || 1;
-    // Unit normal to the leaf's spine.
-    const nx = -(ty - by) / len;
-    const ny = (tx - bx) / len;
-    const a = [round(mx + nx * width), round(my + ny * width)];
-    const b = [round(mx - nx * width), round(my - ny * width)];
-    return `M${round(bx)} ${round(by)}Q${a[0]} ${a[1]} ${round(tx)} ${round(ty)}Q${b[0]} ${b[1]} ${round(bx)} ${round(by)}Z`;
-};
-
-/*
- * The laurel: a stem bowed along an arc, paired leaves along it pointing up
- * towards the tip, smaller as they climb. Laid out once, as the left branch;
- * the right is the same branch mirrored.
- */
-const LAUREL_CX = 62;
-const LAUREL_CY = 50;
-const LAUREL_R = 44;
-const LAUREL_FROM = (102 * Math.PI) / 180; // the stem's foot, low on the left
-const LAUREL_TO = (250 * Math.PI) / 180; // its tip, high on the left
-const LAUREL_LEAVES_PER_SIDE = 13;
-
-const onArc = (theta: number): [number, number] => [
-    LAUREL_CX + LAUREL_R * Math.cos(theta),
-    LAUREL_CY + LAUREL_R * Math.sin(theta),
-];
-
-const LAUREL_STEM = (() => {
-    const [x0, y0] = onArc(LAUREL_FROM);
-    const [x1, y1] = onArc(LAUREL_TO);
-    return `M${round(x0)} ${round(y0)}A${LAUREL_R} ${LAUREL_R} 0 0 1 ${round(x1)} ${round(y1)}`;
-})();
-
-/** One leaf off the stem at `t` (0 foot, 1 tip), on the outer (1) or inner (-1) side. */
-const laurelLeaf = (t: number, side: 1 | -1): string => {
-    const theta = LAUREL_FROM + (LAUREL_TO - LAUREL_FROM) * t;
-    const [px, py] = onArc(theta);
-    // Up the stem, and out from (or in towards) the arc's centre.
-    const tangent: [number, number] = [-Math.sin(theta), Math.cos(theta)];
-    const outward: [number, number] = [Math.cos(theta), Math.sin(theta)];
-    // Inner leaves lie closer to the stem, so the wreath stays open in the middle.
-    const spread = side > 0 ? 0.62 : 0.42;
-    const dx = tangent[0] + outward[0] * spread * side;
-    const dy = tangent[1] + outward[1] * spread * side;
-    const len = Math.hypot(dx, dy);
-    // Fullest a little above the foot, tapering to the tip.
-    const size = (side > 0 ? 12 : 9.5) * (1 - 0.45 * t) * Math.min(1, 0.7 + t * 2);
-    const tip: [number, number] = [px + (dx / len) * size, py + (dy / len) * size];
-    return leafPath([px, py], tip, size * 0.25);
-};
-
-const LAUREL_LEAVES: string[] = (() => {
-    const leaves: string[] = [];
-    for (let i = 0; i < LAUREL_LEAVES_PER_SIDE; i++) {
-        // Outer and inner leaves alternate up the stem rather than pairing off.
-        leaves.push(laurelLeaf((i + 0.3) / LAUREL_LEAVES_PER_SIDE, 1));
-        if (i < LAUREL_LEAVES_PER_SIDE - 1) {
-            leaves.push(laurelLeaf((i + 0.8) / LAUREL_LEAVES_PER_SIDE, -1));
-        }
-    }
-    // One last leaf to finish the tip.
-    const [tx, ty] = onArc(LAUREL_TO);
-    const up: [number, number] = [-Math.sin(LAUREL_TO), Math.cos(LAUREL_TO)];
-    leaves.push(leafPath([tx, ty], [tx + up[0] * 7, ty + up[1] * 7], 1.3));
-    return leaves;
-})();
+/** The selection laurel: a tall, close branch, thirteen leaves up its outer side. */
+const { stem: LAUREL_STEM, leaves: LAUREL_LEAVES } = laurelBranch({
+    cx: 62,
+    cy: 50,
+    r: 44,
+    from: 102, // the stem's foot, low on the left
+    to: 250, // its tip, high on the left
+    leaves: 13,
+    outer: 12,
+    inner: 9.5,
+    outerSpread: 0.62,
+    innerSpread: 0.42,
+    taper: 0.45,
+    ramp: 0.7,
+    width: 0.25,
+    outerAt: 0.3,
+    innerAt: 0.8,
+    tipLength: 7,
+    tipWidth: 1.3,
+});
 
 /**
  * One laurel branch, the left of a pair; `flip` for the right. Size it by
