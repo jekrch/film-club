@@ -11,6 +11,7 @@ import {
 } from '../../utils/trophyUtils';
 import { resolveTrophyIcon, TrophyEmblem } from '../common/trophyIcons';
 import AccentCard from '../common/AccentCard';
+import SectionHeader, { sectionMetaClass } from '../common/SectionHeader';
 import TrophyRecipient from '../common/TrophyRecipient';
 
 /**
@@ -49,19 +50,18 @@ const TrophyCabinetCard: React.FC<TrophyCabinetCardProps> = ({ films }) => {
 
     return (
         <AccentCard decoration={<TrophyEmblem className="right-0 top-0 h-72 w-72" />}>
-            <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h4 className="font-serif text-2xl italic text-slate-100">Trophy Cabinet</h4>
-                <span className="h-px flex-grow self-center bg-slate-700/60" aria-hidden="true" />
-                <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
-                    <span className="mr-1 font-serif text-sm normal-case tracking-normal tabular-nums text-slate-300">
-                        {trophies.length}
+            <SectionHeader
+                title="Trophy Cabinet"
+                description="Every honor the club has bestowed. Bless us all."
+                aside={
+                    <span className={sectionMetaClass}>
+                        <span className="mr-1 font-serif text-sm normal-case tracking-normal tabular-nums text-slate-300">
+                            {trophies.length}
+                        </span>
+                        award{trophies.length !== 1 ? 's' : ''}
                     </span>
-                    award{trophies.length !== 1 ? 's' : ''}
-                </span>
-            </div>
-            <p className="text-xs text-slate-400 mb-5 italic">
-                Every honor the club has bestowed. Bless us all.
-            </p>
+                }
+            />
 
             {/* The tally: who holds the most, across every award. */}
             <div className="mb-6 border-b border-slate-700/50 pb-5">

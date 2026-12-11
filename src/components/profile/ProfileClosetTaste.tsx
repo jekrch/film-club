@@ -5,6 +5,7 @@ import { PlayIcon } from '@heroicons/react/24/solid';
 
 import AccentCard from '../common/AccentCard';
 import AnimatedHeight from '../common/AnimatedHeight';
+import RowFrameWash from '../common/RowFrameWash';
 import BoxSetToggle from '../common/BoxSetToggle';
 import SectionHeader from '../common/SectionHeader';
 import TrailerModal from '../common/TrailerModal';
@@ -33,7 +34,7 @@ const clubFilms = new Map(filmData.map((film) => [film.imdbID, film]));
 /**
  * The Criterion Closet guests whose picks share the most films this member
  * scored 7 or higher, each with their video and the films in common. A film
- * they took in a box set is underlined in indigo, as on the almanac.
+ * they took in a box set carries an indigo dot, as on the almanac.
  *
  * Reads the member's watch log as well as their club scores, so it waits for
  * the log before drawing: ranking on club scores alone and then reshuffling
@@ -92,7 +93,21 @@ const ProfileClosetTaste: React.FC<ProfileClosetTasteProps> = ({ memberName }) =
                             <BoxSetToggle checked={countBoxSets} onChange={setCountBoxSets} />
                         )
                     }
-                    description={`Criterion Closet guests who walked out with the most films ${memberName} gave a ${CLOSET_TASTE_MIN_SCORE} or better.`}
+                    description={
+                        <>
+                            Criterion Closet guests who walked out with the most films {memberName}{' '}
+                            gave a {CLOSET_TASTE_MIN_SCORE} or better. Picks via{' '}
+                            <a
+                                href={CLOSET_PICKS_SITE}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="whitespace-nowrap text-slate-300 transition-colors hover:text-blue-300"
+                            >
+                                closet-picks.com
+                            </a>
+                            .
+                        </>
+                    }
                 />
 
                 {/* Flipping the switch re-sorts in place: see closetMotion. */}
@@ -106,13 +121,14 @@ const ProfileClosetTaste: React.FC<ProfileClosetTasteProps> = ({ memberName }) =
                             No guest took two of them on their own.
                         </motion.p>
                     )}
-                    <ul className="relative divide-y divide-slate-700/40">
+                    {/* Tiles, as on the almanac's closet section. */}
+                    <ul className="relative grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
                         <AnimatePresence initial={false} mode="popLayout">
                             {matches.map((match) => (
                                 <motion.li
                                     key={match.guests}
                                     {...closetRowMotion}
-                                    className="py-4 first:pt-0 last:pb-0"
+                                    className="h-full"
                                 >
                                     <MatchRow
                                         match={match}
@@ -127,18 +143,6 @@ const ProfileClosetTaste: React.FC<ProfileClosetTasteProps> = ({ memberName }) =
                         </AnimatePresence>
                     </ul>
                 </AnimatedHeight>
-
-                <p className="mt-5 text-[11px] text-slate-500">
-                    Picks via{' '}
-                    <a
-                        href={CLOSET_PICKS_SITE}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-slate-400 transition-colors hover:text-blue-300"
-                    >
-                        closet-picks.com
-                    </a>
-                </p>
             </MotionConfig>
         </AccentCard>
     );
@@ -177,56 +181,72 @@ const MatchRow: React.FC<MatchRowProps> = ({ match, memberName, onPlay }) => {
         </span>
     );
     const videoClasses =
-        'group/video block w-28 flex-shrink-0 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50 sm:w-40';
+        'group/video block w-28 flex-shrink-0 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50 sm:w-32';
 
     return (
-        <div className="flex items-start gap-3 sm:gap-4">
-            {/* A YouTube video plays in place; a Vimeo-only visit opens there,
-                as on the film page's strip. */}
-            {visit.youtubeKey ? (
-                <button type="button" onClick={onPlay} className={videoClasses} aria-label={label}>
-                    {thumb}
-                </button>
-            ) : (
-                <a
-                    href={visit.externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={videoClasses}
-                    aria-label={`${label} (opens in a new tab)`}
-                >
-                    {thumb}
-                </a>
-            )}
+        // A tile, as on the almanac's closet section: the visit up top, the
+        // films in common on a ruled strip beneath, so every tile's posters
+        // start at the same edge however long the guest's name runs.
+        <div className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-slate-600/30 bg-slate-700/25 transition-colors duration-200 hover:border-blue-400/30">
+            {/* The guest's video still, washed in from the right as on the
+                site's other film cards, brightening on hover. */}
+            <RowFrameWash
+                image={visit.thumbnailUrl ? { url: visit.thumbnailUrl, kind: 'still' } : null}
+            />
+            <div className="relative flex items-center gap-3.5 p-3 sm:gap-4">
+                {/* A YouTube video plays in place; a Vimeo-only visit opens
+                    there, as on the film page's strip. */}
+                {visit.youtubeKey ? (
+                    <button
+                        type="button"
+                        onClick={onPlay}
+                        className={videoClasses}
+                        aria-label={label}
+                    >
+                        {thumb}
+                    </button>
+                ) : (
+                    <a
+                        href={visit.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={videoClasses}
+                        aria-label={`${label} (opens in a new tab)`}
+                    >
+                        {thumb}
+                    </a>
+                )}
 
-            <div className="min-w-0 flex-1">
-                <h5 className="font-medium leading-tight text-slate-200 line-clamp-2">
-                    {match.guests}
-                </h5>
-                <p className="mt-0.5 text-xs text-slate-500">
-                    <span className="tabular-nums">{pickCount}</span> picks in common
-                    {/* Indigo ties the count to the posters' box-set underline,
-                        as on the almanac. */}
-                    {boxSetCount > 0 && (
-                        <span className="whitespace-nowrap text-indigo-300/70">
-                            {' · '}
-                            {boxSetCount === films.length ? 'all' : boxSetCount} in a box set
-                        </span>
-                    )}
-                    {' · '}
-                    <span className="tabular-nums">{formatClosetVisitDate(visit.date)}</span>
-                    {visitCount > 1 && ` · ${visitCount} visits`}
-                </p>
-                <ul className="relative mt-2 flex flex-wrap gap-1.5">
-                    <AnimatePresence initial={false} mode="popLayout">
-                        {films.map((film) => (
-                            <motion.li key={film.imdbId} {...closetPosterMotion}>
-                                <SharedFilm film={film} memberName={memberName} />
-                            </motion.li>
-                        ))}
-                    </AnimatePresence>
-                </ul>
+                <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-medium uppercase tracking-[0.14em] tabular-nums text-slate-500">
+                        {formatClosetVisitDate(visit.date)}
+                        {visitCount > 1 && ` · ${visitCount} visits`}
+                    </p>
+                    <h5 className="mt-1 line-clamp-2 font-serif text-base leading-tight text-slate-100">
+                        {match.guests}
+                    </h5>
+                    <p className="mt-1 text-xs text-slate-400">
+                        <span className="tabular-nums">{pickCount}</span> picks in common
+                        {/* Indigo ties the count to the dots on the box-set posters. */}
+                        {boxSetCount > 0 && (
+                            <span className="whitespace-nowrap text-indigo-300/80">
+                                {' · '}
+                                {boxSetCount === films.length ? 'all' : boxSetCount} in a box set
+                            </span>
+                        )}
+                    </p>
+                </div>
             </div>
+
+            <ul className="relative mt-auto flex flex-wrap gap-1.5 border-t border-slate-700/50 px-3 py-3">
+                <AnimatePresence initial={false} mode="popLayout">
+                    {films.map((film) => (
+                        <motion.li key={film.imdbId} {...closetPosterMotion}>
+                            <SharedFilm film={film} memberName={memberName} />
+                        </motion.li>
+                    ))}
+                </AnimatePresence>
+            </ul>
         </div>
     );
 };
@@ -259,20 +279,20 @@ const SharedFilm: React.FC<{ film: ClosetTasteFilm; memberName: string }> = ({
             to={to}
             title={description}
             aria-label={description}
-            className="block rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
+            className="relative block rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
         >
             {poster ? (
                 <img src={poster} alt="" loading="lazy" className={`${frame} object-cover`} />
             ) : (
                 <span className={`${frame} bg-slate-800`} />
             )}
-            {/* Underlined in indigo when taken in a box set, as on the almanac. */}
-            <span
-                className={`mt-1 block h-0.5 rounded-full ${
-                    film.via ? 'bg-indigo-400/70' : 'bg-transparent'
-                }`}
-                aria-hidden="true"
-            />
+            {/* A box-set pick: one quiet dot in the corner, as on the almanac. */}
+            {film.via && (
+                <span
+                    className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-indigo-400 ring-2 ring-slate-900"
+                    aria-hidden="true"
+                />
+            )}
         </Link>
     );
 };

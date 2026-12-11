@@ -59,7 +59,10 @@ describe('ClosetCrossoverCard', () => {
 
         fireEvent.click(await screen.findByRole('switch', { name: 'Count box sets' }));
 
-        expect(screen.getAllByRole('listitem')[0]).toHaveTextContent(/2\s*club films · Feb 2018/);
+        // The visit's date heads the tile; with box sets out, Hogg keeps two.
+        expect(screen.getAllByRole('listitem')[0]).toHaveTextContent(
+            /^Feb 2018\s*Joanna Hogg\s*2\s*club films$/
+        );
         // Gone once its exit has faded out.
         await waitFor(() =>
             expect(

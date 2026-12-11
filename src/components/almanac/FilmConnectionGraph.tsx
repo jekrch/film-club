@@ -936,7 +936,7 @@ const FilmConnectionGraph: React.FC<FilmConnectionGraphProps> = ({ films, classN
 
     if (films.length === 0 || initialNodes.length === 0) {
         return (
-            <ChartContainer className="" title={GRAPH_TITLE}>
+            <ChartContainer title={GRAPH_TITLE}>
                 <p className="py-4 text-center text-sm italic text-slate-400">
                     {films.length === 0
                         ? 'No films to connect yet.'
@@ -948,8 +948,8 @@ const FilmConnectionGraph: React.FC<FilmConnectionGraphProps> = ({ films, classN
 
     return (
         <ChartContainer
-            className=""
             title={GRAPH_TITLE}
+            description="Films joined by shared credits. Tap a connection line to see their common credits."
             meta={
                 <>
                     <span className="mr-1 font-serif text-sm normal-case tracking-normal tabular-nums text-slate-300">
@@ -966,9 +966,6 @@ const FilmConnectionGraph: React.FC<FilmConnectionGraphProps> = ({ films, classN
                 </>
             }
         >
-            <p className="mb-3 px-1 text-xs italic text-slate-400">
-                Films joined by shared credits. Tap a connection line to see their common credits.
-            </p>
             <div
                 ref={canvasRef}
                 className={classNames(

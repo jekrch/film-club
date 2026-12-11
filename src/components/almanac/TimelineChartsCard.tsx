@@ -14,11 +14,11 @@ import {
 } from '../../hooks/useCalendarHeatmap';
 import { LONG_MONTH_NAMES, MonthFilms, formatLongMonth } from '../../utils/timelineUtils';
 import ChartContainer from './ChartContainer';
+import ChartSwap from './ChartSwap';
 import CategorySelector from './CategorySelector';
 import IntervalDetailDisplay from './IntervalDetailDisplay';
 import FilmScoresDetailDisplay from './FilmScoresDetailDisplay';
 import AnimatedHeight from '../common/AnimatedHeight';
-import Button from '../common/Button';
 import Collapse from '../common/Collapse';
 
 export type TimelineChart = 'intervals' | 'monthOfYear' | 'memberTrends' | 'calendar';
@@ -174,43 +174,40 @@ const TimelineChartsCard: React.FC<TimelineChartsCardProps> = ({
     })();
 
     return (
-        <ChartContainer className="mb-8 sm:mb-10" title={TIMELINE_TITLES[chart]} meta={meta[chart]}>
+        <ChartContainer
+            title={TIMELINE_TITLES[chart]}
+            meta={meta[chart]}
+            description={TIMELINE_HINTS[chart]}
+        >
             <CategorySelector
                 categories={TIMELINE_CHARTS}
                 labels={TIMELINE_LABELS}
                 selectedCategory={chart}
                 onSelectCategory={handleSelectChart}
+                ariaLabel="Timeline chart"
+                className="mb-4"
             />
-            <p className="mb-2 text-center text-xs text-slate-400 mt-3 italic">
-                {TIMELINE_HINTS[chart]}
-            </p>
-            {/* Keyed on the chart so a switch mounts a fresh one and plays its
-                intro, and eased between their heights; see the donut above. The
-                calendar's shade control rides inside, so it eases in with it. */}
-            <AnimatedHeight>
-                <div key={chart} className="animate-fade-in">
-                    {chart === 'calendar' && calendar.cells.length > 0 && (
-                        <div className="mb-1 flex items-center justify-center gap-2">
-                            <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">
-                                Shade by
-                            </span>
-                            {CALENDAR_SHADES.map((shade) => (
-                                <Button
-                                    key={shade}
-                                    onClick={() => calendar.setShade(shade)}
-                                    variant="chip"
-                                    size="xs"
-                                    active={calendar.shade === shade}
-                                    aria-pressed={calendar.shade === shade}
-                                >
-                                    {CALENDAR_SHADE_LABELS[shade]}
-                                </Button>
-                            ))}
-                        </div>
-                    )}
-                    {chartBody}
-                </div>
-            </AnimatedHeight>
+            {/* Each chart mounts fresh on a switch and plays its intro, and
+                the swap eases between their heights; see the donut above. The
+                calendar's shade control rides inside, so it arrives with it. */}
+            <ChartSwap swapKey={chart}>
+                {chart === 'calendar' && calendar.cells.length > 0 && (
+                    <div className="mb-2 flex items-center justify-end gap-2.5">
+                        <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">
+                            Shade by
+                        </span>
+                        <CategorySelector
+                            categories={CALENDAR_SHADES}
+                            labels={CALENDAR_SHADE_LABELS}
+                            selectedCategory={calendar.shade}
+                            onSelectCategory={calendar.setShade}
+                            ariaLabel="Shade the calendar by"
+                            size="xs"
+                        />
+                    </div>
+                )}
+                {chartBody}
+            </ChartSwap>
 
             <Collapse
                 open={chart === 'intervals' && selectedIntervalDetail !== null}

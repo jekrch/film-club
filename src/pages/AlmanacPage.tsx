@@ -1,5 +1,4 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
 
@@ -15,17 +14,15 @@ import { useFrequentPersons } from '../hooks/useFrequentPersons';
 import StatCard from '../components/almanac/StatCard';
 import ChartContainer from '../components/almanac/ChartContainer';
 import CategorySelector from '../components/almanac/CategorySelector';
+import ChartSwap from '../components/almanac/ChartSwap';
 import FilteredFilmListSection from '../components/almanac/FilteredFilmSection';
 import TimelineChartsCard from '../components/almanac/TimelineChartsCard';
 import MemberStatCard from '../components/almanac/MemberStatCard';
+import FrequentPersonCard from '../components/almanac/FrequentPersonCard';
 import CreditsModal from '../components/common/CreditsModal';
 import PageLayout from '../components/layout/PageLayout';
-import AccentCard from '../components/common/AccentCard';
-import Button from '../components/common/Button';
 import HeroBanner from '../components/common/HeroBanner';
-import SectionHeader from '../components/common/SectionHeader';
-import FilmFrameWash from '../components/common/FilmFrameWash';
-import AnimatedHeight from '../components/common/AnimatedHeight';
+import SectionHeader, { sectionMetaClass } from '../components/common/SectionHeader';
 import Collapse from '../components/common/Collapse';
 
 import { useUnanimousScores } from '../hooks/useUnanimousScores';
@@ -33,6 +30,38 @@ import UnanimousScoresCard from '../components/almanac/UnanimousScoresCard';
 import FilmConnectionGraph from '../components/almanac/FilmConnectionGraph';
 import TrophyCabinetCard from '../components/almanac/TrophyCabinetCard';
 import ClosetCrossoverCard from '../components/almanac/ClosetCrossoverCard';
+import AlmanacChapter, {
+    AlmanacChapterInfo,
+    AlmanacContents,
+} from '../components/almanac/AlmanacChapter';
+
+/**
+ * The almanac's parts, in page order. Each gathers the sections that answer one
+ * kind of question, so a long run of charts and tables reads as a few chapters.
+ */
+const CHAPTERS = {
+    collection: {
+        id: 'almanac-collection',
+        numeral: 'I',
+        title: 'The Collection',
+        shortTitle: 'Collection',
+    },
+    history: { id: 'almanac-history', numeral: 'II', title: 'History' },
+    members: { id: 'almanac-members', numeral: 'III', title: 'Members' },
+    credits: { id: 'almanac-credits', numeral: 'IV', title: 'Credits' },
+    laurels: { id: 'almanac-laurels', numeral: 'V', title: 'Laurels' },
+} satisfies Record<string, AlmanacChapterInfo>;
+
+const CHAPTER_LIST: AlmanacChapterInfo[] = Object.values(CHAPTERS);
+
+// The figures at the end of each chart's title rule.
+const CATEGORY_PLURALS: Record<ChartCategory, string> = {
+    country: 'countries',
+    language: 'languages',
+    decade: 'decades',
+    runtime: 'lengths',
+    genre: 'genres',
+};
 
 // Helper Functions (can be moved to utils if not already there)
 const formatTotalMinutes = (totalMinutes: number): string => {
@@ -88,14 +117,6 @@ const AlmanacPage: React.FC = () => {
         setShownFilmList({ title: filteredListTitle, films: filteredFilmsForPieSlice });
     }
 
-    // The figures at the end of each chart's title rule.
-    const CATEGORY_PLURALS: Record<ChartCategory, string> = {
-        country: 'countries',
-        language: 'languages',
-        decade: 'decades',
-        runtime: 'lengths',
-        genre: 'genres',
-    };
     const donutMeta = currentDonutChartData.length
         ? `${currentDonutChartData.length} ${CATEGORY_PLURALS[selectedCategory]}`
         : null;
@@ -104,6 +125,10 @@ const AlmanacPage: React.FC = () => {
         filmData,
         teamMembersData as TeamMember[]
     );
+
+    // Columns that leave no member alone on a last row: four members sit two
+    // by two rather than three and one.
+    const memberGridColumns = allMemberStats.length % 3 === 1 ? '' : 'lg:grid-cols-3';
 
     const { frequentPersons, creditsModalState, handleFrequentPersonClick, closeCreditsModal } =
         useFrequentPersons(filmData);
@@ -217,198 +242,167 @@ const AlmanacPage: React.FC = () => {
                 </HeroBanner>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-4">
-                <StatCard
-                    label="Total Watch Time"
-                    value={totalRuntimeString}
-                    description={`Across ${watchedFilmsCount} watched films.`}
-                />
-                <StatCard
-                    label="Total Films Logged"
-                    value={totalFilmsCount}
-                    description="Watched & upcoming."
-                />
-            </div>
+            <AlmanacContents chapters={CHAPTER_LIST} className="mb-10 sm:mb-12" />
 
-            <ChartContainer className="mb-4" title={currentDonutChartTitle} meta={donutMeta}>
-                <CategorySelector
-                    categories={['country', 'language', 'decade', 'runtime', 'genre']}
-                    labels={CATEGORY_LABELS}
-                    selectedCategory={selectedCategory}
-                    onSelectCategory={handleCategorySelected}
-                />
-                <p className="mb-2 text-center text-xs text-slate-400 mt-3 italic">
-                    Click on a category slice, bar, or label to view the corresponding films below.
-                </p>
-                {/* Each category draws its own height on narrow screens (one bar
-                    per value), so a switch eases to the new height rather than
-                    jumping the page below. */}
-                <AnimatedHeight>
-                    {donutChartOptions.series &&
-                    ((donutChartOptions.series[0] as Highcharts.SeriesPieOptions).data?.length ||
-                        0) > 0 ? (
-                        // Keyed on the category so a switch mounts a fresh chart
-                        // and Highcharts plays its intro (the donut sweeping round,
-                        // the narrow-screen bars growing out) rather than updating
-                        // the old one in place, which cuts straight to the new data.
-                        <div key={selectedCategory} className="animate-fade-in">
-                            <HighchartsReact highcharts={Highcharts} options={donutChartOptions} />
-                        </div>
-                    ) : (
-                        <div className="text-center py-8 text-slate-400 text-sm">
-                            Loading chart...
-                        </div>
-                    )}
-                </AnimatedHeight>
-            </ChartContainer>
+            {/* The chapters, spaced by this stack and their sections by each
+                chapter's own, so the page runs in an even rhythm with nothing
+                carrying a margin of its own. */}
+            <div className="space-y-16 sm:space-y-20">
+                <AlmanacChapter chapter={CHAPTERS.collection}>
+                    <div className="grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2">
+                        <StatCard
+                            label="Total Watch Time"
+                            value={totalRuntimeString}
+                            description={`Across ${watchedFilmsCount} watched films.`}
+                        />
+                        <StatCard
+                            label="Total Films Logged"
+                            value={totalFilmsCount}
+                            description="Watched & upcoming."
+                        />
+                    </div>
 
-            <Collapse open={selectedPieSliceName !== null}>
-                <FilteredFilmListSection
-                    listRef={filmListRef as any}
-                    title={shownFilmList.title}
-                    films={shownFilmList.films}
-                    onClose={closeFilteredList}
-                    layoutMode="horizontal"
-                    hideSizeButtons={true}
-                    // The section's default, less its fade-in: `Collapse`
-                    // fades it as it opens.
-                    containerClassName="mb-8 sm:mb-10 mt-4"
-                />
-            </Collapse>
-
-            <TimelineChartsCard
-                films={filmData}
-                members={teamMembersData as TeamMember[]}
-                meetingIntervalChartOptions={meetingIntervalChartOptions}
-                meetingIntervalData={meetingIntervalData}
-                selectedIntervalDetail={selectedIntervalDetail}
-                closeIntervalDetail={closeIntervalDetail}
-            />
-
-            <div className="mb-8 sm:mb-10">
-                <SectionHeader title="Member Stats Breakdown" />
-                {allMemberStats.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                        {allMemberStats.map(({ member, stats, highlights }) => (
-                            <MemberStatCard
-                                key={member.name}
-                                member={member}
-                                stats={stats}
-                                highlights={highlights as any}
-                                formatAverage={formatAverage}
-                                formatYear={formatYear}
-                                getHighlightClass={getHighlightClass as any}
+                    {/* The chart and the films a click on it opens, kept as one
+                        block so the list sits under its chart, not a section away. */}
+                    <div>
+                        <ChartContainer
+                            title={currentDonutChartTitle}
+                            meta={donutMeta}
+                            description="Click on a category slice, bar, or label to view the corresponding films below."
+                        >
+                            <CategorySelector
+                                categories={['country', 'language', 'decade', 'runtime', 'genre']}
+                                labels={CATEGORY_LABELS}
+                                selectedCategory={selectedCategory}
+                                onSelectCategory={handleCategorySelected}
+                                ariaLabel="Group films by"
+                                className="mb-4"
                             />
-                        ))}
-                    </div>
-                ) : (
-                    <p className="text-center text-sm text-slate-400 italic py-4">
-                        Calculating member stats...
-                    </p>
-                )}
-            </div>
-
-            <div className="mb-8 sm:mb-10">
-                <SectionHeader title="Frequently Credited Artists" />
-                {frequentPersons.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-6">
-                        {frequentPersons.map((person) => (
-                            // The wash is drawn from the artist's own films.
-                            <AccentCard
-                                key={person.name}
-                                surface="card"
-                                className="p-4"
-                                decoration={
-                                    <FilmFrameWash
-                                        films={(person.filmography || []).map(
-                                            (credit) => credit.film
-                                        )}
+                            {/* Each category mounts a fresh chart, so Highcharts plays
+                                its intro (the donut sweeping round, the narrow-screen bars
+                                growing out) rather than cutting to the new data, and the
+                                swap eases between their heights: each category draws its
+                                own height on narrow screens (one bar per value). */}
+                            <ChartSwap swapKey={selectedCategory}>
+                                {donutChartOptions.series &&
+                                ((donutChartOptions.series[0] as Highcharts.SeriesPieOptions).data
+                                    ?.length || 0) > 0 ? (
+                                    <HighchartsReact
+                                        highcharts={Highcharts}
+                                        options={donutChartOptions}
                                     />
-                                }
-                            >
-                                <div className="flex justify-between items-baseline mb-3 border-b border-slate-700/60 pb-2">
-                                    <h4
-                                        className="font-serif text-lg text-slate-100 hover:text-blue-300 transition-colors cursor-pointer truncate"
-                                        onClick={() =>
-                                            handleFrequentPersonClick(
-                                                person.name,
-                                                person.filmography || []
-                                            )
-                                        }
-                                        title={`View all credits for ${person.name}`}
-                                    >
-                                        {person.name}
-                                    </h4>
-                                    <span className="ml-2 flex-shrink-0 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
-                                        <span className="mr-1 font-serif text-sm normal-case tracking-normal tabular-nums text-slate-300">
-                                            {person.count}
-                                        </span>
-                                        films
-                                    </span>
-                                </div>
-                                <ul className="space-y-2 text-sm">
-                                    {(person.filmography || [])
-                                        .slice(0, 5)
-                                        .map(({ film, roles }) => (
-                                            <li key={film.imdbID} className="text-slate-300">
-                                                <Link
-                                                    to={`/films/${film.imdbID}`}
-                                                    className="hover:text-slate-100 hover:underline"
-                                                >
-                                                    {film.title}
-                                                </Link>
-                                                <span className="ml-1.5 font-serif text-xs tabular-nums text-slate-500">
-                                                    {film.year}
-                                                </span>
-                                                <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">
-                                                    {roles.join(' · ')}
-                                                </span>
-                                            </li>
-                                        ))}
-                                    {(person.filmography || []).length > 5 && (
-                                        <li className="text-center mt-2">
-                                            <Button
-                                                onClick={() =>
-                                                    handleFrequentPersonClick(
-                                                        person.name,
-                                                        person.filmography || []
-                                                    )
-                                                }
-                                                variant="link"
-                                                size="xs"
-                                            >
-                                                View all {(person.filmography || []).length}{' '}
-                                                credits...
-                                            </Button>
-                                        </li>
-                                    )}
-                                </ul>
-                            </AccentCard>
-                        ))}
+                                ) : (
+                                    <div className="text-center py-8 text-slate-400 text-sm">
+                                        Loading chart...
+                                    </div>
+                                )}
+                            </ChartSwap>
+                        </ChartContainer>
+
+                        <Collapse open={selectedPieSliceName !== null}>
+                            <FilteredFilmListSection
+                                listRef={filmListRef as any}
+                                title={shownFilmList.title}
+                                films={shownFilmList.films}
+                                onClose={closeFilteredList}
+                                layoutMode="horizontal"
+                                hideSizeButtons={true}
+                                // The section's default, less its fade-in and its
+                                // bottom margin: `Collapse` fades it as it opens,
+                                // and the chapter's stack spaces what follows.
+                                containerClassName="mt-6"
+                            />
+                        </Collapse>
                     </div>
-                ) : (
-                    <p className="text-center text-sm text-slate-400 italic py-4">
-                        No persons found appearing in multiple films yet.
-                    </p>
-                )}
+                </AlmanacChapter>
+
+                <AlmanacChapter chapter={CHAPTERS.history}>
+                    <TimelineChartsCard
+                        films={filmData}
+                        members={teamMembersData as TeamMember[]}
+                        meetingIntervalChartOptions={meetingIntervalChartOptions}
+                        meetingIntervalData={meetingIntervalData}
+                        selectedIntervalDetail={selectedIntervalDetail}
+                        closeIntervalDetail={closeIntervalDetail}
+                    />
+                </AlmanacChapter>
+
+                <AlmanacChapter chapter={CHAPTERS.members}>
+                    <section>
+                        <SectionHeader
+                            title="Member Stats Breakdown"
+                            aside={
+                                allMemberStats.length > 0 ? (
+                                    <span className={sectionMetaClass}>
+                                        {allMemberStats.length} members
+                                    </span>
+                                ) : undefined
+                            }
+                        />
+                        {allMemberStats.length > 0 ? (
+                            <div
+                                className={`grid grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-2 ${memberGridColumns}`}
+                            >
+                                {allMemberStats.map(({ member, stats, highlights }) => (
+                                    <MemberStatCard
+                                        key={member.name}
+                                        member={member}
+                                        stats={stats}
+                                        highlights={highlights as any}
+                                        formatAverage={formatAverage}
+                                        formatYear={formatYear}
+                                        getHighlightClass={getHighlightClass as any}
+                                    />
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-center text-sm text-slate-400 italic py-4">
+                                Calculating member stats...
+                            </p>
+                        )}
+                    </section>
+
+                    <UnanimousScoresCard
+                        unanimousScores={unanimousScores}
+                        totalCount={totalUnanimousCount}
+                    />
+                </AlmanacChapter>
+
+                <AlmanacChapter chapter={CHAPTERS.credits}>
+                    <section>
+                        <SectionHeader
+                            title="Frequently Credited Artists"
+                            description="The names that keep turning up in our films' credits."
+                        />
+                        {frequentPersons.length > 0 ? (
+                            <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
+                                {frequentPersons.map((person) => (
+                                    <FrequentPersonCard
+                                        key={person.name}
+                                        person={person}
+                                        onOpenCredits={handleFrequentPersonClick}
+                                    />
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-center text-sm text-slate-400 italic py-4">
+                                No persons found appearing in multiple films yet.
+                            </p>
+                        )}
+                    </section>
+
+                    <FilmConnectionGraph films={filmData} />
+                </AlmanacChapter>
+
+                {/* Last on the page: the closet's data loads as a chunk of its
+                    own, and arriving here it pushes nothing down but the footer.
+                    Both sections render nothing when they have nothing to show,
+                    and take no space in the stack. */}
+                <AlmanacChapter chapter={CHAPTERS.laurels}>
+                    <TrophyCabinetCard films={filmData} />
+                    <ClosetCrossoverCard films={filmData} />
+                </AlmanacChapter>
             </div>
-
-            <FilmConnectionGraph films={filmData} />
-
-            <div className="h-8" />
-            {/* Unanimous Scores Section */}
-            <UnanimousScoresCard
-                unanimousScores={unanimousScores}
-                totalCount={totalUnanimousCount}
-            />
-
-            <div className="h-8" />
-            <TrophyCabinetCard films={filmData} />
-
-            {/* Last on the page: its data loads as a chunk of its own, and
-                arriving here it pushes nothing down but the footer. Spaced by
-                its own margin, so no gap is left when it renders nothing. */}
-            <ClosetCrossoverCard films={filmData} className="mt-8" />
         </PageLayout>
     );
 };
