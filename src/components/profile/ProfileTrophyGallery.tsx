@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { TrophyIcon } from '@heroicons/react/24/outline';
 import { Film } from '../../types/film';
 import { useTrophies } from '../../contexts/TrophiesContext';
 import { getMemberTrophies, groupTrophies } from '../../utils/trophyUtils';
 import { resolveTrophyIcon, TrophyEmblem } from '../common/trophyIcons';
 import AccentCard from '../common/AccentCard';
+import SectionHeader, { sectionMetaClass } from '../common/SectionHeader';
 
 /**
  * One member's trophy shelf, grouped by award.
@@ -30,24 +30,22 @@ const ProfileTrophyGallery = ({ memberName, films }: ProfileTrophyGalleryProps) 
     const groups = groupTrophies(trophies);
 
     return (
-        <AccentCard
-            className="mb-12"
-            decoration={<TrophyEmblem className="right-0 top-0 h-72 w-72" />}
-        >
-            <div className="flex items-center gap-3 mb-6">
-                <TrophyIcon className="h-5 w-5 text-amber-400/80" />
-                <h4 className="text-xl font-bold text-slate-100">Trophy Shelf</h4>
-                <span className="h-px flex-grow bg-slate-700/60" />
-                <span className="text-sm text-slate-400 whitespace-nowrap">
-                    {trophies.length} award{trophies.length !== 1 ? 's' : ''}
-                </span>
-            </div>
+        <AccentCard decoration={<TrophyEmblem className="right-0 top-0 h-72 w-72" />}>
+            <SectionHeader
+                as="h2"
+                title="Trophy Shelf"
+                aside={
+                    <span className={sectionMetaClass}>
+                        {trophies.length} award{trophies.length !== 1 ? 's' : ''}
+                    </span>
+                }
+            />
 
-            <div className="divide-y divide-slate-700/60">
+            <div className="divide-y divide-slate-700/40">
                 {groups.map((group) => {
                     const Icon = resolveTrophyIcon(group.award);
                     return (
-                        <div key={group.award.toLowerCase()} className="py-4">
+                        <div key={group.award.toLowerCase()} className="py-4 first:pt-0 last:pb-0">
                             <div className="mb-3 flex items-center gap-3">
                                 <span className="flex-shrink-0 text-amber-400/80">
                                     <Icon className="h-5 w-5" />

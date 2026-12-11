@@ -6,6 +6,7 @@ import PageLayout from '../components/layout/PageLayout';
 import Markdown from '../components/common/Markdown';
 import HeroBanner from '../components/common/HeroBanner';
 import AccentCard from '../components/common/AccentCard';
+import SectionHeader from '../components/common/SectionHeader';
 import Button from '../components/common/Button';
 import ErrorDisplay from '../components/common/ErrorDisplay';
 import RankedListItem from '../components/films/RankedListItem';
@@ -111,12 +112,10 @@ const ListPage: React.FC = () => {
             </HeroBanner>
 
             <AccentCard className="mb-12">
-                <div className="mb-6 flex items-center gap-3">
-                    <h4 className="text-xl font-bold text-slate-100">
-                        {entries.length} Film{entries.length !== 1 ? 's' : ''}
-                    </h4>
-                    <span className="h-px flex-grow bg-slate-700/60" />
-                </div>
+                <SectionHeader
+                    as="h2"
+                    title={`${entries.length} Film${entries.length !== 1 ? 's' : ''}`}
+                />
 
                 {entries.length > 0 ? (
                     <Marker className="space-y-2">

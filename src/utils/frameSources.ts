@@ -1,4 +1,4 @@
-import { Film } from '../types/film';
+import { Film, filmData } from '../types/film';
 import { getFilmBackdrops } from './filmUtils';
 import { MAX_SCORE } from './ratingEditUtils';
 
@@ -60,6 +60,20 @@ export const filmFrameSource = (film: Film): FrameSource => {
 };
 
 export const toFrameSources = (films: Film[]): FrameSource[] => films.map(filmFrameSource);
+
+let clubFilmsById: Map<string, Film> | null = null;
+
+/**
+ * The image a row about one club film washes behind itself — its first still,
+ * else its poster — or null when the club never watched it or it has no art.
+ * For rows that carry only an ID, such as a profile's divergent scores and
+ * review excerpts.
+ */
+export const clubFilmFrameImage = (imdbID: string): FrameImage | null => {
+    clubFilmsById ??= new Map(filmData.map((film) => [film.imdbID, film]));
+    const film = clubFilmsById.get(imdbID);
+    return film ? (filmFrameSource(film).images[0] ?? null) : null;
+};
 
 /**
  * A row on a list or a watch log, in the only terms the art cares about. Both

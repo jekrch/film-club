@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRightIcon, EyeIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { ArrowRightIcon, PlusIcon } from '@heroicons/react/24/outline';
 
 import AccentCard from '../common/AccentCard';
 import RowFrameWash from '../common/RowFrameWash';
+import SectionHeader, { sectionActionClass, sectionMetaClass } from '../common/SectionHeader';
 import { useClubAuth } from '../../auth/GoogleAuth';
 import { entryFrameImage } from '../../utils/frameSources';
 import {
@@ -57,28 +58,26 @@ const ProfileWatchedSection: React.FC<ProfileWatchedSectionProps> = ({ owner }) 
     const watchedPath = watchedPathFor(owner);
 
     return (
-        <AccentCard className="mb-12">
-            {/* Wraps rather than squeezing: the trailing link and count are
-                `whitespace-nowrap`, so on a narrow screen they would take their
-                width out of the heading instead. */}
-            <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <EyeIcon className="h-5 w-5 text-blue-400/80" />
-                <h4 className="text-xl font-bold text-slate-100">Watched</h4>
-                <span className="h-px flex-grow bg-slate-700/60" />
-                {canEdit ? (
-                    <Link
-                        to={watchedPath}
-                        className="inline-flex items-center gap-1 whitespace-nowrap text-sm text-blue-400 transition-colors hover:text-blue-300"
-                    >
-                        <PlusIcon className="h-4 w-4" aria-hidden="true" />
-                        Log a film
-                    </Link>
-                ) : (
-                    <span className="whitespace-nowrap text-sm text-slate-400">
-                        {entries.length} film{entries.length !== 1 ? 's' : ''}
-                    </span>
-                )}
-            </div>
+        <AccentCard>
+            <SectionHeader
+                as="h2"
+                title="Watched"
+                aside={
+                    canEdit ? (
+                        <Link
+                            to={watchedPath}
+                            className={`${sectionActionClass} text-blue-400 hover:text-blue-300`}
+                        >
+                            <PlusIcon className="h-4 w-4" aria-hidden="true" />
+                            Log a film
+                        </Link>
+                    ) : (
+                        <span className={sectionMetaClass}>
+                            {entries.length} film{entries.length !== 1 ? 's' : ''}
+                        </span>
+                    )
+                }
+            />
 
             {entries.length === 0 ? (
                 <p className="py-4 text-center italic text-slate-500">

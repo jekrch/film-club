@@ -20,6 +20,7 @@ import {
 import ProfileStatCard from './ProfileStatCard';
 import AccentCard from '../common/AccentCard';
 import Button from '../common/Button';
+import SectionHeader from '../common/SectionHeader';
 
 /**
  * Props for the ProfileStatsSection component.
@@ -290,9 +291,7 @@ const ProfileStatsSection: React.FC<ProfileStatsSectionProps> = ({ stats, rankin
 
     return (
         <AccentCard className="h-full">
-            <h3 className="text-2xl font-bold text-slate-100 mb-5 border-b border-slate-700/60 pb-3">
-                Member Stats
-            </h3>
+            <SectionHeader as="h2" title="Member Stats" />
             {/* Container managing the expand/collapse animation; see .stats-collapse */}
             <div
                 className={needsExpansion ? 'stats-collapse' : undefined}
@@ -310,11 +309,11 @@ const ProfileStatsSection: React.FC<ProfileStatsSectionProps> = ({ stats, rankin
                             // The section head's rule stands in for the first group's
                             <div
                                 key={group}
-                                className="mt-7 border-t border-slate-700/60 pt-5 first:mt-0 first:border-t-0 first:pt-0"
+                                className="mt-7 border-t border-slate-700/40 pt-6 first:mt-0 first:border-t-0 first:pt-0"
                             >
-                                <h4 className="mb-4 text-sm font-semibold text-slate-200">
+                                <h3 className="mb-4 text-sm font-semibold text-slate-200">
                                     {group}
-                                </h4>
+                                </h3>
                                 {/* Three tracks even for a short group, so columns line up
                                     from one group to the next */}
                                 <div className="grid grid-cols-1 divide-y divide-slate-700/40 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
@@ -340,7 +339,7 @@ const ProfileStatsSection: React.FC<ProfileStatsSectionProps> = ({ stats, rankin
             </div>
             {/* Render the expand/collapse button if needed */}
             {needsExpansion && (
-                <div className="mt-4 text-center border-t border-slate-700/60 pt-4 sm:hidden">
+                <div className="mt-4 text-center border-t border-slate-700/40 pt-4 sm:hidden">
                     <Button
                         onClick={() => setIsExpanded(!isExpanded)}
                         variant="link"

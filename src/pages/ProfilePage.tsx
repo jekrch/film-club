@@ -18,6 +18,7 @@ import ControversialFilmItem from '../components/profile/ControversialFilmItem';
 import PageLayout from '../components/layout/PageLayout';
 import ProfileBlurbItem from '../components/profile/ProfileBlurbItem';
 import AccentCard from '../components/common/AccentCard';
+import SectionHeader, { sectionMetaClass } from '../components/common/SectionHeader';
 import Button from '../components/common/Button';
 import HeroBanner from '../components/common/HeroBanner';
 import ProfileTrophyGallery from '../components/profile/ProfileTrophyGallery';
@@ -31,6 +32,34 @@ import { useMemberProfile } from '../hooks/useMemberProfile';
 import { useProfileData } from '../hooks/useProfileData';
 import { profileBackdropSources } from '../utils/profileBackdrop';
 import { isCommitteeMember } from '../types/team';
+
+interface ExpandToggleProps {
+    expanded: boolean;
+    onToggle: () => void;
+    more: string;
+    less: string;
+    className?: string;
+}
+
+/** The "show more" link at the foot of a clamped section, over a hairline. */
+const ExpandToggle: React.FC<ExpandToggleProps> = ({
+    expanded,
+    onToggle,
+    more,
+    less,
+    className = 'mt-4',
+}) => (
+    <div className={`${className} border-t border-slate-700/40 pt-4 text-center`}>
+        <Button onClick={onToggle} variant="link" aria-expanded={expanded}>
+            {expanded ? less : more}
+            {expanded ? (
+                <ChevronUpIcon className="h-4 w-4" aria-hidden="true" />
+            ) : (
+                <ChevronDownIcon className="h-4 w-4" aria-hidden="true" />
+            )}
+        </Button>
+    </div>
+);
 
 const ProfilePage: React.FC = () => {
     const { memberName } = useParams<{ memberName: string }>();
@@ -175,185 +204,145 @@ const ProfilePage: React.FC = () => {
                 />
             )}
 
-            {/* Renders nothing when this member has no lists — unless the
-                signed-in member is looking at their own profile, where it is
-                the way into the list editor. */}
-            <ProfileListsSection lists={lists} owner={member.name} />
+            {/* Every section below is headed the same way (SectionHeader, as the
+                almanac and the film page head theirs) and spaced by this stack
+                rather than by margins of its own, so the page reads as one run
+                of sections. A section with nothing to show renders nothing and
+                takes no space. They run from the member's own things, through
+                what they said, to the club's numbers and the films. */}
+            <div className="space-y-14 sm:space-y-16">
+                {/* Renders nothing when this member has no lists — unless the
+                    signed-in member is looking at their own profile, where it
+                    is the way into the list editor. */}
+                <ProfileListsSection lists={lists} owner={member.name} />
 
-            {/* Personal watches, sitting alongside the lists at the top of the
-                page but out of every club statistic below them — see
-                `types/watched.ts`. Renders nothing for a member with an empty
-                log, unless it's their own profile. */}
-            <ProfileWatchedSection owner={member.name} />
+                {/* Personal watches, sitting alongside the lists at the top of
+                    the page but out of every club statistic below them — see
+                    `types/watched.ts`. Renders nothing for a member with an
+                    empty log, unless it's their own profile. */}
+                <ProfileWatchedSection owner={member.name} />
 
-            {shown.interview && shown.interview.length > 0 && (
-                <AccentCard className="mb-12">
-                    {/* Set in serif italic rather than the bold sans of the
-                        other sections: this one is editorial, closer to a
-                        printed interview than to a panel of data. */}
-                    <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <h3 className="font-serif text-2xl italic text-slate-100">Interview</h3>
-                        <span className="h-px flex-grow self-center bg-slate-700/60" />
-                    </div>
-                    <div
-                        className={`transition-all duration-500 ease-in-out overflow-hidden ${!isInterviewExpanded && needsInterviewExpansion ? collapsedInterviewMaxHeight : 'max-h-[1500px]'}`}
-                    >
+                {shown.interview && shown.interview.length > 0 && (
+                    <AccentCard>
+                        {/* Serif italic, as every section head on the page is:
+                            this one set the style, closer to a printed
+                            interview than to a panel of data. */}
+                        <SectionHeader as="h2" title="Interview" />
                         <div
-                            className={`pr-2 -mr-2 ${!isInterviewExpanded && needsInterviewExpansion ? 'overflow-y-auto ' + collapsedInterviewMaxHeight : ''}`}
+                            className={`transition-all duration-500 ease-in-out overflow-hidden ${!isInterviewExpanded && needsInterviewExpansion ? collapsedInterviewMaxHeight : 'max-h-[1500px]'}`}
                         >
-                            <div className="divide-y divide-slate-700/40">
-                                {shown.interview.map((item, index) => (
-                                    <InterviewItem
-                                        key={index}
-                                        question={item.question}
-                                        answer={item.answer}
-                                        speaker={shown.name}
-                                    />
-                                ))}
+                            <div
+                                className={`pr-2 -mr-2 ${!isInterviewExpanded && needsInterviewExpansion ? 'overflow-y-auto ' + collapsedInterviewMaxHeight : ''}`}
+                            >
+                                <div className="divide-y divide-slate-700/40">
+                                    {shown.interview.map((item, index) => (
+                                        <InterviewItem
+                                            key={index}
+                                            question={item.question}
+                                            answer={item.answer}
+                                            speaker={shown.name}
+                                        />
+                                    ))}
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    {needsInterviewExpansion && (
-                        <div className="mt-4 text-center border-t border-slate-700/60 pt-4">
-                            <Button
-                                onClick={toggleInterviewExpanded}
-                                variant="link"
-                                aria-expanded={isInterviewExpanded}
-                            >
-                                {isInterviewExpanded ? (
-                                    <>
-                                        {' '}
-                                        Show Less{' '}
-                                        <ChevronUpIcon
-                                            className="h-4 w-4"
-                                            aria-hidden="true"
-                                        />{' '}
-                                    </>
-                                ) : (
-                                    <>
-                                        {' '}
-                                        Show Full Interview{' '}
-                                        <ChevronDownIcon
-                                            className="h-4 w-4"
-                                            aria-hidden="true"
-                                        />{' '}
-                                    </>
-                                )}
-                            </Button>
-                        </div>
-                    )}
-                </AccentCard>
-            )}
-
-            {(hasStats || hasEnoughControversialFilms) && (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-                    <div className={`lg:col-span-2 ${!hasStats ? 'hidden lg:block' : ''}`}>
-                        {hasStats ? (
-                            <ProfileStatsSection stats={currentUserStats} rankings={rankings} />
-                        ) : (
-                            <div className="hidden lg:block lg:col-span-2"></div>
+                        {needsInterviewExpansion && (
+                            <ExpandToggle
+                                expanded={isInterviewExpanded}
+                                onToggle={toggleInterviewExpanded}
+                                more="Show Full Interview"
+                                less="Show Less"
+                            />
                         )}
-                    </div>
-                    {hasEnoughControversialFilms && (
-                        <div className="lg:col-span-1">
-                            <AccentCard className="h-full">
-                                <h4 className="text-lg font-semibold text-slate-200 mb-3 pb-2 border-b border-slate-700/60">
-                                    Most Divergent Scores
-                                </h4>
-                                <div className="space-y-3">
+                    </AccentCard>
+                )}
+
+                {(hasStats || hasEnoughControversialFilms) && (
+                    <div className="grid grid-cols-1 gap-x-12 gap-y-14 lg:grid-cols-3">
+                        {hasStats && (
+                            <div className="lg:col-span-2">
+                                <ProfileStatsSection stats={currentUserStats} rankings={rankings} />
+                            </div>
+                        )}
+                        {hasEnoughControversialFilms && (
+                            <AccentCard>
+                                <SectionHeader
+                                    as="h2"
+                                    title="Most Divergent"
+                                    description="Furthest from the club average, either way."
+                                />
+                                <div className="space-y-2">
                                     {mostControversialFilms.map((film) => (
                                         <ControversialFilmItem key={film.filmId} film={film} />
                                     ))}
                                 </div>
-                                <p className="text-xs text-slate-500 mt-4 text-center italic">
-                                    Films where {member.name} had the largest score difference
-                                    (magnitude) from the club average.
-                                </p>
                             </AccentCard>
-                        </div>
-                    )}
-                    {!hasEnoughControversialFilms && hasStats && (
-                        <div className="lg:col-span-1 hidden lg:block"></div>
-                    )}
-                </div>
-            )}
+                        )}
+                    </div>
+                )}
 
-            {/* Loads the closet picks file and this member's watch log on its
-                own, and renders nothing until both are in or for a member
-                with no guest sharing two of their favorites. */}
-            <ProfileClosetTaste memberName={member.name} />
+                {/* Trophy Case Section */}
+                {allFilms && member.name && (
+                    <ProfileTrophyGallery memberName={member.name} films={allFilms} />
+                )}
 
-            {reviewBlurbs.length > 0 && (
-                <AccentCard className="mb-12">
-                    <h4 className="text-xl font-bold text-slate-100 mb-6 border-b border-slate-700/60 pb-3">
-                        In Their Own Words
-                    </h4>
-                    <div className="space-y-5">
-                        {displayedBlurbs.map((blurbItem) => (
-                            <div
-                                key={blurbItem.filmId}
-                                className="pt-5 border-t border-slate-700/60 first:pt-0 first:border-t-0"
-                            >
+                {reviewBlurbs.length > 0 && (
+                    <AccentCard>
+                        <SectionHeader
+                            as="h2"
+                            title="In Their Own Words"
+                            aside={
+                                <span className={sectionMetaClass}>
+                                    {reviewBlurbs.length} review
+                                    {reviewBlurbs.length !== 1 ? 's' : ''}
+                                </span>
+                            }
+                        />
+                        {/* The rows pad themselves, so each one's art has room
+                            to fade out above and below; the first and last are
+                            pulled in to sit on the head and the toggle. */}
+                        <div className="-my-5 divide-y divide-slate-700/40">
+                            {displayedBlurbs.map((blurbItem) => (
                                 <ProfileBlurbItem
+                                    key={blurbItem.filmId}
                                     blurbItem={blurbItem}
                                     maxRating={MAX_RATING_DISPLAY}
                                 />
-                            </div>
-                        ))}
-                    </div>
-                    {needsBlurbsSectionExpansion && (
-                        <div className="mt-6 text-center border-t border-slate-700/60 pt-4">
-                            <Button
-                                onClick={toggleBlurbsSectionExpanded}
-                                variant="link"
-                                aria-expanded={isBlurbsSectionExpanded}
-                            >
-                                {isBlurbsSectionExpanded ? (
-                                    <>
-                                        {' '}
-                                        Show Fewer Reviews{' '}
-                                        <ChevronUpIcon className="h-4 w-4" />{' '}
-                                    </>
-                                ) : (
-                                    <>
-                                        {' '}
-                                        Show More Reviews{' '}
-                                        <ChevronDownIcon className="h-4 w-4" />{' '}
-                                    </>
-                                )}
-                            </Button>
+                            ))}
                         </div>
-                    )}
-                </AccentCard>
-            )}
+                        {needsBlurbsSectionExpansion && (
+                            <ExpandToggle
+                                expanded={isBlurbsSectionExpanded}
+                                onToggle={toggleBlurbsSectionExpanded}
+                                more="Show More Reviews"
+                                less="Show Fewer Reviews"
+                                className="mt-6"
+                            />
+                        )}
+                    </AccentCard>
+                )}
 
-            {/* Trophy Case Section */}
-            {allFilms && member.name && (
-                <ProfileTrophyGallery memberName={member.name} films={allFilms} />
-            )}
+                {/* Loads the closet picks file and this member's watch log on
+                    its own, and renders nothing until both are in or for a
+                    member with no guest sharing two of their favorites. */}
+                <ProfileClosetTaste memberName={member.name} />
 
-            {topRatedFilms.length > 0 && (
-                <div className="mb-12 mt-8">
-                    <FilmList
-                        films={topRatedFilms}
-                        title={`Top ${topRatedFilms.length} Rated Film${topRatedFilms.length !== 1 ? 's' : ''} by ${member.name}`}
-                    />
-                </div>
-            )}
+                {topRatedFilms.length > 0 && (
+                    <FilmList films={topRatedFilms} title="Top Rated" headingStyle="section" />
+                )}
 
-            {selectedFilms.length > 0 ? (
-                <div className="mb-12 mt-8">
-                    <FilmList films={selectedFilms} title={`Films Selected by ${member.name}`} />
-                </div>
-            ) : (
-                (!currentUserStats ||
-                    currentUserStats.totalSelections === null ||
-                    currentUserStats.totalSelections < 0) && (
-                    <div className="text-center py-8 text-slate-400 italic mt-8">
-                        {member.name} hasn't selected any films yet.
-                    </div>
-                )
-            )}
+                {selectedFilms.length > 0 ? (
+                    <FilmList films={selectedFilms} title="Club Picks" headingStyle="section" />
+                ) : (
+                    (!currentUserStats ||
+                        currentUserStats.totalSelections === null ||
+                        currentUserStats.totalSelections < 0) && (
+                        <p className="text-center italic text-slate-400">
+                            {member.name} hasn't selected any films yet.
+                        </p>
+                    )
+                )}
+            </div>
         </PageLayout>
     );
 };

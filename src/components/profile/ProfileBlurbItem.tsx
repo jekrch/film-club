@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import React from 'react';
 import CollapsibleContent from '../common/CollapsableContent';
 import Markdown from '../common/Markdown';
+import RowFrameWash from '../common/RowFrameWash';
+import { clubFilmFrameImage } from '../../utils/frameSources';
 
 export interface ProfileReviewBlurb {
     filmId: string;
@@ -20,8 +22,12 @@ interface ProfileBlurbItemProps {
 
 const ProfileBlurbItem: React.FC<ProfileBlurbItemProps> = ({ blurbItem, maxRating }) => {
     return (
-        <div className="flex items-stretch space-x-4">
-            <Link to={`/films/${blurbItem.filmId}`} className="flex-shrink-0 w-20 block">
+        // An open row with the film's art leaning into the room the excerpt
+        // leaves on the right, as the log's reviews have it. `relative` is the
+        // wash's doing; the row's contents are `relative` to paint over it.
+        <div className="group relative flex items-stretch gap-4 py-5">
+            <RowFrameWash image={clubFilmFrameImage(blurbItem.filmId)} variant="open" leanRight />
+            <Link to={`/films/${blurbItem.filmId}`} className="relative flex-shrink-0 w-20 block">
                 {' '}
                 {/* Ensure Link can take full height */}
                 <img
@@ -36,7 +42,7 @@ const ProfileBlurbItem: React.FC<ProfileBlurbItemProps> = ({ blurbItem, maxRatin
                 />
             </Link>
 
-            <div className="flex-1 min-w-0 py-0.5">
+            <div className="relative flex-1 min-w-0 py-0.5">
                 <div className="flex justify-between items-baseline mb-1 flex-wrap gap-x-2">
                     <div className="flex flex-col min-w-0 mr-2 flex-grow">
                         <Link to={`/films/${blurbItem.filmId}`} className="truncate">
@@ -61,7 +67,7 @@ const ProfileBlurbItem: React.FC<ProfileBlurbItemProps> = ({ blurbItem, maxRatin
                     )}
                 </div>
 
-                <div className="mt-2 border-l-2 border-slate-500/50 pl-3">
+                <div className="mt-2 max-w-3xl border-l-2 border-slate-500/50 pl-3">
                     <CollapsibleContent
                         buttonSize="sm"
                         lineClamp={3}

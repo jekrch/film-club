@@ -11,6 +11,7 @@ import {
 
 import AccentCard from '../common/AccentCard';
 import Button from '../common/Button';
+import SectionHeader from '../common/SectionHeader';
 import ImageUrlPreview from '../common/ImageUrlPreview';
 import FilmSearchPicker from '../films/FilmSearchPicker';
 import { putProfile, putProfileImage } from '../../api/clubApi';
@@ -319,23 +320,25 @@ const ProfileEditor: React.FC<ProfileEditorProps> = ({ member, profileLoading, o
 
     return (
         <AccentCard className="mb-12">
-            <div className="mb-6 flex items-center gap-3">
-                <h4 className="text-xl font-bold text-slate-100">
-                    {signedInAs?.toLowerCase() === member.name.toLowerCase()
+            <SectionHeader
+                as="h2"
+                title={
+                    signedInAs?.toLowerCase() === member.name.toLowerCase()
                         ? 'Your profile'
-                        : `${member.name}'s profile`}
-                </h4>
-                <span className="h-px flex-grow bg-slate-700/60" />
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => setOpen(false)}
-                    aria-label="Close the profile editor"
-                >
-                    <XMarkIcon className="h-4 w-4" aria-hidden="true" />
-                </Button>
-            </div>
+                        : `${member.name}'s profile`
+                }
+                aside={
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => setOpen(false)}
+                        aria-label="Close the profile editor"
+                    >
+                        <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                }
+            />
 
             <div className="space-y-5">
                 <div>

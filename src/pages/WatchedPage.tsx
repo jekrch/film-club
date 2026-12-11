@@ -5,6 +5,7 @@ import { ChevronLeftIcon } from '@heroicons/react/24/outline';
 import PageLayout from '../components/layout/PageLayout';
 import HeroBanner from '../components/common/HeroBanner';
 import AccentCard from '../components/common/AccentCard';
+import { sectionTitleClass } from '../components/common/SectionHeader';
 import Button from '../components/common/Button';
 import CircularImage from '../components/common/CircularImage';
 import ErrorDisplay from '../components/common/ErrorDisplay';
@@ -328,13 +329,13 @@ const WatchedPage: React.FC = () => {
                 <div className={RAIL_LAYOUT_CLASS}>
                     <div className="min-w-0">
                         <div className="mb-6 flex items-center gap-3">
-                            <h4 className="text-xl font-bold text-slate-100">
+                            <h2 className={sectionTitleClass}>
                                 {loading
                                     ? 'Films'
                                     : filtered
                                       ? `${listed.length} of ${entries.length} Films`
                                       : `${entries.length} Film${entries.length !== 1 ? 's' : ''}`}
-                            </h4>
+                            </h2>
                             {filtered && (
                                 <Button
                                     variant="link"
