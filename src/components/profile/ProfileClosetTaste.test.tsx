@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 import ProfileClosetTaste from './ProfileClosetTaste';
@@ -83,8 +83,7 @@ describe('ProfileClosetTaste', () => {
         expect(
             screen.getByText(
                 (_, el) =>
-                    el?.tagName === 'P' &&
-                    el.textContent === '3 picks in common · 1 in a box set · Feb 2018'
+                    el?.tagName === 'P' && el.textContent === '3 picks in common · 1 in a box set'
             )
         ).toBeInTheDocument();
     });
@@ -98,9 +97,12 @@ describe('ProfileClosetTaste', () => {
         // picks, shares the member's higher scores.
         const guests = screen.getAllByRole('heading', { level: 5 }).map((h) => h.textContent);
         expect(guests).toEqual(['Isaac Mizrahi', 'Joanna Hogg']);
+        // Hogg's tile: dated in its head, two picks left in common.
+        const hogg = screen.getByRole('heading', { level: 5, name: 'Joanna Hogg' }).closest('li')!;
+        expect(within(hogg).getByText('Feb 2018')).toBeInTheDocument();
         expect(
-            screen.getByText(
-                (_, el) => el?.tagName === 'P' && el.textContent === '2 picks in common · Feb 2018'
+            within(hogg).getByText(
+                (_, el) => el?.tagName === 'P' && el.textContent === '2 picks in common'
             )
         ).toBeInTheDocument();
     });

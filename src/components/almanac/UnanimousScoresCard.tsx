@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import Button from '../common/Button';
 import { useNavigate } from 'react-router-dom';
-import { FilmIcon, ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/outline';
+import { FilmIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
+import Collapse from '../common/Collapse';
+import RowFrameWash from '../common/RowFrameWash';
+import { clubFilmFrameImage } from '../../utils/frameSources';
 import AccentCard from '../common/AccentCard';
+import SectionHeader, { sectionMetaClass } from '../common/SectionHeader';
 import { UnanimousScoresData } from '../../hooks/useUnanimousScores';
 
 interface UnanimousScoresCardProps {
@@ -16,12 +20,6 @@ const getScoreColorClass = (score: number): string => {
     if (score >= 5) return 'text-yellow-300';
     if (score >= 3) return 'text-orange-300';
     return 'text-red-300';
-};
-
-const getScoreBgClass = (score: number): string => {
-    if (score >= 9) return 'bg-jade-400/[0.14]';
-    if (score >= 7) return 'bg-jade-400/[0.08]';
-    return 'bg-slate-700/25';
 };
 
 const stripLeadingArticle = (title: string): string => {
@@ -42,16 +40,17 @@ const UnanimousScoreItem: React.FC<UnanimousScoreItemProps> = ({
     onFilmClick,
 }) => {
     const { score, films, namesakeFilm } = data;
+    const hasMore = films.length > 1;
 
     return (
-        // Clickable, so it stays a card, tinted by its score: same radius and
-        // border as the rest of the site's clickable rows.
-        <div
-            className={`p-3 ${getScoreBgClass(score)} rounded-xl border border-slate-600/30 transition-colors`}
-        >
-            {/* Main namesake row */}
+        // The profile's film rows' shell (ControversialFilmItem): a quiet tile
+        // with the film's still washed in from the right, brightening on hover.
+        // `overflow-hidden` clips the wash to the tile's corners.
+        <div className="overflow-hidden rounded-xl border border-slate-600/30 bg-slate-700/25 transition-colors duration-200 hover:border-blue-400/30">
+            {/* The namesake row. The wash is its own, not the tile's, so it holds
+                its crop when the tile opens out below. */}
             <div
-                className="flex items-center space-x-3 cursor-pointer group"
+                className="group relative flex cursor-pointer items-center gap-3.5 p-3 transition-colors duration-200 hover:bg-slate-700/20"
                 onClick={() => onFilmClick(namesakeFilm.imdbID)}
                 role="button"
                 tabIndex={0}
@@ -60,100 +59,107 @@ const UnanimousScoreItem: React.FC<UnanimousScoreItemProps> = ({
                 }}
                 title={`View ${namesakeFilm.title}`}
             >
-                {/* Film poster */}
+                <RowFrameWash image={clubFilmFrameImage(namesakeFilm.imdbID)} />
+
                 {namesakeFilm.poster && namesakeFilm.poster !== 'N/A' ? (
                     <img
                         src={namesakeFilm.poster}
                         alt={`${namesakeFilm.title} poster`}
-                        className="w-10 h-14 object-cover rounded flex-shrink-0 shadow-sm group-hover:shadow-md transition-shadow"
+                        className="relative h-14 w-10 flex-shrink-0 rounded object-cover shadow-sm shadow-black/40 ring-1 ring-slate-600/40"
                     />
                 ) : (
-                    <div className="w-10 h-14 bg-slate-700/50 rounded flex-shrink-0 flex items-center justify-center">
+                    <div
+                        className="relative flex h-14 w-10 flex-shrink-0 items-center justify-center rounded bg-slate-700/50"
+                        aria-hidden="true"
+                    >
                         <FilmIcon className="h-5 w-5 text-slate-500" />
                     </div>
                 )}
 
-                {/* Score badge */}
                 <div
-                    className={`font-serif text-3xl leading-none tabular-nums ${getScoreColorClass(score)} w-8 text-center flex-shrink-0`}
+                    className={`relative w-8 flex-shrink-0 text-center font-serif text-3xl leading-none tabular-nums ${getScoreColorClass(score)}`}
                 >
                     {score}
                 </div>
 
-                {/* Title and info */}
-                <div className="flex-grow min-w-0">
-                    <p className="text-sm font-medium text-slate-200 group-hover:text-slate-100 truncate">
+                <div className="relative min-w-0 flex-grow">
+                    <p className="truncate text-sm font-medium text-slate-200 transition-colors group-hover:text-slate-100">
                         A "{stripLeadingArticle(namesakeFilm.title)}"
                     </p>
                     <p className="mt-0.5 text-[11px] uppercase tracking-[0.14em] text-slate-500">
                         {namesakeFilm.year}
-                        {films.length > 1 && ` · ${films.length} films`}
+                        {hasMore && ` · ${films.length} films`}
                     </p>
                 </div>
 
-                {/* Expand button (if more than 1 film) */}
-                {films.length > 1 && (
+                {hasMore && (
                     <Button
                         onClick={(e) => onToggleExpand(score, e)}
                         variant="ghost"
                         size="xs"
-                        className="flex-shrink-0"
+                        className="relative flex-shrink-0"
                         title={isExpanded ? 'Collapse' : 'Show all films'}
+                        aria-expanded={isExpanded}
                     >
-                        {isExpanded ? (
-                            <ChevronUpIcon className="w-4 h-4" />
-                        ) : (
-                            <ChevronDownIcon className="w-4 h-4" />
-                        )}
+                        <ChevronDownIcon
+                            className={`h-4 w-4 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}
+                        />
                     </Button>
                 )}
             </div>
 
-            {/* Expanded list */}
-            {isExpanded && films.length > 1 && (
-                <div className="mt-3 pt-3 border-t border-slate-700/60 space-y-2">
-                    {films.map(({ film, watchDate }) => (
-                        <div
-                            key={film.imdbID}
-                            className="flex items-center space-x-2 p-2 rounded-lg hover:bg-slate-700/45 cursor-pointer transition-colors ml-1"
-                            onClick={() => onFilmClick(film.imdbID)}
-                            role="button"
-                            tabIndex={0}
-                            onKeyPress={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') onFilmClick(film.imdbID);
-                            }}
-                        >
-                            {film.poster && film.poster !== 'N/A' ? (
-                                <img
-                                    src={film.poster}
-                                    alt={`${film.title} poster`}
-                                    className="w-7 h-10 object-cover rounded flex-shrink-0"
-                                />
-                            ) : (
-                                <div className="w-7 h-10 bg-slate-700/50 rounded flex-shrink-0 flex items-center justify-center">
-                                    <FilmIcon className="h-3 w-3 text-slate-500" />
-                                </div>
-                            )}
-                            <div className="flex-grow min-w-0">
-                                <p className="text-xs text-slate-300 truncate">{film.title}</p>
+            {/* Every film given the score, opened and closed on the site's
+                collapse rather than snapping in. */}
+            {hasMore && (
+                <Collapse open={isExpanded}>
+                    <div className="mx-3 space-y-1 border-t border-slate-700/60 py-2">
+                        {films.map(({ film, watchDate }) => (
+                            <div
+                                key={film.imdbID}
+                                className="flex cursor-pointer items-center gap-2.5 rounded-lg p-1.5 transition-colors hover:bg-slate-700/45"
+                                onClick={() => onFilmClick(film.imdbID)}
+                                role="button"
+                                tabIndex={0}
+                                onKeyPress={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ')
+                                        onFilmClick(film.imdbID);
+                                }}
+                            >
+                                {film.poster && film.poster !== 'N/A' ? (
+                                    <img
+                                        src={film.poster}
+                                        alt={`${film.title} poster`}
+                                        className="h-10 w-7 flex-shrink-0 rounded object-cover ring-1 ring-slate-600/40"
+                                    />
+                                ) : (
+                                    <div className="flex h-10 w-7 flex-shrink-0 items-center justify-center rounded bg-slate-700/50">
+                                        <FilmIcon className="h-3 w-3 text-slate-500" />
+                                    </div>
+                                )}
+                                <p className="min-w-0 flex-grow truncate text-xs text-slate-300">
+                                    {film.title}
+                                </p>
+                                {watchDate && (
+                                    <span className="flex-shrink-0 text-[11px] uppercase tracking-[0.14em] tabular-nums text-slate-500">
+                                        {watchDate.toLocaleDateString('en-US', {
+                                            month: 'short',
+                                            year: '2-digit',
+                                        })}
+                                    </span>
+                                )}
                             </div>
-                            {watchDate && (
-                                <span className="text-xs text-slate-500 flex-shrink-0">
-                                    {watchDate.toLocaleDateString('en-US', {
-                                        month: 'short',
-                                        year: '2-digit',
-                                    })}
-                                </span>
-                            )}
-                        </div>
-                    ))}
-                </div>
+                        ))}
+                    </div>
+                </Collapse>
             )}
         </div>
     );
 };
 
-const UnanimousScoresCard: React.FC<UnanimousScoresCardProps> = ({ unanimousScores }) => {
+const UnanimousScoresCard: React.FC<UnanimousScoresCardProps> = ({
+    unanimousScores,
+    totalCount,
+}) => {
     const navigate = useNavigate();
     const [expandedScore, setExpandedScore] = useState<number | null>(null);
 
@@ -169,7 +175,7 @@ const UnanimousScoresCard: React.FC<UnanimousScoresCardProps> = ({ unanimousScor
     if (unanimousScores.length === 0) {
         return (
             <AccentCard>
-                <h4 className="mb-3 font-serif text-2xl italic text-slate-100">Unanimous Scores</h4>
+                <SectionHeader title="Unanimous Scores" />
                 <p className="text-sm text-slate-400 italic text-center py-4">
                     No unanimous scores found yet. Keep watching!
                 </p>
@@ -179,21 +185,20 @@ const UnanimousScoresCard: React.FC<UnanimousScoresCardProps> = ({ unanimousScor
 
     return (
         <AccentCard>
-            {/* Serif italic like the page's section heads, kept inside the
-                card because this one is a card of its own. */}
-            <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h4 className="font-serif text-2xl italic text-slate-100">Unanimous Scores</h4>
-                <span className="h-px flex-grow self-center bg-slate-700/60" aria-hidden="true" />
-            </div>
-            {/* <p className="text-xs text-slate-500 mb-2">
-                <span className="text-slate-400">{totalCount}</span> films across{' '}
-                <span className="text-slate-400">{unanimousScores.length}</span> rating{unanimousScores.length !== 1 ? 's' : ''}
-            </p> */}
-            <p className="text-xs text-slate-400 mb-4 italic">
-                When we all agree, the first film becomes the namesake for that score.
-            </p>
+            <SectionHeader
+                title="Unanimous Scores"
+                description="When we all agree, the first film becomes the namesake for that score."
+                aside={
+                    <span className={sectionMetaClass}>
+                        <span className="mr-1 font-serif text-sm normal-case tracking-normal tabular-nums text-slate-300">
+                            {totalCount}
+                        </span>
+                        film{totalCount !== 1 ? 's' : ''}
+                    </span>
+                }
+            />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {unanimousScores.map((data) => (
                     <UnanimousScoreItem
                         key={data.score}

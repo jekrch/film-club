@@ -328,6 +328,16 @@ body {
     background: var(--color-slate-500);
 }
 
+/* No scrollbar at all, for a short strip that scrolls sideways on a phone
+   (the almanac's segmented controls), where a rail under it reads as clutter
+   and a half-cut last option already says there is more. */
+.scrollbar-none {
+    scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+    display: none;
+}
+
 /* The retrospective's slides: a translucent thumb with no track, so a slide
    that scrolls shows it faintly over the art behind rather than as a grey
    rail. */
@@ -676,6 +686,31 @@ body {
     @media (prefers-reduced-motion: reduce) {
         .animate-height {
             transition: none;
+        }
+    }
+
+    /* Text that changes with a control, keyed so each new value replays this:
+       the almanac's chart titles, counts and hints as the chart is switched.
+       It settles in step with the chart below (ChartSwap), a shorter way. */
+    .animate-swap-in {
+        animation: swap-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes swap-in {
+        from {
+            opacity: 0;
+            transform: translateY(4px);
+            filter: blur(3px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+            filter: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .animate-swap-in {
+            animation: fade-in 200ms ease-out both;
         }
     }
 
