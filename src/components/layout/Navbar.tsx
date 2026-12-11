@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useState, type FC } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type FC,
+    type RefObject,
+} from 'react';
 import { motion } from 'framer-motion';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
@@ -24,19 +32,106 @@ const links = [
  * hairline beneath it rather than a filled pill.
  *
  * The type echoes the `chip` button variant and the detail page's field labels
- * (`uppercase tracking-[0.15em]`), and the underline echoes the h-px section
+ * (`uppercase tracking-[0.15em]`), and the hairline echoes the h-px section
  * rules there — so the nav belongs to the same system as the cards below it
  * instead of introducing a third idiom. `space-x-7` on the row, because
  * letterspaced caps need more air between them than sentence case does.
+ *
+ * The hairline itself isn't drawn here: it's one shared {@link NavIndicator}
+ * that glides to whichever link is current.
  */
 const desktopLink = ({ isActive }: { isActive: boolean }) =>
     classNames(
-        'relative px-1 py-2 text-[11px] font-medium uppercase tracking-[0.15em] transition-colors duration-200',
-        'after:absolute after:inset-x-0 after:-bottom-px after:h-px after:transition-colors after:duration-200',
-        isActive
-            ? 'text-slate-100 after:bg-blue-400/60'
-            : 'text-slate-400 hover:text-slate-100 after:bg-transparent'
+        'relative px-1 py-2 text-[11px] font-medium uppercase tracking-[0.15em] transition-colors duration-300',
+        isActive ? 'text-slate-100' : 'text-slate-400 hover:text-slate-100'
     );
+
+interface IndicatorBox {
+    x: number;
+    width: number;
+    top: number;
+    visible: boolean;
+    /** Move without gliding: first paint, a resize, or reappearing from hidden. */
+    instant: boolean;
+}
+
+/**
+ * The current-page hairline, as one element that travels between links rather
+ * than one per link fading in and out, so a navigation reads as a single
+ * movement across the nav.
+ *
+ * Positioned by measuring the link NavLink marks `aria-current="page"`, and
+ * moved purely by transform (a 1px line scaled to the link's width) on a CSS
+ * transition, so the compositor runs it: a heavy page mounting underneath, the
+ * almanac's charts say, can't stall the glide the way a JS-driven animation
+ * would be. Within the row, too, so ScrollToTop can't drag it off course. The
+ * curve and duration are `page-enter`'s, so the hairline lands with the page.
+ *
+ * On a page no link owns (a profile, say) it fades where it stands, and coming
+ * back it fades in at its destination instead of sliding in from a stale spot.
+ */
+const NavIndicator: FC<{ row: RefObject<HTMLDivElement | null>; pathname: string }> = ({
+    row,
+    pathname,
+}) => {
+    const [box, setBox] = useState<IndicatorBox>({
+        x: 0,
+        width: 0,
+        top: 0,
+        visible: false,
+        instant: true,
+    });
+
+    const measure = useCallback(
+        (instant: boolean) => {
+            const active = row.current?.querySelector<HTMLElement>('a[aria-current="page"]');
+            setBox((prev) =>
+                active
+                    ? {
+                          x: active.offsetLeft,
+                          width: active.offsetWidth,
+                          top: active.offsetTop + active.offsetHeight,
+                          visible: true,
+                          instant: instant || !prev.visible,
+                      }
+                    : { ...prev, visible: false, instant: true }
+            );
+        },
+        [row]
+    );
+
+    // Layout effect: measure before paint, so the glide starts on the same frame
+    // the new page does.
+    useLayoutEffect(() => measure(false), [measure, pathname]);
+
+    // Webfonts swapping in and breakpoint changes shift the links; follow them
+    // without a glide. (jsdom has no ResizeObserver.)
+    useEffect(() => {
+        const element = row.current;
+        if (!element || typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() => measure(true));
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, [measure, row]);
+
+    return (
+        <span
+            aria-hidden="true"
+            className={classNames(
+                'pointer-events-none absolute left-0 h-px w-px origin-left bg-blue-400/60',
+                'transition-[transform,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                box.instant ? 'duration-[0ms,250ms]' : 'duration-[420ms,250ms]',
+                box.visible ? 'opacity-100' : 'opacity-0'
+            )}
+            // margin: 0 against the row's space-x, which would offset an absolute child.
+            style={{
+                top: box.top,
+                margin: 0,
+                transform: `translateX(${box.x}px) scaleX(${box.width})`,
+            }}
+        />
+    );
+};
 
 /**
  * Mobile nav item. An underline reads as an afterthought on a full-width row,
@@ -94,6 +189,8 @@ const Navbar = () => {
     const { pathname } = useLocation();
     useEffect(() => setIsSearchOpen(false), [pathname]);
 
+    const desktopRow = useRef<HTMLDivElement>(null);
+
     return (
         // Transparent, separated from the page by a hairline rather than by a bar
         // of colour — the same way cards are defined by their edge.
@@ -114,7 +211,7 @@ const Navbar = () => {
               air than the links give each other, so it reads as a separate
               thing rather than a fifth destination. */}
                     <div className="hidden md:flex ml-10 items-center gap-8">
-                        <div className="flex items-baseline space-x-7">
+                        <div ref={desktopRow} className="relative flex items-baseline space-x-7">
                             {links.map((link) => (
                                 <NavLink
                                     key={link.to}
@@ -125,6 +222,7 @@ const Navbar = () => {
                                     {link.label}
                                 </NavLink>
                             ))}
+                            <NavIndicator row={desktopRow} pathname={pathname} />
                         </div>
                         <div className="flex items-center gap-5">
                             <SearchTrigger onOpen={openSearch} className="-m-1.5 p-1.5" />
