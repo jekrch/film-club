@@ -1,0 +1,42 @@
+#!/bin/sh
+# Formats what is being committed, so a commit can't fail CI's format check,
+# which is what most failed CI runs used to be.
+#
+# A file staged whole is rewritten and staged again. A file that also has
+# unstaged changes is only checked, since rewriting it would stage the rest of
+# its edits along with it. Files Prettier ignores (`.prettierignore`, such as
+# the worker-written JSON under src/assets) or can't parse are left alone.
+#
+# Installed by `bun install` (the `prepare` script). Skip it once with
+# `git commit --no-verify`.
+
+prettier=node_modules/.bin/prettier
+if [ ! -x "$prettier" ]; then
+    echo "pre-commit: Prettier isn't installed, so nothing was formatted. Run bun install." >&2
+    exit 0
+fi
+
+whole=$(mktemp)
+partial=$(mktemp)
+trap 'rm -f "$whole" "$partial"' EXIT
+
+git diff --cached --name-only --diff-filter=ACMR | while IFS= read -r file; do
+    if git diff --quiet -- "$file"; then
+        printf '%s\n' "$file" >> "$whole"
+    else
+        printf '%s\n' "$file" >> "$partial"
+    fi
+done
+
+if [ -s "$whole" ]; then
+    tr '\n' '\0' < "$whole" | xargs -0 "$prettier" --write --ignore-unknown --log-level warn || exit 1
+    tr '\n' '\0' < "$whole" | xargs -0 git add --
+fi
+
+if [ -s "$partial" ]; then
+    if ! tr '\n' '\0' < "$partial" | xargs -0 "$prettier" --check --ignore-unknown --log-level warn; then
+        echo "pre-commit: the files above are partly staged and not formatted." >&2
+        echo "Run bun run format, stage them again, and commit." >&2
+        exit 1
+    fi
+fi

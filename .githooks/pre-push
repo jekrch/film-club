@@ -1,0 +1,31 @@
+#!/bin/sh
+# Typechecks the commit being pushed, so a push can't fail CI's typecheck or
+# the deploy's build.
+#
+# The commit, not the working tree: a commit that leaves out a file it depends
+# on typechecks fine next to the uncommitted file and fails in CI. So when the
+# tree has changes, the check runs in a throwaway worktree of HEAD that
+# borrows this one's node_modules.
+#
+# About ten seconds. Installed by `bun install` (the `prepare` script). Skip it
+# once with `git push --no-verify`.
+
+root=$(git rev-parse --show-toplevel)
+cd "$root" || exit 1
+
+if [ ! -d node_modules ]; then
+    echo "pre-push: no node_modules, so nothing was typechecked. Run bun install." >&2
+    exit 0
+fi
+
+if git diff --quiet HEAD -- && [ -z "$(git ls-files --others --exclude-standard)" ]; then
+    echo "pre-push: typechecking..."
+    exec bun run --silent typecheck
+fi
+
+tmp=$(mktemp -d)
+trap 'git worktree remove --force "$tmp" >/dev/null 2>&1; rm -rf "$tmp"' EXIT
+git worktree add --detach --quiet "$tmp" HEAD || exit 1
+ln -s "$root/node_modules" "$tmp/node_modules"
+echo "pre-push: typechecking HEAD without uncommitted changes..."
+cd "$tmp" && bun run --silent typecheck

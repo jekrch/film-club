@@ -109,4 +109,6 @@ The **Sync Criterion Closet picks** workflow runs every Monday and can be trigge
 
 For code changes, branch from `main`, make your changes, and open a pull request. Merged changes are deployed by the Deploy to GitHub Pages workflow.
 
+`bun install` also installs two git hooks from `.githooks/`. Before each commit, Prettier formats the staged files. Before each push, the pushed commit is typechecked. Those two checks are what failed most CI runs. Skip either once with `--no-verify`.
+
 Content changes (films, ratings, member info) should go through the site as described in [Managing Content](#managing-content) rather than through code.
