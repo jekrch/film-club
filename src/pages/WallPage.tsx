@@ -6,6 +6,7 @@ import PageLayout from '../components/layout/PageLayout';
 import CorinthianPillar from '../components/layout/CorinthianPillar';
 import HeroBanner from '../components/common/HeroBanner';
 import AccentCard from '../components/common/AccentCard';
+import { sectionTitleClass } from '../components/common/SectionHeader';
 import Button from '../components/common/Button';
 import WallEventRow from '../components/wall/WallEventRow';
 import LogFilmDialog from '../components/wall/LogFilmDialog';
@@ -419,11 +420,11 @@ const WallPage: React.FC = () => {
                     <div className={RAIL_LAYOUT_CLASS}>
                         <div className="min-w-0">
                             <div className="mb-6 flex flex-wrap items-center gap-3">
-                                <h4 className="text-xl font-bold text-slate-100">
+                                <h2 className={sectionTitleClass}>
                                     {loadingLogs
                                         ? 'Events'
                                         : `${total} Event${total !== 1 ? 's' : ''}`}
-                                </h4>
+                                </h2>
                                 <span className="h-px flex-grow bg-slate-700/60" />
                                 {/* At the end of the count's rule rather than among the
                                     filters: on a phone the filters take a line of their

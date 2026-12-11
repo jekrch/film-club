@@ -28,7 +28,7 @@ const SPEAKER =
  */
 const InterviewItem: React.FC<InterviewItemProps> = ({ question, answer, speaker }) => {
     return (
-        <div className="space-y-3 py-6">
+        <div className="space-y-3 py-6 first:pt-0 last:pb-0">
             <div className={ROW}>
                 <span className={`${SPEAKER} text-slate-500`} aria-hidden="true">
                     Q.

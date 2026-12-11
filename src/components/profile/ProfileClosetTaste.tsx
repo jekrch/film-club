@@ -6,6 +6,7 @@ import { PlayIcon } from '@heroicons/react/24/solid';
 import AccentCard from '../common/AccentCard';
 import AnimatedHeight from '../common/AnimatedHeight';
 import BoxSetToggle from '../common/BoxSetToggle';
+import SectionHeader from '../common/SectionHeader';
 import TrailerModal from '../common/TrailerModal';
 import { closetPosterMotion, closetRowMotion } from '../common/closetMotion';
 import { findFilmSummary } from '../../api/filmSummaries';
@@ -71,7 +72,7 @@ const ProfileClosetTaste: React.FC<ProfileClosetTasteProps> = ({ memberName }) =
     const matches = countBoxSets ? withSets : direct;
 
     return (
-        <AccentCard className="mb-12">
+        <AccentCard>
             <MotionConfig reducedMotion="user">
                 {playing?.youtubeKey && (
                     <TrailerModal
@@ -83,19 +84,16 @@ const ProfileClosetTaste: React.FC<ProfileClosetTasteProps> = ({ memberName }) =
                     />
                 )}
 
-                <div className="mb-1 flex items-center gap-x-3">
-                    <h4 className="text-xl font-bold text-slate-100">Kindred Closets</h4>
-                    <span className="h-px flex-grow bg-slate-700/60" />
-                </div>
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                    <p className="text-sm text-slate-400">
-                        Criterion Closet guests who walked out with the most films {memberName} gave
-                        a {CLOSET_TASTE_MIN_SCORE} or better.
-                    </p>
-                    {hasBoxSets && (
-                        <BoxSetToggle checked={countBoxSets} onChange={setCountBoxSets} />
-                    )}
-                </div>
+                <SectionHeader
+                    as="h2"
+                    title="Kindred Closets"
+                    aside={
+                        hasBoxSets && (
+                            <BoxSetToggle checked={countBoxSets} onChange={setCountBoxSets} />
+                        )
+                    }
+                    description={`Criterion Closet guests who walked out with the most films ${memberName} gave a ${CLOSET_TASTE_MIN_SCORE} or better.`}
+                />
 
                 {/* Flipping the switch re-sorts in place: see closetMotion. */}
                 <AnimatedHeight>
@@ -108,7 +106,7 @@ const ProfileClosetTaste: React.FC<ProfileClosetTasteProps> = ({ memberName }) =
                             No guest took two of them on their own.
                         </motion.p>
                     )}
-                    <ul className="relative divide-y divide-slate-700/60">
+                    <ul className="relative divide-y divide-slate-700/40">
                         <AnimatePresence initial={false} mode="popLayout">
                             {matches.map((match) => (
                                 <motion.li

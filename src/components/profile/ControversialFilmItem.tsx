@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { FilmIcon } from '@heroicons/react/24/outline';
 import { ControversialFilm } from '../../utils/statUtils';
 import { getRatingColorClass } from '../../utils/ratingUtils';
+import { clubFilmFrameImage } from '../../utils/frameSources';
+import RowFrameWash from '../common/RowFrameWash';
 
 /**
  * Props for the ControversialFilmItem component.
@@ -43,7 +45,10 @@ const ControversialFilmItem: React.FC<ControversialFilmItemProps> = ({ film }) =
 
     return (
         <div
-            className="flex items-center gap-3.5 rounded-xl border border-slate-600/30 bg-slate-700/25 p-3 transition-colors duration-200 hover:border-amber-400/30 hover:bg-slate-700/45 cursor-pointer"
+            // `relative` and `overflow-hidden` are the wash's doing, as on the
+            // profile's list and watch rows; the children below are `relative`
+            // so they paint over it.
+            className="group relative flex items-center gap-3.5 overflow-hidden rounded-xl border border-slate-600/30 bg-slate-700/25 p-3 transition-colors duration-200 hover:border-amber-400/30 hover:bg-slate-700/45 cursor-pointer"
             onClick={handleNavigate}
             title={`View ${film.title}`} // Tooltip for accessibility
             role="button" // Semantics for interaction
@@ -52,23 +57,25 @@ const ControversialFilmItem: React.FC<ControversialFilmItemProps> = ({ film }) =
                 if (e.key === 'Enter' || e.key === ' ') handleNavigate();
             }} // Keyboard interaction
         >
+            <RowFrameWash image={clubFilmFrameImage(film.filmId)} />
+
             {/* Display film poster or a placeholder */}
             {film.posterUrl && film.posterUrl !== 'N/A' ? (
                 <img
                     src={film.posterUrl}
                     alt={`${film.title} poster`}
-                    className="w-10 h-14 object-cover rounded flex-shrink-0 shadow-sm shadow-black/40 ring-1 ring-slate-600/40"
+                    className="relative w-10 h-14 object-cover rounded flex-shrink-0 shadow-sm shadow-black/40 ring-1 ring-slate-600/40"
                 />
             ) : (
                 <div
-                    className="w-10 h-14 bg-slate-700/50 rounded flex-shrink-0 flex items-center justify-center"
+                    className="relative w-10 h-14 bg-slate-700/50 rounded flex-shrink-0 flex items-center justify-center"
                     aria-hidden="true"
                 >
                     <FilmIcon className="h-6 w-6 text-slate-500" />
                 </div>
             )}
 
-            <div className="flex-grow min-w-0">
+            <div className="relative flex-grow min-w-0">
                 <div className="flex items-baseline justify-between gap-2">
                     <p className="text-sm font-medium text-slate-200 truncate" title={film.title}>
                         {film.title}

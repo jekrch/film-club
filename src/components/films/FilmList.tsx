@@ -3,6 +3,7 @@ import { Film } from '../../types/film';
 import FilmCard from './FilmCard';
 import Button from '../common/Button';
 import AllFilmsCard from './AllFilmsCard';
+import SectionHeader from '../common/SectionHeader';
 import { useViewSettings } from '../../contexts/ViewSettingsContext';
 import { Squares2X2Icon, RectangleGroupIcon, PhotoIcon } from '@heroicons/react/24/outline';
 
@@ -18,6 +19,14 @@ interface FilmListProps {
     appendAllFilmsCard?: boolean;
     layoutMode?: 'grid' | 'horizontal';
     hideSizeButtons?: boolean;
+    /**
+     * `section` heads the list like the page's other sections (see
+     * SectionHeader), with the view buttons at the end of its rule. For a page
+     * where the list is one section among several, such as a profile.
+     */
+    headingStyle?: 'default' | 'section';
+    /** The section head's size, with `headingStyle="section"`; see SectionHeader. */
+    headingSize?: 'sm' | 'md';
 }
 
 const FilmList: React.FC<FilmListProps> = ({
@@ -26,6 +35,8 @@ const FilmList: React.FC<FilmListProps> = ({
     appendAllFilmsCard = false,
     layoutMode = 'grid',
     hideSizeButtons = false,
+    headingStyle = 'default',
+    headingSize = 'md',
 }) => {
     const { cardSize: contextCardSize, setCardSize } = useViewSettings();
     const actualCardSize = hideSizeButtons ? 'compact' : contextCardSize;
@@ -43,47 +54,54 @@ const FilmList: React.FC<FilmListProps> = ({
     const gapClass = isPosterOnly ? 'gap-3 md:gap-4' : isCompact ? 'gap-3 md:gap-4' : 'gap-6';
     const hasContent = films.length > 0 || appendAllFilmsCard;
 
+    const sizeButtons = hideSizeButtons ? null : (
+        <div className="flex items-center space-x-2">
+            <Button
+                onClick={() => setCardSize('compact')}
+                variant="ghost"
+                title="Compact View"
+                aria-pressed={isCompact && !isPosterOnly}
+                className={isCompact && !isPosterOnly ? 'text-white' : undefined}
+            >
+                <RectangleGroupIcon className={iconClasses} />
+                <span className="sr-only">Compact View</span>
+            </Button>
+            <Button
+                onClick={() => setCardSize('standard')}
+                variant="ghost"
+                title="Standard View"
+                aria-pressed={!isCompact && !isPosterOnly}
+                className={!isCompact && !isPosterOnly ? 'text-white' : undefined}
+            >
+                <Squares2X2Icon className={iconClasses} />
+                <span className="sr-only">Standard View</span>
+            </Button>
+            <Button
+                onClick={() => setCardSize('poster')}
+                variant="ghost"
+                title="Poster View"
+                aria-pressed={isPosterOnly}
+                className={isPosterOnly ? 'text-white' : undefined}
+            >
+                <PhotoIcon className={iconClasses} />
+                <span className="sr-only">Poster View</span>
+            </Button>
+        </div>
+    );
+
     return (
-        <div className="py-4">
+        <div className={headingStyle === 'section' ? undefined : 'py-4'}>
             {/* Header Section */}
-            <div className="flex justify-between items-center mb-4">
-                {/* ... Title and Buttons ... */}
-                {title && <h2 className="text-lg font-bold text-slate-200 mr-3">{title}</h2>}
-                {!hideSizeButtons && (
-                    <div className="flex items-center space-x-2">
-                        <Button
-                            onClick={() => setCardSize('compact')}
-                            variant="ghost"
-                            title="Compact View"
-                            aria-pressed={isCompact && !isPosterOnly}
-                            className={isCompact && !isPosterOnly ? 'text-white' : undefined}
-                        >
-                            <RectangleGroupIcon className={iconClasses} />
-                            <span className="sr-only">Compact View</span>
-                        </Button>
-                        <Button
-                            onClick={() => setCardSize('standard')}
-                            variant="ghost"
-                            title="Standard View"
-                            aria-pressed={!isCompact && !isPosterOnly}
-                            className={!isCompact && !isPosterOnly ? 'text-white' : undefined}
-                        >
-                            <Squares2X2Icon className={iconClasses} />
-                            <span className="sr-only">Standard View</span>
-                        </Button>
-                        <Button
-                            onClick={() => setCardSize('poster')}
-                            variant="ghost"
-                            title="Poster View"
-                            aria-pressed={isPosterOnly}
-                            className={isPosterOnly ? 'text-white' : undefined}
-                        >
-                            <PhotoIcon className={iconClasses} />
-                            <span className="sr-only">Poster View</span>
-                        </Button>
-                    </div>
-                )}
-            </div>
+            {headingStyle === 'section' ? (
+                title && (
+                    <SectionHeader as="h2" title={title} aside={sizeButtons} size={headingSize} />
+                )
+            ) : (
+                <div className="flex justify-between items-center mb-4">
+                    {title && <h2 className="text-lg font-bold text-slate-200 mr-3">{title}</h2>}
+                    {sizeButtons}
+                </div>
+            )}
 
             {/* Film Content Section */}
             {!hasContent ? (

@@ -115,9 +115,7 @@ const AboutPage: React.FC = () => {
             <MemberSection title="Friends of the Club" members={friends} />
 
             <AccentCard>
-                <h2 className="text-xl font-bold text-slate-100 mb-5 border-b border-slate-700/60 pb-3">
-                    Data &amp; Attribution
-                </h2>
+                <SectionHeader title="Data & Attribution" />
                 <div className="flex flex-col sm:flex-row sm:items-center gap-5">
                     <a
                         href="https://www.themoviedb.org"

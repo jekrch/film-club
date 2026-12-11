@@ -237,17 +237,28 @@ const HomePage = () => {
                     totalRuntime={totalRuntimeString}
                 />
                 <OffDocketStrip notes={offDocket} />
-                {/* Film Lists Section */}
-                {recentClubPicks.length > 0 && (
-                    <FilmList
-                        films={recentClubPicks}
-                        title="Recent Club Picks"
-                        appendAllFilmsCard={true}
-                    />
-                )}
-                {topClubRatedFilms.length > 0 && (
-                    <FilmList films={topClubRatedFilms} title="Top Club Rated Films" />
-                )}
+                {/* Film Lists Section. Spaced here rather than by the lists:
+                    their section heads carry no padding of their own, so the
+                    gap above each is the page's to set. */}
+                <div className="mt-7 space-y-14">
+                    {recentClubPicks.length > 0 && (
+                        <FilmList
+                            films={recentClubPicks}
+                            title="Recent Club Picks"
+                            appendAllFilmsCard={true}
+                            headingStyle="section"
+                            headingSize="sm"
+                        />
+                    )}
+                    {topClubRatedFilms.length > 0 && (
+                        <FilmList
+                            films={topClubRatedFilms}
+                            title="Top Club Rated Films"
+                            headingStyle="section"
+                            headingSize="sm"
+                        />
+                    )}
+                </div>
                 {/* End Film Lists Section */}
             </div>
         </PageLayout>

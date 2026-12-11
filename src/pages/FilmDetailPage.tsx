@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { calculateClubAverage } from '../utils/ratingUtils';
 import FilmList from '../components/films/FilmList';
+import SectionHeader from '../components/common/SectionHeader';
 import PopcornRating from '../components/common/PopcornRating';
 import CreditsModal from '../components/common/CreditsModal';
 import TrailerModal from '../components/common/TrailerModal';
@@ -621,14 +622,8 @@ const FilmDetailPage = () => {
 
                     {film.movieClubInfo && (
                         <div className="mt-8 px-6 md:px-8">
-                            {/* Serif italic, like the profile's Interview head:
-                                    this is the club's own account of the film. */}
-                            <div className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                <h2 className="font-serif text-2xl italic text-slate-100">
-                                    Film Club Facts
-                                </h2>
-                                <span className="h-px flex-grow self-center bg-slate-700/60" />
-                            </div>
+                            {/* The club's own account of the film. */}
+                            <SectionHeader as="h2" title="Film Club Facts" />
                             <div className="md:flex md:justify-between md:items-start">
                                 <div className="flex-1 mb-6 md:mb-0 md:pr-6">
                                     {film.movieClubInfo.watchDate && (
@@ -908,10 +903,11 @@ const FilmDetailPage = () => {
                 </div>
 
                 {selectorName && filmsBySameSelector.length > 0 && (
-                    <div className="mb-12">
+                    <div className="mb-12 mt-16">
                         <FilmList
                             films={filmsBySameSelector}
                             title={`More Films Selected by ${capitalizeFirstLetter(selectorName)}`}
+                            headingStyle="section"
                         />
                     </div>
                 )}

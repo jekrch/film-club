@@ -145,12 +145,12 @@ const ProfileStatCard: React.FC<ProfileStatCardProps> = ({
                         aria-hidden="true"
                     />
                 )}
-                <h5
+                <h4
                     className="truncate text-[11px] font-medium uppercase tracking-[0.14em] text-slate-400"
                     title={label}
                 >
                     {label}
-                </h5>
+                </h4>
             </div>
 
             <div className="mt-3">

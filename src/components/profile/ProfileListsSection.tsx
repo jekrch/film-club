@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { PencilSquareIcon, PlusIcon, QueueListIcon } from '@heroicons/react/24/outline';
+import { PencilSquareIcon, PlusIcon } from '@heroicons/react/24/outline';
 
 import AccentCard from '../common/AccentCard';
 import RowFrameWash from '../common/RowFrameWash';
+import SectionHeader, { sectionActionClass, sectionMetaClass } from '../common/SectionHeader';
 import { useClubAuth } from '../../auth/GoogleAuth';
 import { FilmListDefinition } from '../../types/list';
 import { collectionFrameImage } from '../../utils/frameSources';
@@ -33,25 +34,26 @@ const ProfileListsSection: React.FC<ProfileListsSectionProps> = ({ lists, owner 
     if (lists.length === 0 && !canEdit) return null;
 
     return (
-        <AccentCard className="mb-12">
-            <div className="mb-6 flex items-center gap-3">
-                <QueueListIcon className="h-5 w-5 text-amber-400/80" />
-                <h4 className="text-xl font-bold text-slate-100">Lists</h4>
-                <span className="h-px flex-grow bg-slate-700/60" />
-                {canEdit ? (
-                    <Link
-                        to="/lists/new"
-                        className="inline-flex items-center gap-1 whitespace-nowrap text-sm text-amber-400 transition-colors hover:text-amber-300"
-                    >
-                        <PlusIcon className="h-4 w-4" aria-hidden="true" />
-                        New list
-                    </Link>
-                ) : (
-                    <span className="whitespace-nowrap text-sm text-slate-400">
-                        {lists.length} list{lists.length !== 1 ? 's' : ''}
-                    </span>
-                )}
-            </div>
+        <AccentCard>
+            <SectionHeader
+                as="h2"
+                title="Lists"
+                aside={
+                    canEdit ? (
+                        <Link
+                            to="/lists/new"
+                            className={`${sectionActionClass} text-amber-400 hover:text-amber-300`}
+                        >
+                            <PlusIcon className="h-4 w-4" aria-hidden="true" />
+                            New list
+                        </Link>
+                    ) : (
+                        <span className={sectionMetaClass}>
+                            {lists.length} list{lists.length !== 1 ? 's' : ''}
+                        </span>
+                    )
+                }
+            />
 
             {lists.length === 0 && (
                 <p className="py-4 text-center italic text-slate-500">
