@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { liveDataFiles, slimSummary } from './liveData';
+import { liveDataFiles, slimPersons, slimSummary } from './liveData';
 
 const full = {
     imdbID: 'tt0000001',
@@ -40,6 +40,40 @@ describe('slimSummary', () => {
     });
 });
 
+const person = {
+    tmdbId: 5251,
+    name: 'A Director',
+    biography: 'A long biography.',
+    birthday: '1903-12-12',
+    deathday: '1963-12-12',
+    placeOfBirth: 'Somewhere',
+    knownForDepartment: 'Directing',
+    profileUrl: 'https://example.com/face.jpg',
+};
+
+describe('slimPersons', () => {
+    it('keeps the name, face and dates, and drops the biography', () => {
+        expect(slimPersons({ '5251': person })).toEqual({
+            '5251': {
+                name: 'A Director',
+                profileUrl: 'https://example.com/face.jpg',
+                birthday: '1903-12-12',
+                deathday: '1963-12-12',
+            },
+        });
+    });
+
+    // The age match skips anyone without a birthday, so the bundle need not carry them.
+    it('leaves out anyone without a birthday, and fields that are null', () => {
+        expect(
+            slimPersons({
+                '1': { name: 'No Birthday', birthday: null },
+                '2': { name: 'Living', birthday: '1980-01-01', deathday: null },
+            })
+        ).toEqual({ '2': { name: 'Living', birthday: '1980-01-01' } });
+    });
+});
+
 describe('liveDataFiles', () => {
     const assets = () => {
         const dir = mkdtempSync(join(tmpdir(), 'live-data-'));
@@ -48,6 +82,7 @@ describe('liveDataFiles', () => {
             join(dir, 'club.json'),
             JSON.stringify([{ name: 'Jacob' }, { name: 'Mary Ann' }])
         );
+        writeFileSync(join(dir, 'persons.json'), JSON.stringify({ '5251': person }));
         mkdirSync(join(dir, 'watched'));
         writeFileSync(
             join(dir, 'watched', 'jacob.json'),
@@ -64,6 +99,15 @@ describe('liveDataFiles', () => {
         });
         expect(JSON.parse(files.get('films/tt0000001.json')!)).toEqual(full);
         expect(JSON.parse(files.get('watched/jacob.json')!)).toHaveLength(1);
+        expect(JSON.parse(files.get('persons/5251.json')!)).toEqual(person);
+    });
+
+    it('writes no file for a key that is not a TMDb id', () => {
+        const dir = assets();
+        writeFileSync(join(dir, 'persons.json'), JSON.stringify({ '../x': person }));
+        expect([...liveDataFiles(dir).keys()].some((path) => path.startsWith('persons/'))).toBe(
+            false
+        );
     });
 
     // So the site can fetch any member's log without a 404.

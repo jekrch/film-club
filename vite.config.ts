@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import type { Plugin } from 'vite';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { liveDataFiles, slimIndex } from './scripts/liveData.ts';
+import { liveDataFiles, slimIndex, slimPersons } from './scripts/liveData.ts';
 
 /**
  * The Content Security Policy, injected into the built `index.html` only.
@@ -162,6 +162,25 @@ function slimListFilms(): Plugin {
     };
 }
 
+/**
+ * Bundles `persons.json` as its slim form, the same way: name, headshot and
+ * dates for everyone with a birthday, which is what the retrospective's age
+ * match reads (`slimPersons` in `scripts/liveData.ts`, imported by
+ * `src/utils/personDates.ts`). One person's whole record, biography and all,
+ * is fetched from `data/persons/<id>.json` when the credits dialog opens
+ * (`src/utils/personUtils.ts`). Tests import the full file, a superset.
+ */
+function slimPersonsData(): Plugin {
+    return {
+        name: 'slim-persons',
+        enforce: 'pre',
+        transform(code, id) {
+            if (!id.split('?')[0].endsWith('/src/assets/persons.json')) return null;
+            return { code: JSON.stringify(slimPersons(JSON.parse(code))), map: null };
+        },
+    };
+}
+
 export default defineConfig({
     plugins: [
         react({
@@ -170,6 +189,7 @@ export default defineConfig({
         tailwindcss(),
         contentSecurityPolicy(),
         slimListFilms(),
+        slimPersonsData(),
         liveData(),
         VitePWA({
             registerType: 'autoUpdate', // Automatically update the SW when new content is available
@@ -208,6 +228,24 @@ export default defineConfig({
                             },
                             cacheableResponse: {
                                 statuses: [0, 200], // Cache opaque responses and successful responses
+                            },
+                        },
+                    },
+                    {
+                        // The credits dialog's per-person records. The one part of
+                        // `/data/` that isn't live: they change only with a full
+                        // deploy, so a cached copy is as good as a fresh one, and
+                        // keeping it lets a dialog opened before work offline.
+                        urlPattern: ({ url }) => url.pathname.startsWith('/data/persons/'),
+                        handler: 'StaleWhileRevalidate',
+                        options: {
+                            cacheName: 'person-data-cache',
+                            expiration: {
+                                maxEntries: 300,
+                                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 Days
+                            },
+                            cacheableResponse: {
+                                statuses: [0, 200],
                             },
                         },
                     },
@@ -327,10 +365,23 @@ export default defineConfig({
                 // Keep the large bundled data in their own chunks so they cache-bust
                 // independently of the app/vendor code (films.json + persons.json change
                 // on every daily sync), and so no single chunk balloons the app shell.
+                //
+                // Only React and the router go in `vendor`: every page needs them, and
+                // they change far less often than the app. Every other library is left
+                // to follow the pages that import it, so Highcharts and React Flow load
+                // with the almanac rather than on every first visit (see the lazy
+                // pages in src/App.tsx). Putting all of node_modules here, as this used
+                // to, would pull them all back into the first download.
                 manualChunks(id) {
                     if (id.includes('src/assets/persons.json')) return 'persons-data';
                     if (id.includes('src/assets/films.json')) return 'films-data';
-                    if (id.includes('node_modules')) return 'vendor';
+                    if (
+                        /node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|cookie|set-cookie-parser)\//.test(
+                            id
+                        )
+                    ) {
+                        return 'vendor';
+                    }
                 },
             },
         },

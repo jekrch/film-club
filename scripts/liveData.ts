@@ -74,6 +74,34 @@ export function slimIndex(cache: Record<string, Summary>): Record<string, Summar
 }
 
 /**
+ * What the bundle keeps of `persons.json`: for everyone TMDb has a birthday for,
+ * their name, headshot and dates. That is all the retrospective's age match
+ * reads (`ageTwin` in `src/utils/retrospectiveUtils.ts`), and it skips anyone
+ * without a birthday. Biographies, most of the file, are in the per-person
+ * files, fetched when the credits dialog opens.
+ */
+const PERSON_FIELDS = ['name', 'profileUrl', 'birthday', 'deathday'] as const;
+
+/** TMDb ids become file names, so only ones of that shape are written. */
+const TMDB_ID = /^\d{1,10}$/;
+
+type Person = Record<string, unknown>;
+
+/** `persons.json` cut down to the bundle's {@link PERSON_FIELDS}. Keys keep the file's order. */
+export function slimPersons(persons: Record<string, Person>): Record<string, Person> {
+    const slim: Record<string, Person> = {};
+    for (const [id, person] of Object.entries(persons)) {
+        if (!person?.birthday) continue;
+        const kept: Person = {};
+        for (const field of PERSON_FIELDS) {
+            if (person[field] != null) kept[field] = person[field];
+        }
+        slim[id] = kept;
+    }
+    return slim;
+}
+
+/**
  * A member's display name as a file name: `Jacob` → `jacob`.
  *
  * The same rule as the worker's `slugify` (`worker/src/validate.ts`), which
@@ -102,6 +130,9 @@ const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'
  * - `watched/<member>.json`: one log per club member, including an empty one
  *   for each member who has never logged anything, so the site can fetch any
  *   member's log without a 404.
+ * - `persons/<tmdbId>.json`: one person's whole `persons.json` record, for the
+ *   credits dialog. `persons.json` only changes in a commit that also gets a
+ *   full build, so `data-deploy.yml` leaves these as that build published them.
  *
  * Throws on a malformed input file: a build or a data deploy that published a
  * half-read log would be worse than one that fails.
@@ -117,6 +148,14 @@ export function liveDataFiles(assetsDir: string): Map<string, string> {
     files.set('films/index.json', JSON.stringify(slimIndex(summaries)));
     for (const [imdbID, summary] of Object.entries(summaries)) {
         if (IMDB_ID.test(imdbID)) files.set(`films/${imdbID}.json`, JSON.stringify(summary));
+    }
+
+    const persons = readJson(join(assetsDir, 'persons.json'));
+    if (typeof persons !== 'object' || persons === null || Array.isArray(persons)) {
+        throw new Error('persons.json: expected an object keyed by TMDb id');
+    }
+    for (const [id, person] of Object.entries(persons)) {
+        if (TMDB_ID.test(id)) files.set(`persons/${id}.json`, JSON.stringify(person));
     }
 
     const watchedDir = join(assetsDir, 'watched');

@@ -2,9 +2,9 @@ import React, { useMemo, useRef } from 'react';
 import { Film } from '../../types/film';
 import { Link } from 'react-router-dom';
 import {
-    getPersonInfoByName,
     getPersonProfileByName,
     tmdbPersonUrl,
+    usePersonInfoByName,
 } from '../../utils/personUtils';
 import { useFilmFrames } from '../../hooks/useFilmFrames';
 import { FilmFrameImage } from './filmFrames';
@@ -67,8 +67,9 @@ const CreditsModal: React.FC<CreditsModalProps> = ({
     const personNameLower = (activePersonName ?? '').trim().toLowerCase();
 
     // Normalized TMDb record (bio, birth/death, known-for, canonical headshot)
-    // resolved from the person's name, if we have one for them.
-    const personInfo = useMemo(() => getPersonInfoByName(activePersonName), [activePersonName]);
+    // resolved from the person's name, if we have one for them. Normally already
+    // loaded by the time anyone opens this; if not, it fills in when it lands.
+    const personInfo = usePersonInfoByName(activePersonName);
     const tmdbId = useMemo(
         () => getPersonProfileByName(activePersonName)?.tmdbId,
         [activePersonName]

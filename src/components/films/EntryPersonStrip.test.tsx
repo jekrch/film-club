@@ -23,12 +23,32 @@ const renderStrip = () =>
     );
 
 describe('EntryPersonStrip', () => {
-    it('opens the credits modal for someone credited on a club film', () => {
+    // The dialog fetches the person's record (bio and dates) as it opens; see
+    // `fetchPersonInfo` in utils/personUtils.
+    const fetchMock = jest.fn(async (url: string) => ({
+        ok: url === '/data/persons/7668.json',
+        status: url === '/data/persons/7668.json' ? 200 : 404,
+        json: async () => ({
+            tmdbId: 7668,
+            name: 'Hume Cronyn',
+            biography: 'A stage and screen actor.',
+        }),
+    }));
+    beforeEach(() => {
+        global.fetch = fetchMock as unknown as typeof fetch;
+    });
+    afterEach(() => {
+        delete (global as { fetch?: unknown }).fetch;
+    });
+
+    it('opens the credits modal for someone credited on a club film', async () => {
         renderStrip();
 
         fireEvent.click(screen.getByRole('button', { name: "View Hume Cronyn's credits" }));
 
         expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(await screen.findByText('A stage and screen actor.')).toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledWith('/data/persons/7668.json');
     });
 
     it('links out to TMDb for someone the club has no record of', () => {

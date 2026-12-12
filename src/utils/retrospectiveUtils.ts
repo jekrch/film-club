@@ -14,7 +14,7 @@ import {
 } from '../config/retrospective';
 import { findFilmSummary } from '../api/filmSummaries';
 import { fantasyTeam, generatedTeam, type TeamNaming } from './fantasyTeam';
-import type { ClubRating, Film, PersonInfo } from '../types/film';
+import type { ClubRating, Film } from '../types/film';
 import type { FilmListDefinition, ListCastMember, ListFilmSummary } from '../types/list';
 import {
     clubThreadId,
@@ -43,7 +43,7 @@ import {
     isPodFilm,
     parseWatchDate,
 } from './filmUtils';
-import { getPersonInfo } from './personUtils';
+import { getPersonDates, type PersonDates } from './personDates';
 import { addedLate } from './ratingUtils';
 import { calculateMemberStats, parseRuntime } from './statUtils';
 import { getClubTrophies, groupByRecipient, groupTrophies, type MemberTrophy } from './trophyUtils';
@@ -2450,11 +2450,11 @@ export const ageTwin = (
     {
         logged = [],
         stars = AGE_TWIN_STARS,
-        personOf = getPersonInfo,
+        personOf = getPersonDates,
     }: {
         logged?: LoggedCast[];
         stars?: AgeTwinStar[];
-        personOf?: (tmdbId: number) => PersonInfo | undefined;
+        personOf?: (tmdbId: number) => PersonDates | undefined;
     } = {}
 ): AgeTwin | null => {
     const starOf = new Map(stars.map((star) => [star.tmdbId, star]));
