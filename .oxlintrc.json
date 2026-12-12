@@ -1,0 +1,118 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    // Rules are listed explicitly (mirroring the old ESLint setup: eslint
+    // recommended + typescript-eslint recommended + react-hooks + react-refresh)
+    // rather than taken from oxlint's categories, so the set only changes when
+    // this file does.
+    "categories": {
+        "correctness": "off"
+    },
+    "env": {
+        "builtin": true
+    },
+    // All generated output. `dev-dist` (vite-plugin-pwa's Workbox bundle) and
+    // `coverage` appear as soon as anyone runs `bun run dev` or `test:coverage`,
+    // and linting that vendored output failed with rule-not-found errors — so
+    // lint was red locally and green in CI, where a fresh checkout has neither.
+    "ignorePatterns": ["dist", "dev-dist", "coverage", "**/node_modules"],
+    "overrides": [
+        {
+            "files": ["**/*.{ts,tsx}"],
+            "plugins": ["typescript", "react"],
+            "env": {
+                "browser": true,
+                "es2020": true
+            },
+            "rules": {
+                "for-direction": "error",
+                "no-async-promise-executor": "error",
+                "no-case-declarations": "error",
+                "no-compare-neg-zero": "error",
+                "no-cond-assign": "error",
+                "no-constant-binary-expression": "error",
+                "no-constant-condition": "error",
+                "no-control-regex": "error",
+                "no-debugger": "error",
+                "no-delete-var": "error",
+                "no-dupe-else-if": "error",
+                "no-duplicate-case": "error",
+                "no-empty": "error",
+                "no-empty-character-class": "error",
+                "no-empty-pattern": "error",
+                "no-empty-static-block": "error",
+                "no-ex-assign": "error",
+                "no-extra-boolean-cast": "error",
+                "no-fallthrough": "error",
+                "no-global-assign": "error",
+                "no-invalid-regexp": "error",
+                "no-irregular-whitespace": "error",
+                "no-loss-of-precision": "error",
+                "no-misleading-character-class": "error",
+                "no-nonoctal-decimal-escape": "error",
+                "no-prototype-builtins": "error",
+                "no-regex-spaces": "error",
+                "no-self-assign": "error",
+                "no-shadow-restricted-names": "error",
+                "no-sparse-arrays": "error",
+                "no-unexpected-multiline": "error",
+                "no-unsafe-finally": "error",
+                "no-unsafe-optional-chaining": "error",
+                "no-unused-labels": "error",
+                "no-unused-private-class-members": "error",
+                "no-useless-backreference": "error",
+                "no-useless-catch": "error",
+                "no-useless-escape": "error",
+                "require-yield": "error",
+                "use-isnan": "error",
+                "valid-typeof": "error",
+                "no-var": "error",
+                "prefer-const": "error",
+                "prefer-rest-params": "error",
+                "prefer-spread": "error",
+                "no-array-constructor": "error",
+                "no-unused-expressions": "error",
+                // Allow intentionally-unused identifiers when prefixed with `_`.
+                "no-unused-vars": [
+                    "error",
+                    {
+                        "argsIgnorePattern": "^_",
+                        "varsIgnorePattern": "^_",
+                        "caughtErrorsIgnorePattern": "^_"
+                    }
+                ],
+                "typescript/ban-ts-comment": "error",
+                "typescript/no-duplicate-enum-values": "error",
+                "typescript/no-empty-object-type": "error",
+                "typescript/no-extra-non-null-assertion": "error",
+                "typescript/no-misused-new": "error",
+                "typescript/no-namespace": "error",
+                "typescript/no-non-null-asserted-optional-chain": "error",
+                "typescript/no-require-imports": "error",
+                "typescript/no-this-alias": "error",
+                "typescript/no-unnecessary-type-constraint": "error",
+                "typescript/no-unsafe-declaration-merging": "error",
+                "typescript/no-unsafe-function-type": "error",
+                "typescript/no-wrapper-object-types": "error",
+                "typescript/prefer-as-const": "error",
+                "typescript/prefer-namespace-keyword": "error",
+                "typescript/triple-slash-reference": "error",
+                // Surface, but don't block on, remaining `any`s and stray console output.
+                // These are warnings so CI (which fails on errors) stays green while the
+                // debt stays visible. New code should avoid both.
+                "typescript/no-explicit-any": "warn",
+                "no-console": ["warn", { "allow": ["warn", "error"] }],
+                "react/rules-of-hooks": "error",
+                "react/exhaustive-deps": "warn",
+                "react/only-export-components": ["warn", { "allowConstantExport": true }]
+            }
+        },
+        {
+            // Test files lean on deliberately-malformed fixtures; keep the suppression
+            // rules but don't let console noise from tests fail anything.
+            "files": ["**/*.test.{ts,tsx}"],
+            "rules": {
+                "no-console": "off"
+            }
+        }
+    ]
+}

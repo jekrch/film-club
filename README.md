@@ -76,7 +76,7 @@ Without any configuration the site runs read-only, with sign-in and the editors 
 | `bun run build`     | Typecheck and build for production           |
 | `bun run preview`   | Preview the production build locally         |
 | `bun run test`      | Run the test suite                           |
-| `bun run lint`      | Run ESLint                                   |
+| `bun run lint`      | Run Oxlint                                   |
 | `bun run typecheck` | Run the TypeScript compiler without emitting |
 | `bun run format`    | Format the codebase with Prettier            |
 | `bun run deploy`    | Deploy manually (normally done by CI)        |
