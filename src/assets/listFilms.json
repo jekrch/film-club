@@ -5673,6 +5673,114 @@
     ],
     "tmdbVersion": 4
   },
+  "tt0088128": {
+    "imdbID": "tt0088128",
+    "title": "Sixteen Candles",
+    "year": "1984",
+    "poster": "https://m.media-amazon.com/images/M/MV5BMTgzNTkxMTkxMl5BMl5BanBnXkFtZTgwMjE3NjkzMTE@._V1_QL75_UX380_CR0,0,380,562_.jpg",
+    "runtime": "93 min",
+    "genre": "Comedy, Romance",
+    "director": "John Hughes",
+    "writer": "John Hughes",
+    "imdbRating": "7.0",
+    "ratings": [
+      {
+        "source": "Internet Movie Database",
+        "value": "7.0/10"
+      },
+      {
+        "source": "Rotten Tomatoes",
+        "value": "81%"
+      },
+      {
+        "source": "Metacritic",
+        "value": "61/100"
+      }
+    ],
+    "omdbVersion": 2,
+    "trailerKey": "FDQu9IiPbOM",
+    "tagline": "Turning sixteen isn't easy, when you've fallen in love... for the first time.",
+    "plot": "With the occasion all but overshadowed by her sister's upcoming wedding, angst-ridden Samantha faces her 16th birthday with typical adolescent dread. Samantha pines for studly older boy Jake, but worries that her chastity will be a turnoff for the popular senior. Meanwhile, she must constantly rebuff the affections of nerdy Ted, who is unfortunately the only boy in school who seems to take an interest in her.",
+    "cast": [
+      {
+        "name": "Molly Ringwald",
+        "character": "Samantha",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/eXRphPiX18t8C3nCoOuxQFNegqP.jpg",
+        "tmdbId": 21625
+      },
+      {
+        "name": "Justin Henry",
+        "character": "Mike",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/9wp0WZZSbXzYqmQVwsFfnfDpAT6.jpg",
+        "tmdbId": 71241
+      },
+      {
+        "name": "Michael Schoeffling",
+        "character": "Jake",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/sTsceqPYxcxGbtNEF65oerKVHvn.jpg",
+        "tmdbId": 140777
+      },
+      {
+        "name": "Haviland Morris",
+        "character": "Caroline",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/gjWUTgxAi1Ek8QDB5xQYE3e13bu.jpg",
+        "tmdbId": 16181
+      },
+      {
+        "name": "Gedde Watanabe",
+        "character": "Long Duk Dong",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/qeoHQdHkXr2DP0xPt786tNLQxok.jpg",
+        "tmdbId": 16183
+      },
+      {
+        "name": "Anthony Michael Hall",
+        "character": "Geek",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/nLthzoCuNxxd3KteIrnnMg1066G.jpg",
+        "tmdbId": 1904
+      },
+      {
+        "name": "Paul Dooley",
+        "character": "Jim Baker",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/7nTdbpU4wIsSDZ8WCPXNJOG9KPI.jpg",
+        "tmdbId": 15900
+      },
+      {
+        "name": "Carlin Glynn",
+        "character": "Brenda Baker",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/jdyaS19SP8gdIUWuFQLbxmYRAeP.jpg",
+        "tmdbId": 203731
+      }
+    ],
+    "backdropImages": [
+      "https://image.tmdb.org/t/p/w1280/6hgpBRaa1mWIrDGvkkf8BIusTZ4.jpg",
+      "https://image.tmdb.org/t/p/w1280/esMkcN4TQ8ukzcxeeEvIePgQJP4.jpg",
+      "https://image.tmdb.org/t/p/w1280/dU0kwTTdFSsy5TIE4iqFTmlIJrB.jpg",
+      "https://image.tmdb.org/t/p/w1280/2GiVJs3xr9dhPkXFffgPckm6heM.jpg",
+      "https://image.tmdb.org/t/p/w1280/xCIgY4mUmO4tbDVlntym9PdZ9H8.jpg",
+      "https://image.tmdb.org/t/p/w1280/fg3XagdLHhFhljdXPP3NG9IGKDu.jpg"
+    ],
+    "crew": [
+      {
+        "name": "John Hughes",
+        "job": "Director",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/7QBh9D3Qjf667Q549VeJAAV7O38.jpg",
+        "tmdbId": 11505
+      },
+      {
+        "name": "John Hughes",
+        "job": "Writer",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/7QBh9D3Qjf667Q549VeJAAV7O38.jpg",
+        "tmdbId": 11505
+      },
+      {
+        "name": "Bobby Byrne",
+        "job": "Director of Photography",
+        "profileUrl": null,
+        "tmdbId": 4056
+      }
+    ],
+    "tmdbVersion": 4
+  },
   "tt0089218": {
     "imdbID": "tt0089218",
     "title": "The Goonies",
