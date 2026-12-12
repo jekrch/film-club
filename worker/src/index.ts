@@ -41,6 +41,7 @@ import {
     type CommitPlan,
 } from './github';
 import { lookupFilm, searchFilms } from './omdb';
+import { SIGNIN_REDIRECT_PATH, signinRedirect } from './signinRedirect';
 import type {
     Env,
     FilmListDefinition,
@@ -1448,9 +1449,10 @@ async function deleteComment(
  * Resolves one request to a response body.
  *
  * Every route authenticates first — there is no unauthenticated surface here
- * beyond the CORS preflight. (The image proxy at {@link IMAGE_PROXY_PATH} is
- * the one exception, and is answered before this is reached; see
- * `imageProxy.ts`.) Reads come from `main`, not the deployed bundle, so
+ * beyond the CORS preflight. (The image proxy at {@link IMAGE_PROXY_PATH} and
+ * the sign-in redirect at {@link SIGNIN_REDIRECT_PATH} are the exceptions, and
+ * are answered before this is reached; see `imageProxy.ts` and
+ * `signinRedirect.ts`.) Reads come from `main`, not the deployed bundle, so
  * the editor sees saves that haven't deployed yet.
  */
 async function route(request: Request, env: Env): Promise<unknown> {
@@ -1601,6 +1603,11 @@ export default {
         // below applies to it.
         if (new URL(request.url).pathname === IMAGE_PROXY_PATH)
             return proxyImage(request, env.ALLOWED_ORIGIN || '');
+
+        // Google's redirect-mode sign-in posts here as a top-level navigation,
+        // not a fetch, so CORS and bearer auth don't apply; see the module.
+        if (new URL(request.url).pathname === SIGNIN_REDIRECT_PATH)
+            return signinRedirect(request, env.ALLOWED_ORIGIN || '');
 
         const cors = corsHeaders(request, env);
 

@@ -4,6 +4,7 @@ import { GOOGLE_CLIENT_ID } from '../api/clubApi';
 import { useClubAuth } from './GoogleAuth';
 import type { GoogleButtonOptions } from './gis';
 import { initGoogleIdentity } from './gis';
+import { rememberSigninReturn, signinState, usesRedirectSignin } from './redirectSignin';
 
 /**
  * The Sign in with Google button, rendered by Google's own library.
@@ -59,6 +60,19 @@ const GoogleSignInButton: React.FC<{ className?: string }> = ({ className }) => 
     const target = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState<number | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
+    // Fixed for the page's life, like the GIS initialization it mirrors.
+    const [redirect] = useState(usesRedirectSignin);
+
+    // In redirect mode a press on the button leaves the page, and the press
+    // can't be observed in Google's iframe. So the state to match and the route
+    // to return to are saved while the button is showing, and the route is
+    // saved again whenever it changes.
+    useEffect(() => {
+        if (!configured || !redirect) return;
+        rememberSigninReturn();
+        window.addEventListener('hashchange', rememberSigninReturn);
+        return () => window.removeEventListener('hashchange', rememberSigninReturn);
+    }, [configured, redirect]);
 
     // The callback GIS keeps is the one from the render that initialized it, so
     // it reads the handler through a ref rather than capturing a stale closure.
@@ -112,7 +126,11 @@ const GoogleSignInButton: React.FC<{ className?: string }> = ({ className }) => 
                 // Google appends rather than replaces, so a re-render at a new
                 // width would otherwise stack a second button under the first.
                 target.current.replaceChildren();
-                gis.renderButton(target.current, { ...APPEARANCE, width });
+                gis.renderButton(target.current, {
+                    ...APPEARANCE,
+                    width,
+                    ...(redirect ? { state: signinState() } : {}),
+                });
             })
             .catch((err: unknown) => {
                 if (!cancelled) {
@@ -125,7 +143,7 @@ const GoogleSignInButton: React.FC<{ className?: string }> = ({ className }) => 
         return () => {
             cancelled = true;
         };
-    }, [configured, width]);
+    }, [configured, width, redirect]);
 
     if (!configured) return null;
 

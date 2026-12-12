@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import type { Plugin } from 'vite';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { liveDataFiles, slimIndex, slimPersons } from './scripts/liveData.ts';
@@ -28,6 +29,48 @@ import { liveDataFiles, slimIndex, slimPersons } from './scripts/liveData.ts';
  *
  * Every origin added below widens what an injected script could reach.
  */
+/**
+ * The script that takes a returning redirect sign-in's token out of the address
+ * bar (`src/auth/signinReturn.inline.js`; why it exists is explained there).
+ *
+ * It is inlined rather than loaded because it has to run before the analytics
+ * tag sees the URL. An inline classic script runs during parsing, ahead of every
+ * deferred script, and with no request that could fail and leave the token in
+ * place. The CSP below allows exactly this text by its hash, so it is read once
+ * and both plugins use the same copy.
+ */
+const SIGNIN_RETURN_SCRIPT = readFileSync(
+    new URL('./src/auth/signinReturn.inline.js', import.meta.url),
+    'utf8'
+).trim();
+const SIGNIN_RETURN_HASH = `'sha256-${createHash('sha256').update(SIGNIN_RETURN_SCRIPT).digest('base64')}'`;
+
+function signinReturnScript(): Plugin {
+    return {
+        name: 'signin-return-script',
+        // `pre`, so it runs before the CSP plugin, which puts its policy
+        // directly after the charset and so above this script, as it must be.
+        transformIndexHtml: {
+            order: 'pre',
+            handler(html) {
+                // First script in <head>. Being inline is already enough to
+                // beat a deferred one; being first also beats a tag that someone
+                // later makes synchronous.
+                const charset = '<meta charset="UTF-8" />';
+                if (!html.includes(charset)) {
+                    throw new Error(
+                        'signin-return-script: no charset meta in index.html to follow'
+                    );
+                }
+                return html.replace(
+                    charset,
+                    `${charset}\n        <script>${SIGNIN_RETURN_SCRIPT}</script>`
+                );
+            },
+        },
+    };
+}
+
 function contentSecurityPolicy(): Plugin {
     let editorOrigin = '';
     return {
@@ -48,9 +91,10 @@ function contentSecurityPolicy(): Plugin {
             ].filter(Boolean);
             const policy = [
                 "default-src 'self'",
-                // GIS and analytics, nothing else. The JSON-LD block is data, not
-                // script, and a policy doesn't apply to it.
-                "script-src 'self' https://accounts.google.com/gsi/client https://analytics.jacobkrch.com",
+                // GIS and analytics, plus the sign-in return script by hash (the
+                // only inline script). The JSON-LD block is data, not script, and
+                // a policy doesn't apply to it.
+                `script-src 'self' ${SIGNIN_RETURN_HASH} https://accounts.google.com/gsi/client https://analytics.jacobkrch.com`,
                 // 'unsafe-inline' because React and framer-motion set style
                 // attributes; injected style is a far smaller problem than script.
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style",
@@ -188,6 +232,7 @@ export default defineConfig({
         }),
         tailwindcss(),
         contentSecurityPolicy(),
+        signinReturnScript(),
         slimListFilms(),
         slimPersonsData(),
         liveData(),

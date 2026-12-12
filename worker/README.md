@@ -51,7 +51,8 @@ them, which is what keeps personal data out of every club statistic.
 
 ## Endpoints
 
-All require `Authorization: Bearer <google_id_token>`, except the image proxy below.
+All require `Authorization: Bearer <google_id_token>`, except the image proxy and
+the sign-in redirect below.
 
 | Method   | Path                                    | Purpose                                                |
 | -------- | --------------------------------------- | ------------------------------------------------------ |
@@ -73,6 +74,23 @@ All require `Authorization: Bearer <google_id_token>`, except the image proxy be
 | `PUT`    | `/api/responses/:thread/comments/:id`   | Comment on a thread (`new`), or edit your own          |
 | `DELETE` | `/api/responses/:thread/comments/:id`   | Remove a comment (author, row's owner, or admin)       |
 | `GET`    | `/api/films/search?q=`                  | OMDB title search, so the key stays server-side        |
+
+### The sign-in redirect
+
+`POST /auth/google` is where Google's redirect-mode sign-in lands. iOS can't use
+the popup (it opens a tab that can't hand the token back or close itself), so on
+iOS, and on touch devices without FedCM, the site's button uses redirect mode
+(`src/auth/redirectSignin.ts`). Google form-POSTs the ID token here, and this
+answers with a 303 back to the site, putting the token in the URL fragment:
+`<origin>/#cc-signin?credential=…&state=…`. The site's first script, inlined
+ahead of analytics, takes it out of the address bar before anything else runs
+(`src/auth/signinReturn.inline.js`).
+
+It doesn't verify the token; the site sends it to `/api/session` straight
+away. It only decides where the token may go: to the origin named in `state`,
+if that origin is in `ALLOWED_ORIGIN`, and only if the token is shaped like a
+JWT. Google's `g_csrf_token` cookie is set on the site's domain and never reaches
+this one, so the site checks a nonce in `state` instead. See `signinRedirect.ts`.
 
 ### The image proxy
 
@@ -327,11 +345,15 @@ entire authorization model: an email that isn't in it gets a 403.
 
 1. **Google Cloud console** → OAuth consent screen (External; Testing is fine for
    six users) → Credentials → OAuth client ID → _Web application_. Add
-   authorized **JavaScript origins** — no redirect URIs, the ID-token flow
-   doesn't use them, which is also why `HashRouter` is irrelevant here:
+   authorized **JavaScript origins**:
     - `https://www.criterionclub.org`
     - `https://criterionclub.org`
     - `http://localhost:5173`
+
+    and one authorized **redirect URI**, this worker's sign-in redirect, which
+    Google requires for `login_uri`. `HashRouter` is irrelevant to it, since
+    Google posts to the worker rather than to the site:
+    - `https://film-club-editor.jekrch.workers.dev/auth/google`
 
     Put the resulting client ID in `wrangler.toml` _and_ in the site's
     `VITE_GOOGLE_CLIENT_ID` — it is public on both sides by design. The site

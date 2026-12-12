@@ -5,10 +5,13 @@
  * so ordinary visits never run it.
  *
  * Only the ID-token flow is used, which needs the OAuth *client ID* and no
- * client secret — that is what makes it workable from a static origin. Redirect
- * URIs aren't involved, so `HashRouter` is irrelevant here; the Google console
- * needs the authorized JavaScript *origins* instead.
+ * client secret — that is what makes it workable from a static origin. The
+ * Google console needs the authorized JavaScript *origins*, plus one redirect
+ * URI (the worker's `/auth/google`) for the redirect mode some phones use; see
+ * `redirectSignin.ts`.
  */
+
+import { signinRedirectUri, usesRedirectSignin } from './redirectSignin';
 
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 
@@ -25,6 +28,8 @@ export interface GoogleButtonOptions {
     shape?: 'rectangular' | 'pill' | 'circle' | 'square';
     logo_alignment?: 'left' | 'center';
     width?: number;
+    /** Posted back with the credential in redirect mode; see `redirectSignin.ts`. */
+    state?: string;
 }
 
 /** The slice of `google.accounts.id` this app uses. */
@@ -35,6 +40,9 @@ export interface GoogleIdApi {
         auto_select?: boolean;
         cancel_on_tap_outside?: boolean;
         use_fedcm_for_prompt?: boolean;
+        use_fedcm_for_button?: boolean;
+        ux_mode?: 'popup' | 'redirect';
+        login_uri?: string;
     }): void;
     renderButton(parent: HTMLElement, options: GoogleButtonOptions): void;
     /**
@@ -112,6 +120,17 @@ export async function initGoogleIdentity(
             // which was the point of keeping it off before there was a resume.
             auto_select: true,
             cancel_on_tap_outside: true,
+            // Where Chrome supports it (desktop 125+, Android 128+), the button
+            // opens the browser's own account sheet over the page rather than
+            // a popup, which on a phone is a new tab. Other browsers ignore it.
+            use_fedcm_for_button: true,
+            // On iOS, and on touch devices without FedCM, the popup tab can't
+            // report back or close itself, so the button takes this tab to
+            // Google and back instead. `callback` still serves the renewal
+            // prompt. See `redirectSignin.ts`.
+            ...(usesRedirectSignin()
+                ? { ux_mode: 'redirect' as const, login_uri: signinRedirectUri() }
+                : {}),
         });
         initialized = true;
     }

@@ -12,6 +12,7 @@ import React, {
 import { ClubApiError, GOOGLE_CLIENT_ID, getSession, isEditorConfigured } from '../api/clubApi';
 import { clearWrites } from '../api/writeCache';
 import { initGoogleIdentity, readTokenExpiry } from './gis';
+import { takeSigninReturn } from './redirectSignin';
 import { clearToken, loadToken, saveToken } from './sessionStore';
 
 /**
@@ -71,6 +72,7 @@ const ClubAuthContext = createContext<ClubAuthValue | undefined>(undefined);
 
 const SIGN_IN_TO_SAVE = 'Sign in to save changes.';
 const SESSION_EXPIRED = 'Your sign-in expired. Sign in again to save.';
+const SIGN_IN_INCOMPLETE = "Sign-in didn't finish. Try again.";
 
 /**
  * How long before a token dies to ask Google for its replacement. Long enough
@@ -197,6 +199,18 @@ export const ClubAuthProvider: React.FC<{ children: ReactNode }> = ({ children }
     const restored = useRef(false);
     useEffect(() => {
         if (!configured || restored.current) return;
+
+        // Back from a redirect sign-in (see `redirectSignin.ts`): that is a
+        // sign-in the member asked for, so it beats any stored token, and its
+        // failure is theirs to see.
+        const returned = takeSigninReturn();
+        if (returned) {
+            restored.current = true;
+            if ('credential' in returned) void accept.current(returned.credential);
+            else setError(SIGN_IN_INCOMPLETE);
+            return;
+        }
+
         const token = loadToken();
         if (!token) return;
 
