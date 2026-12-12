@@ -1,7 +1,7 @@
 /**
  * The two build-time settings the editing surfaces need, isolated in one module.
  *
- * `import.meta.env` is Vite syntax: ts-jest transpiles the suite to CommonJS,
+ * `import.meta.env` is Vite syntax: the test suite is transpiled to CommonJS,
  * where it is a parse error rather than an undefined value — so any module that
  * reads it directly takes every test importing it down with it. Keeping the
  * access here means jest can map this one file to a stub

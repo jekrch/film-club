@@ -6,9 +6,8 @@
 // and it exercises a real offset instead of UTC's zero, where the bug hides.
 process.env.TZ = 'America/Chicago';
 
-/** @type {import('ts-jest').JestConfigWithTsJest} */
+/** @type {import('jest').Config} */
 export default {
-    preset: 'ts-jest',
     testEnvironment: 'jsdom',
     setupFilesAfterEnv: ['./jest.setup.ts'],
     moduleNameMapper: {
@@ -30,24 +29,26 @@ export default {
         '^jose$': '<rootDir>/src/test-utils/joseStub.ts',
     },
     transform: {
-        '^.+\\.tsx?$': [
-            'ts-jest',
+        '^.+\\.(t|j)sx?$': [
+            'babel-jest',
             {
-                // Transpile to CommonJS so JSON default imports and CJS builds of ESM
-                // deps (react-router-dom, @testing-library) resolve correctly, and so
-                // `esModuleInterop` can provide the `import x from './data.json'` default.
-                // Type-checking is owned by `bun run typecheck`; transpile-only here keeps
-                // the suite fast and avoids per-worker type-check memory blowups.
-                isolatedModules: true,
-                tsconfig: {
-                    jsx: 'react-jsx',
-                    module: 'commonjs',
-                    target: 'ES2020',
-                    esModuleInterop: true,
-                    allowSyntheticDefaultImports: true,
-                    resolveJsonModule: true,
-                    skipLibCheck: true,
-                },
+                // Inline so no project-wide Babel config exists for anything else
+                // to pick up; Vite builds the site without Babel.
+                babelrc: false,
+                configFile: false,
+                // CommonJS (preset-env's default under Jest) so JSON default imports
+                // and CJS builds of ESM deps (react-router-dom, @testing-library)
+                // resolve. Babel's CommonJS exports are plain assignments, which
+                // `jest.spyOn(module, 'fn')` relies on; SWC's and esbuild's are
+                // read-only getters it cannot replace.
+                // Type-checking is owned by `bun run typecheck`: Babel only strips
+                // types, which keeps the suite fast. (ts-jest needed TypeScript's
+                // JavaScript API, which TypeScript 7 no longer ships.)
+                presets: [
+                    ['@babel/preset-env', { targets: { node: 'current' } }],
+                    ['@babel/preset-react', { runtime: 'automatic' }],
+                    '@babel/preset-typescript',
+                ],
             },
         ],
     },

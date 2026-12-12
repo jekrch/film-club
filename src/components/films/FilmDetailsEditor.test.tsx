@@ -17,7 +17,7 @@ import * as clubApi from '../../api/clubApi';
  * to revert to.
  */
 
-const auth: Partial<ClubAuthValue> = {
+const mockAuth: Partial<ClubAuthValue> = {
     configured: true,
     status: 'signed-in',
     member: 'Jacob',
@@ -27,7 +27,7 @@ const auth: Partial<ClubAuthValue> = {
 };
 
 jest.mock('../../auth/GoogleAuth', () => ({
-    useClubAuth: () => auth,
+    useClubAuth: () => mockAuth,
 }));
 
 const film = makeFilm({
@@ -60,20 +60,20 @@ const coverField = () => screen.getByLabelText(/Alternate cover/i);
 const heroField = () => screen.getByLabelText(/Hero background/i);
 
 beforeEach(() => {
-    auth.status = 'signed-in';
-    auth.member = 'Jacob';
+    mockAuth.status = 'signed-in';
+    mockAuth.member = 'Jacob';
     jest.restoreAllMocks();
     // Hands the token straight to the call, so the spies below see the request
     // the panel actually built.
-    (auth.withToken as jest.Mock).mockReset();
-    (auth.withToken as jest.Mock).mockImplementation((call: (token: string) => unknown) =>
+    (mockAuth.withToken as jest.Mock).mockReset();
+    (mockAuth.withToken as jest.Mock).mockImplementation((call: (token: string) => unknown) =>
         call('token')
     );
 });
 
 describe('FilmDetailsEditor', () => {
     it('offers nothing to a signed-out visitor', () => {
-        auth.status = 'signed-out';
+        mockAuth.status = 'signed-out';
         const { container } = renderEditor();
 
         expect(container).toBeEmptyDOMElement();
@@ -147,7 +147,7 @@ describe('FilmDetailsEditor', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
         expect(await screen.findByText(/Cover image:/)).toBeInTheDocument();
-        expect(auth.withToken).not.toHaveBeenCalled();
+        expect(mockAuth.withToken).not.toHaveBeenCalled();
     });
 
     it('offers a revert only where a member has overridden something', () => {

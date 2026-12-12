@@ -4,21 +4,21 @@ import type { FantasyRoster } from '../../../utils/retrospectiveUtils';
 import { forgetTeamNames } from '../teamNames';
 import MemberRoster from './MemberRoster';
 
-const auth = {
+const mockAuth = {
     status: 'signed-out' as string,
     member: null as string | null,
     admin: false,
     canEditAs: (owner: string | null | undefined) =>
-        !!owner && owner.toLowerCase() === auth.member?.toLowerCase(),
+        !!owner && owner.toLowerCase() === mockAuth.member?.toLowerCase(),
     withToken: <T,>(call: (token: string) => Promise<T>) => call('token'),
 };
-jest.mock('../../../auth/GoogleAuth', () => ({ useClubAuth: () => auth }));
+jest.mock('../../../auth/GoogleAuth', () => ({ useClubAuth: () => mockAuth }));
 jest.mock('../../../auth/GoogleSignInButton', () => () => <button>Sign in with Google</button>);
 
-const putProfile = jest.fn();
+const mockPutProfile = jest.fn();
 jest.mock('../../../api/clubApi', () => ({
     ...jest.requireActual('../../../api/clubApi'),
-    putProfile: (...args: unknown[]) => putProfile(...args),
+    putProfile: (...args: unknown[]) => mockPutProfile(...args),
 }));
 
 const pick = (year: number, number: number, name: string) => ({
@@ -65,12 +65,12 @@ const renderSlide = (r = roster()) =>
     );
 
 const signIn = (as: string | null) => {
-    auth.status = as ? 'signed-in' : 'signed-out';
-    auth.member = as;
+    mockAuth.status = as ? 'signed-in' : 'signed-out';
+    mockAuth.member = as;
 };
 
 beforeEach(() => {
-    putProfile.mockReset();
+    mockPutProfile.mockReset();
     signIn(null);
     act(forgetTeamNames);
 });
@@ -91,7 +91,7 @@ describe('MemberRoster', () => {
 
     it('saves a new name to the member’s profile and shows it at once', async () => {
         signIn('Joey');
-        putProfile.mockResolvedValue({
+        mockPutProfile.mockResolvedValue({
             member: { name: 'Joey', teamName: 'Real Criterion' },
             changed: true,
         });
@@ -103,14 +103,14 @@ describe('MemberRoster', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
         await screen.findByRole('status');
-        expect(putProfile).toHaveBeenCalledWith('token', { teamName: 'Real Criterion' });
+        expect(mockPutProfile).toHaveBeenCalledWith('token', { teamName: 'Real Criterion' });
         expect(screen.getByRole('heading')).toHaveTextContent('Real Criterion');
         expect(screen.getByRole('status')).toHaveTextContent('Live for everyone in about a minute');
     });
 
     it('goes back to the name it’s given, and says what that is', async () => {
         signIn('Joey');
-        putProfile.mockResolvedValue({ member: { name: 'Joey' }, changed: true });
+        mockPutProfile.mockResolvedValue({ member: { name: 'Joey' }, changed: true });
         renderSlide(roster('Real Criterion'));
 
         fireEvent.click(screen.getByRole('button', { name: 'How this team was picked' }));
@@ -123,16 +123,19 @@ describe('MemberRoster', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
         fireEvent.click(await screen.findByRole('button', { name: 'Go back to Leigh Champs' }));
         await screen.findByRole('status');
-        expect(putProfile).toHaveBeenCalledWith('token', { teamName: null });
+        expect(mockPutProfile).toHaveBeenCalledWith('token', { teamName: null });
         expect(screen.getByRole('heading')).toHaveTextContent('Leigh Champs');
     });
 
     it('lets an admin rename a member’s team for them', async () => {
         signIn('Jacob');
-        auth.admin = true;
-        const canEditAs = auth.canEditAs;
-        auth.canEditAs = () => true;
-        putProfile.mockResolvedValue({ member: { name: 'Joey', teamName: 'X' }, changed: true });
+        mockAuth.admin = true;
+        const canEditAs = mockAuth.canEditAs;
+        mockAuth.canEditAs = () => true;
+        mockPutProfile.mockResolvedValue({
+            member: { name: 'Joey', teamName: 'X' },
+            changed: true,
+        });
         renderSlide();
         fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
         fireEvent.change(await screen.findByRole('textbox', { name: 'Team name' }), {
@@ -140,9 +143,9 @@ describe('MemberRoster', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
         await screen.findByRole('status');
-        expect(putProfile).toHaveBeenCalledWith('token', { teamName: 'X', owner: 'Joey' });
-        auth.admin = false;
-        auth.canEditAs = canEditAs;
+        expect(mockPutProfile).toHaveBeenCalledWith('token', { teamName: 'X', owner: 'Joey' });
+        mockAuth.admin = false;
+        mockAuth.canEditAs = canEditAs;
     });
 
     it('cancels a rename without saving, by button or Escape', async () => {
@@ -161,7 +164,7 @@ describe('MemberRoster', () => {
             key: 'Escape',
         });
         await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
-        expect(putProfile).not.toHaveBeenCalled();
+        expect(mockPutProfile).not.toHaveBeenCalled();
     });
 
     it('puts their age twin on the sideline, and says why', async () => {
@@ -191,7 +194,7 @@ describe('MemberRoster', () => {
 
     it('shows what went wrong when the save fails', async () => {
         signIn('Joey');
-        putProfile.mockRejectedValue(new Error('teamName: one line only'));
+        mockPutProfile.mockRejectedValue(new Error('teamName: one line only'));
         renderSlide();
         fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
         fireEvent.change(await screen.findByRole('textbox', { name: 'Team name' }), {

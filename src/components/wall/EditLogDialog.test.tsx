@@ -6,7 +6,7 @@ import { clearWrites, pendingWrites, writeKeys } from '../../api/writeCache';
 import type { LogEvent } from '../../utils/wallUtils';
 
 /** Signed in as Jacob; the test env is unconfigured, so auth is stubbed. */
-const auth: Partial<ClubAuthValue> = {
+const mockAuth: Partial<ClubAuthValue> = {
     configured: true,
     status: 'signed-in',
     member: 'Jacob',
@@ -14,15 +14,15 @@ const auth: Partial<ClubAuthValue> = {
 };
 
 jest.mock('../../auth/GoogleAuth', () => ({
-    useClubAuth: () => auth,
+    useClubAuth: () => mockAuth,
 }));
 
-const putWatched = jest.fn();
-const deleteWatched = jest.fn();
+const mockPutWatched = jest.fn();
+const mockDeleteWatched = jest.fn();
 
 jest.mock('../../api/clubApi', () => ({
-    putWatched: (...args: unknown[]) => putWatched(...args),
-    deleteWatched: (...args: unknown[]) => deleteWatched(...args),
+    putWatched: (...args: unknown[]) => mockPutWatched(...args),
+    deleteWatched: (...args: unknown[]) => mockDeleteWatched(...args),
 }));
 
 const logEvent = (member: string): LogEvent => ({
@@ -63,8 +63,8 @@ describe('EditLogDialog', () => {
         // which jsdom doesn't implement.
         window.scrollTo = jest.fn();
         clearWrites();
-        putWatched.mockReset();
-        deleteWatched.mockReset();
+        mockPutWatched.mockReset();
+        mockDeleteWatched.mockReset();
     });
 
     it('opens on the entry as it stands', () => {
@@ -75,14 +75,14 @@ describe('EditLogDialog', () => {
 
     it('saves only what changed, records it, and closes', async () => {
         const saved = { ...logEvent('Jacob').entry, score: 9 };
-        putWatched.mockResolvedValue({ entry: saved, created: false, changed: true });
+        mockPutWatched.mockResolvedValue({ entry: saved, created: false, changed: true });
         const { onClose, onChanged } = renderDialog();
 
         fireEvent.change(screen.getByLabelText(/Score/i), { target: { value: '9' } });
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
         await waitFor(() => expect(onClose).toHaveBeenCalled());
-        expect(putWatched).toHaveBeenCalledWith('token', 'tt0081505', { score: 9 });
+        expect(mockPutWatched).toHaveBeenCalledWith('token', 'tt0081505', { score: 9 });
         expect(onChanged).toHaveBeenCalled();
         expect(pendingWrites('watched').get(writeKeys.watched('Jacob', 'tt0081505'))).toEqual(
             saved
@@ -90,7 +90,7 @@ describe('EditLogDialog', () => {
     });
 
     it("names the owner when an admin edits someone else's entry", async () => {
-        putWatched.mockResolvedValue({ entry: logEvent('Gabe').entry, changed: true });
+        mockPutWatched.mockResolvedValue({ entry: logEvent('Gabe').entry, changed: true });
         const { onClose } = renderDialog('Gabe');
 
         expect(screen.getByText("Gabe's log")).toBeInTheDocument();
@@ -98,14 +98,14 @@ describe('EditLogDialog', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
         await waitFor(() => expect(onClose).toHaveBeenCalled());
-        expect(putWatched).toHaveBeenCalledWith('token', 'tt0081505', {
+        expect(mockPutWatched).toHaveBeenCalledWith('token', 'tt0081505', {
             score: 9,
             owner: 'Gabe',
         });
     });
 
     it('removes the entry after a confirmation, leaving a tombstone', async () => {
-        deleteWatched.mockResolvedValue({ imdbID: 'tt0081505', owner: 'Jacob', deleted: true });
+        mockDeleteWatched.mockResolvedValue({ imdbID: 'tt0081505', owner: 'Jacob', deleted: true });
         const { onClose, onChanged } = renderDialog();
 
         fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
@@ -113,13 +113,13 @@ describe('EditLogDialog', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
 
         await waitFor(() => expect(onClose).toHaveBeenCalled());
-        expect(deleteWatched).toHaveBeenCalledWith('token', 'tt0081505', undefined);
+        expect(mockDeleteWatched).toHaveBeenCalledWith('token', 'tt0081505', undefined);
         expect(onChanged).toHaveBeenCalled();
         expect(pendingWrites('watched').get(writeKeys.watched('Jacob', 'tt0081505'))).toBeNull();
     });
 
     it("keeps the dialog open with the worker's message when a save fails", async () => {
-        putWatched.mockRejectedValue(new Error('score: must be between 0 and 9'));
+        mockPutWatched.mockRejectedValue(new Error('score: must be between 0 and 9'));
         const { onClose } = renderDialog();
 
         fireEvent.change(screen.getByLabelText(/Score/i), { target: { value: '7' } });

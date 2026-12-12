@@ -6,6 +6,9 @@
         "lib": ["ES2020", "DOM", "DOM.Iterable"],
         "module": "ESNext",
         "skipLibCheck": true,
+        // TypeScript 7 no longer loads every @types package by default.
+        // Node and Jest cover the colocated tests and the scripts.
+        "types": ["node", "jest"],
 
         /* Bundler mode */
         "moduleResolution": "bundler",

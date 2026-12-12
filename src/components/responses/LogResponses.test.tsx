@@ -13,7 +13,7 @@ import type { ResponseThread } from '../../types/responses';
  * that are actually trusted live in `worker/src/validate.test.ts`.
  */
 
-const auth: Partial<ClubAuthValue> = {
+const mockAuth: Partial<ClubAuthValue> = {
     configured: true,
     status: 'signed-in',
     member: 'Jacob',
@@ -23,20 +23,20 @@ const auth: Partial<ClubAuthValue> = {
 };
 
 jest.mock('../../auth/GoogleAuth', () => ({
-    useClubAuth: () => auth,
+    useClubAuth: () => mockAuth,
 }));
 
 const THREAD = 'log-Gabe-tt0046478';
 
 /** What the bundle holds. Replaced per test; the live read never lands. */
-let bundled: Record<string, ResponseThread> = {};
+let mockBundled: Record<string, ResponseThread> = {};
 
 jest.mock('../../types/responses', () => {
     const actual = jest.requireActual('../../types/responses');
     return {
         ...actual,
         get bundledResponses() {
-            return { threads: bundled };
+            return { threads: mockBundled };
         },
     };
 });
@@ -66,22 +66,22 @@ const comment = (id: string, author: string) => ({
 beforeEach(() => {
     sessionStorage.clear();
     jest.restoreAllMocks();
-    bundled = {};
-    auth.status = 'signed-in';
-    auth.member = 'Jacob';
-    auth.admin = false;
+    mockBundled = {};
+    mockAuth.status = 'signed-in';
+    mockAuth.member = 'Jacob';
+    mockAuth.admin = false;
 });
 
 describe('LogResponses', () => {
     it('draws nothing for a visitor when nobody has responded', () => {
-        auth.status = 'signed-out';
+        mockAuth.status = 'signed-out';
         const { container } = renderRow();
         expect(container).toBeEmptyDOMElement();
     });
 
     it('shows a visitor the reactions, read-only, one pill per member', () => {
-        auth.status = 'signed-out';
-        bundled = {
+        mockAuth.status = 'signed-out';
+        mockBundled = {
             [THREAD]: {
                 reactions: { like: ['Andy'], clap: ['Andy', 'Mark'] },
                 comments: [],
@@ -96,7 +96,7 @@ describe('LogResponses', () => {
     });
 
     it('lists who reacted with what at the head of the comments', () => {
-        bundled = {
+        mockBundled = {
             [THREAD]: {
                 reactions: { like: ['Andy'], fire: ['Andy', 'Mark'] },
                 comments: [comment('a', 'Andy')],
@@ -118,7 +118,7 @@ describe('LogResponses', () => {
             thread: { reactions: { fire: ['Andy'] }, comments: [] },
             changed: true,
         });
-        bundled = { [THREAD]: { reactions: { fire: ['Andy', 'Jacob'] }, comments: [] } };
+        mockBundled = { [THREAD]: { reactions: { fire: ['Andy', 'Jacob'] }, comments: [] } };
         renderRow();
 
         expect(screen.getAllByRole('button', { name: /Take back/ })).toHaveLength(1);
@@ -173,7 +173,7 @@ describe('LogResponses', () => {
     });
 
     it('offers edit on your own comment and nothing on a third member’s', () => {
-        bundled = {
+        mockBundled = {
             [THREAD]: { reactions: {}, comments: [comment('j', 'Jacob'), comment('a', 'Andy')] },
         };
         renderRow();
@@ -187,8 +187,8 @@ describe('LogResponses', () => {
     });
 
     it('lets the log’s owner remove anyone’s comment, but not reword it', () => {
-        auth.member = 'Gabe';
-        bundled = { [THREAD]: { reactions: {}, comments: [comment('a', 'Andy')] } };
+        mockAuth.member = 'Gabe';
+        mockBundled = { [THREAD]: { reactions: {}, comments: [comment('a', 'Andy')] } };
         renderRow();
         fireEvent.click(screen.getByRole('button', { name: /1 comment/i }));
 
@@ -198,7 +198,7 @@ describe('LogResponses', () => {
     });
 
     it('leaves a screening’s comments to their authors, since nobody owns it', () => {
-        bundled = {
+        mockBundled = {
             [THREAD]: { reactions: {}, comments: [comment('j', 'Jacob'), comment('a', 'Andy')] },
         };
         renderRow(null);

@@ -16,7 +16,7 @@ import * as clubApi from '../../api/clubApi';
  * copy that is actually trusted live in `worker/src/validate.test.ts`.
  */
 
-const auth: Partial<ClubAuthValue> = {
+const mockAuth: Partial<ClubAuthValue> = {
     configured: true,
     status: 'signed-in',
     member: 'Jacob',
@@ -26,7 +26,7 @@ const auth: Partial<ClubAuthValue> = {
 };
 
 jest.mock('../../auth/GoogleAuth', () => ({
-    useClubAuth: () => auth,
+    useClubAuth: () => mockAuth,
 }));
 
 const film = makeFilm({ title: 'Suspiria', imdbID: 'tt0076786' });
@@ -62,18 +62,18 @@ const renderEditor = (props: Partial<React.ComponentProps<typeof FilmTrophyEdito
 const open = () => fireEvent.click(screen.getByRole('button', { name: /Award a trophy/i }));
 
 beforeEach(() => {
-    auth.member = 'Jacob';
-    auth.admin = false;
+    mockAuth.member = 'Jacob';
+    mockAuth.admin = false;
     jest.restoreAllMocks();
 });
 
 describe('FilmTrophyEditor', () => {
     it('offers nothing to a signed-out visitor', () => {
-        auth.status = 'signed-out';
+        mockAuth.status = 'signed-out';
         const { container } = renderEditor();
 
         expect(container).toBeEmptyDOMElement();
-        auth.status = 'signed-in';
+        mockAuth.status = 'signed-in';
     });
 
     it('stays collapsed until asked for', () => {
@@ -101,7 +101,7 @@ describe('FilmTrophyEditor', () => {
     });
 
     it('lets an admin change anyone’s', () => {
-        auth.admin = true;
+        mockAuth.admin = true;
         renderEditor({ trophies: [mine, theirs] });
         open();
 
@@ -122,7 +122,7 @@ describe('FilmTrophyEditor', () => {
     it('saves a new award and hands the stored record back', async () => {
         const saved = makeTrophy({ recipient: 'Andy', award: 'Helmet', awardedBy: 'Jacob' });
         const onSaved = jest.fn();
-        (auth.withToken as jest.Mock).mockImplementation(() =>
+        (mockAuth.withToken as jest.Mock).mockImplementation(() =>
             Promise.resolve({ trophy: saved, created: true, changed: true })
         );
 
@@ -142,7 +142,7 @@ describe('FilmTrophyEditor', () => {
 
     it('confirms before withdrawing, then reports it', async () => {
         const onWithdrawn = jest.fn();
-        (auth.withToken as jest.Mock).mockImplementation(() =>
+        (mockAuth.withToken as jest.Mock).mockImplementation(() =>
             Promise.resolve({ imdbID: film.imdbID, id: mine.id, deleted: true })
         );
 
@@ -158,7 +158,7 @@ describe('FilmTrophyEditor', () => {
     });
 
     it('surfaces the worker’s refusal in the member’s words', async () => {
-        (auth.withToken as jest.Mock).mockImplementation(() =>
+        (mockAuth.withToken as jest.Mock).mockImplementation(() =>
             Promise.reject(new clubApi.ClubApiError(403, 'Andy handed out the Bad Boy.'))
         );
 

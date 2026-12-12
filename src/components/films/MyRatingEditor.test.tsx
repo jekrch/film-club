@@ -12,7 +12,7 @@ import * as clubApi from '../../api/clubApi';
  * would render this panel as a visitor sees it and never reach the form.
  */
 
-const auth: Partial<ClubAuthValue> = {
+const mockAuth: Partial<ClubAuthValue> = {
     configured: true,
     status: 'signed-in',
     member: 'Andy',
@@ -23,7 +23,7 @@ const auth: Partial<ClubAuthValue> = {
 };
 
 jest.mock('../../auth/GoogleAuth', () => ({
-    useClubAuth: () => auth,
+    useClubAuth: () => mockAuth,
 }));
 
 const film = makeFilm({
@@ -122,20 +122,20 @@ describe('MyRatingEditor', () => {
      */
     describe('as an admin', () => {
         beforeEach(() => {
-            auth.admin = true;
-            (auth.withToken as jest.Mock).mockReset();
-            (auth.withToken as jest.Mock).mockImplementation((call: (token: string) => unknown) =>
-                call('token')
+            mockAuth.admin = true;
+            (mockAuth.withToken as jest.Mock).mockReset();
+            (mockAuth.withToken as jest.Mock).mockImplementation(
+                (call: (token: string) => unknown) => call('token')
             );
         });
 
         afterEach(() => {
-            auth.admin = false;
+            mockAuth.admin = false;
             jest.restoreAllMocks();
         });
 
         it('offers no picker to an ordinary member', () => {
-            auth.admin = false;
+            mockAuth.admin = false;
             renderEditor();
             open();
 

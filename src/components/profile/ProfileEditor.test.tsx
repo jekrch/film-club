@@ -16,7 +16,7 @@ import type { ProfileImageResult, ProfileWriteResult } from '../../api/clubApi';
  * here is what the editor does with a pick rather than how OMDB search behaves.
  */
 
-const auth: Partial<ClubAuthValue> = {
+const mockAuth: Partial<ClubAuthValue> = {
     configured: true,
     status: 'signed-in',
     member: 'Andy',
@@ -28,15 +28,15 @@ const auth: Partial<ClubAuthValue> = {
 };
 
 jest.mock('../../auth/GoogleAuth', () => ({
-    useClubAuth: () => auth,
+    useClubAuth: () => mockAuth,
 }));
 
-const putProfile = jest.fn();
-const putProfileImage = jest.fn();
+const mockPutProfile = jest.fn();
+const mockPutProfileImage = jest.fn();
 
 jest.mock('../../api/clubApi', () => ({
-    putProfile: (...args: unknown[]) => putProfile(...args),
-    putProfileImage: (...args: unknown[]) => putProfileImage(...args),
+    putProfile: (...args: unknown[]) => mockPutProfile(...args),
+    putProfileImage: (...args: unknown[]) => mockPutProfileImage(...args),
 }));
 
 jest.mock('../films/FilmSearchPicker', () => ({
@@ -48,11 +48,11 @@ jest.mock('../films/FilmSearchPicker', () => ({
     ),
 }));
 
-const prepareAvatarUpload = jest.fn();
+const mockPrepareAvatarUpload = jest.fn();
 
 jest.mock('../../utils/imageUpload', () => ({
     UPLOAD_ACCEPT: 'image/jpeg,image/png,image/webp',
-    prepareAvatarUpload: (file: File) => prepareAvatarUpload(file),
+    prepareAvatarUpload: (file: File) => mockPrepareAvatarUpload(file),
 }));
 
 const member = makeMember({ name: 'Andy', title: 'Projectionist', bio: 'Watches too much.' });
@@ -65,7 +65,7 @@ const save = () => fireEvent.click(screen.getByRole('button', { name: /^Save$/i 
 
 beforeEach(() => {
     jest.clearAllMocks();
-    putProfile.mockResolvedValue({ member, changed: true } satisfies ProfileWriteResult);
+    mockPutProfile.mockResolvedValue({ member, changed: true } satisfies ProfileWriteResult);
 });
 
 describe('the profile picture', () => {
@@ -77,13 +77,13 @@ describe('the profile picture', () => {
     };
 
     it('uploads the picked file and points the field at what came back', async () => {
-        prepareAvatarUpload.mockResolvedValue({
+        mockPrepareAvatarUpload.mockResolvedValue({
             contentType: 'image/jpeg',
             data: 'AAAA',
             previewUrl: 'data:image/jpeg;base64,AAAA',
             bytes: 3,
         });
-        putProfileImage.mockResolvedValue({
+        mockPutProfileImage.mockResolvedValue({
             member: { ...member, image: '/images/members/andy-abc.jpg' },
             changed: true,
             image: '/images/members/andy-abc.jpg',
@@ -95,8 +95,8 @@ describe('the profile picture', () => {
         open();
         pickFile();
 
-        await waitFor(() => expect(putProfileImage).toHaveBeenCalled());
-        expect(putProfileImage).toHaveBeenCalledWith('token', {
+        await waitFor(() => expect(mockPutProfileImage).toHaveBeenCalled());
+        expect(mockPutProfileImage).toHaveBeenCalledWith('token', {
             contentType: 'image/jpeg',
             data: 'AAAA',
         });
@@ -113,14 +113,16 @@ describe('the profile picture', () => {
     });
 
     it('reports a file it will not send, without calling the worker', async () => {
-        prepareAvatarUpload.mockRejectedValue(new Error('That has to be a JPEG, PNG, or WebP.'));
+        mockPrepareAvatarUpload.mockRejectedValue(
+            new Error('That has to be a JPEG, PNG, or WebP.')
+        );
 
         renderEditor();
         open();
         pickFile();
 
         await screen.findByText(/has to be a JPEG/i);
-        expect(putProfileImage).not.toHaveBeenCalled();
+        expect(mockPutProfileImage).not.toHaveBeenCalled();
     });
 });
 
@@ -142,8 +144,8 @@ describe('the banner art', () => {
         fireEvent.click(screen.getByRole('button', { name: /Pick a film/i }));
         save();
 
-        await waitFor(() => expect(putProfile).toHaveBeenCalled());
-        expect(putProfile).toHaveBeenCalledWith('token', {
+        await waitFor(() => expect(mockPutProfile).toHaveBeenCalled());
+        expect(mockPutProfile).toHaveBeenCalledWith('token', {
             backdropMode: 'selected',
             backdropFilms: ['tt0110912'],
         });
@@ -157,10 +159,10 @@ describe('the banner art', () => {
         fireEvent.click(screen.getByRole('button', { name: /Remove .* from your banner/i }));
         save();
 
-        await waitFor(() => expect(putProfile).toHaveBeenCalled());
+        await waitFor(() => expect(mockPutProfile).toHaveBeenCalled());
         // The mode changed, so this is still a save — but the selection ended
         // where it started, and a patch carries only what actually moved.
-        expect(putProfile).toHaveBeenCalledWith('token', { backdropMode: 'selected' });
+        expect(mockPutProfile).toHaveBeenCalledWith('token', { backdropMode: 'selected' });
     });
 
     it('stores no films for a member who picked some and switched back', async () => {
@@ -174,7 +176,7 @@ describe('the banner art', () => {
         // Nothing to save: the mode is back where it started and an unread
         // selection is never stored.
         await screen.findByText(/Nothing to save/i);
-        expect(putProfile).not.toHaveBeenCalled();
+        expect(mockPutProfile).not.toHaveBeenCalled();
     });
 
     it('stops offering the picker once the banner is full', () => {
@@ -216,8 +218,8 @@ describe('the fantasy team name', () => {
         fireEvent.change(field, { target: { value: 'Real Criterion' } });
         save();
 
-        await waitFor(() => expect(putProfile).toHaveBeenCalled());
-        expect(putProfile).toHaveBeenCalledWith('token', { teamName: 'Real Criterion' });
+        await waitFor(() => expect(mockPutProfile).toHaveBeenCalled());
+        expect(mockPutProfile).toHaveBeenCalledWith('token', { teamName: 'Real Criterion' });
     });
 
     it('clears a name the member set, back to the one it is given', async () => {
@@ -228,7 +230,7 @@ describe('the fantasy team name', () => {
         });
         save();
 
-        await waitFor(() => expect(putProfile).toHaveBeenCalled());
-        expect(putProfile).toHaveBeenCalledWith('token', { teamName: null });
+        await waitFor(() => expect(mockPutProfile).toHaveBeenCalled());
+        expect(mockPutProfile).toHaveBeenCalledWith('token', { teamName: null });
     });
 });

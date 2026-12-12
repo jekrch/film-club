@@ -9,7 +9,7 @@ import type { WatchedEntry } from '../../types/watched';
  * Auth stubbed as a signed-in member and the search stubbed to one hit: the
  * test env is unconfigured, and what's under test is what a pick does.
  */
-const auth: Partial<ClubAuthValue> = {
+const mockAuth: Partial<ClubAuthValue> = {
     configured: true,
     status: 'signed-in',
     member: 'Jacob',
@@ -17,13 +17,13 @@ const auth: Partial<ClubAuthValue> = {
 };
 
 jest.mock('../../auth/GoogleAuth', () => ({
-    useClubAuth: () => auth,
+    useClubAuth: () => mockAuth,
 }));
 
-const putWatched = jest.fn();
+const mockPutWatched = jest.fn();
 
 jest.mock('../../api/clubApi', () => ({
-    putWatched: (...args: unknown[]) => putWatched(...args),
+    putWatched: (...args: unknown[]) => mockPutWatched(...args),
 }));
 
 jest.mock('../films/FilmSearchPicker', () => ({
@@ -69,17 +69,17 @@ describe('LogFilmDialog', () => {
         // which jsdom doesn't implement.
         window.scrollTo = jest.fn();
         clearWrites();
-        putWatched.mockReset();
+        mockPutWatched.mockReset();
     });
 
     it("logs the pick to the reader's own log as watched today, then closes", async () => {
-        putWatched.mockResolvedValue({ entry, created: true, changed: true });
+        mockPutWatched.mockResolvedValue({ entry, created: true, changed: true });
         const { onLogged, onClose } = renderDialog();
 
         fireEvent.click(screen.getByRole('button', { name: 'Pick Stalker' }));
         await waitFor(() => expect(onClose).toHaveBeenCalled());
 
-        expect(putWatched).toHaveBeenCalledWith('token', 'tt0079944', {
+        expect(mockPutWatched).toHaveBeenCalledWith('token', 'tt0079944', {
             watchDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         });
         expect(onLogged).toHaveBeenCalledWith(entry, 'Stalker');
@@ -90,7 +90,7 @@ describe('LogFilmDialog', () => {
     });
 
     it("keeps the dialog open with the worker's message when the save fails", async () => {
-        putWatched.mockRejectedValue(new Error('A watch log holds at most 2000 films.'));
+        mockPutWatched.mockRejectedValue(new Error('A watch log holds at most 2000 films.'));
         const { onLogged, onClose } = renderDialog();
 
         fireEvent.click(screen.getByRole('button', { name: 'Pick Stalker' }));

@@ -11,7 +11,7 @@ import type { FilmSearchResult } from '../../api/clubApi';
  * route instead.
  */
 
-const auth: Partial<ClubAuthValue> = {
+const mockAuth: Partial<ClubAuthValue> = {
     configured: true,
     status: 'signed-in',
     member: 'Jacob',
@@ -21,7 +21,7 @@ const auth: Partial<ClubAuthValue> = {
 };
 
 jest.mock('../../auth/GoogleAuth', () => ({
-    useClubAuth: () => auth,
+    useClubAuth: () => mockAuth,
 }));
 
 const film = (n: number): FilmSearchResult => ({
@@ -44,9 +44,9 @@ let searchFilms: jest.SpyInstance;
 
 beforeEach(() => {
     jest.restoreAllMocks();
-    auth.status = 'signed-in';
-    (auth.withToken as jest.Mock).mockReset();
-    (auth.withToken as jest.Mock).mockImplementation((call: (token: string) => unknown) =>
+    mockAuth.status = 'signed-in';
+    (mockAuth.withToken as jest.Mock).mockReset();
+    (mockAuth.withToken as jest.Mock).mockImplementation((call: (token: string) => unknown) =>
         call('token')
     );
     searchFilms = jest.spyOn(clubApi, 'searchFilms');

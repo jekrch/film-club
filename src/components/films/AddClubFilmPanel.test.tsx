@@ -12,7 +12,7 @@ import * as clubApi from '../../api/clubApi';
  * the submission carries the club fields the member filled in.
  */
 
-const auth: Partial<ClubAuthValue> = {
+const mockAuth: Partial<ClubAuthValue> = {
     configured: true,
     status: 'signed-in',
     member: 'Jacob',
@@ -22,14 +22,14 @@ const auth: Partial<ClubAuthValue> = {
 };
 
 jest.mock('../../auth/GoogleAuth', () => ({
-    useClubAuth: () => auth,
+    useClubAuth: () => mockAuth,
 }));
 
-const applyFilm = jest.fn();
-let storedOverrides: Record<string, unknown> = {};
+const mockApplyFilm = jest.fn();
+let mockStoredOverrides: Record<string, unknown> = {};
 
 jest.mock('../../contexts/OverridesContext', () => ({
-    useOverrides: () => ({ films: storedOverrides, applyFilm }),
+    useOverrides: () => ({ films: mockStoredOverrides, applyFilm: mockApplyFilm }),
 }));
 
 const hit = { imdbID: 'tt0076786', title: 'Suspiria', year: '1977', poster: null };
@@ -46,11 +46,11 @@ const search = async (query: string) => {
 
 beforeEach(() => {
     jest.restoreAllMocks();
-    applyFilm.mockReset();
-    storedOverrides = {};
-    auth.status = 'signed-in';
-    (auth.withToken as jest.Mock).mockReset();
-    (auth.withToken as jest.Mock).mockImplementation((call: (token: string) => unknown) =>
+    mockApplyFilm.mockReset();
+    mockStoredOverrides = {};
+    mockAuth.status = 'signed-in';
+    (mockAuth.withToken as jest.Mock).mockReset();
+    (mockAuth.withToken as jest.Mock).mockImplementation((call: (token: string) => unknown) =>
         call('token')
     );
     jest.spyOn(clubApi, 'searchFilms').mockResolvedValue({ results: [hit], total: 1 });
@@ -58,7 +58,7 @@ beforeEach(() => {
 
 describe('AddClubFilmPanel', () => {
     it('offers nothing to a signed-out visitor', () => {
-        auth.status = 'signed-out';
+        mockAuth.status = 'signed-out';
         const { container } = render(<AddClubFilmPanel />);
 
         expect(container).toBeEmptyDOMElement();
@@ -73,7 +73,7 @@ describe('AddClubFilmPanel', () => {
     it('refuses to add a film already submitted but not yet deployed', async () => {
         // The film is in nobody's bundle for a minute or two after it is added;
         // the submission is the only evidence it exists.
-        storedOverrides = { tt0076786: { ratings: {}, added: { addedBy: 'Andy' } } };
+        mockStoredOverrides = { tt0076786: { ratings: {}, added: { addedBy: 'Andy' } } };
         render(<AddClubFilmPanel />);
         open();
         await search('suspiria');
@@ -127,7 +127,7 @@ describe('AddClubFilmPanel', () => {
         fireEvent.click(screen.getByRole('button', { name: /Add the film/i }));
 
         expect(await screen.findByText(/on its way/i)).toBeInTheDocument();
-        expect(applyFilm).toHaveBeenCalledWith(
+        expect(mockApplyFilm).toHaveBeenCalledWith(
             hit.imdbID,
             expect.objectContaining({
                 film: {
