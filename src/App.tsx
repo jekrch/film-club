@@ -138,7 +138,14 @@ function App() {
                         {/* Reactions and comments on log entries. Fetched live for
                       everyone, but only once something on the page shows one. */}
                         <ResponsesProvider>
-                            <Router>
+                            {/* Synchronous route updates. Left to its default the
+                              router wraps every navigation in startTransition,
+                              which flushSync can't hurry, so the poster morph
+                              (utils/viewTransitions) would capture the page
+                              being left instead of the film page. All data is
+                              bundled and nothing suspends, so a transition buys
+                              nothing here. */}
+                            <Router useTransitions={false}>
                                 <ScrollToTop />
                                 <ErrorBoundary>
                                     <AppContent />

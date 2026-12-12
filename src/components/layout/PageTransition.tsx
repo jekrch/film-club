@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { routeIdentity } from './routeIdentity';
+import { isMorphArrival } from '../../utils/viewTransitions';
 
 /**
  * Eases each route's content into place instead of cutting to it.
@@ -19,15 +20,24 @@ import { routeIdentity } from './routeIdentity';
  * Keyed on the route's identity, not on `location.key`: a re-navigation to the
  * page you're already on shouldn't replay the animation. That is the pathname,
  * except where several pathnames are one page (see {@link routeIdentity}).
+ *
+ * A page arriving by poster morph skips it: the view transition is that
+ * page's arrival (see {@link isMorphArrival}).
  */
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const { pathname } = useLocation();
 
-    return (
-        <div key={routeIdentity(pathname)} className="page-enter">
-            {children}
-        </div>
-    );
+    return <PageEnter key={routeIdentity(pathname)}>{children}</PageEnter>;
+};
+
+/**
+ * Decides once, on mount, whether to animate: the class can't be added on a
+ * later render, or the fade would start whenever that render happened.
+ */
+const PageEnter: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    const [animate] = useState(() => !isMorphArrival());
+
+    return <div className={animate ? 'page-enter' : undefined}>{children}</div>;
 };
 
 export default PageTransition;

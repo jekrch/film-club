@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { calculateClubAverage } from '../utils/ratingUtils';
 import FilmList from '../components/films/FilmList';
@@ -108,6 +108,17 @@ const FilmDetailPage = () => {
     // content rather than an editing affordance, so they resolve for everyone —
     // from the bundle for a visitor, from `main` for a signed-in member.
     const trophies = useFilmTrophies(imdbId);
+
+    // Stacked on a phone, the poster sits full width above everything else and
+    // has no height until its image arrives, so on a cold load the whole page
+    // drops by a poster's height. Until then it holds a 2:3 box. Checked before
+    // paint, so a poster already in cache (arriving from a card) is never boxed.
+    const posterRef = useRef<HTMLImageElement>(null);
+    const [posterLoaded, setPosterLoaded] = useState(false);
+    useLayoutEffect(() => {
+        const img = posterRef.current;
+        setPosterLoaded(!!img && img.complete && img.naturalWidth > 0);
+    }, [film?.poster]);
 
     const capitalizeFirstLetter = (str: string): string =>
         str ? str.charAt(0).toUpperCase() + str.slice(1) : str;
@@ -268,13 +279,17 @@ const FilmDetailPage = () => {
 
                 <div key={`film-card-${film.imdbID}`} className="mb-12">
                     <div className="md:flex">
-                        <div className="md:flex-shrink-0 md:w-1/3 lg:w-[400px] relative group overflow-hidden">
+                        <div
+                            className={`md:flex-shrink-0 md:w-1/3 lg:w-[400px] relative group overflow-hidden ${posterLoaded ? '' : 'aspect-[2/3] bg-slate-800 md:aspect-auto'}`}
+                        >
                             <img
+                                ref={posterRef}
                                 src={film.poster}
                                 alt={`${film.title} poster`}
                                 className={`h-full w-full object-cover ${film.popcornPod ? POPCORN_POD_POSTER_FILTER : ''} ${holidayTheme?.posterFilter ?? ''}`}
                                 // The card's poster morphs into this one; see viewTransitions.
                                 style={{ viewTransitionName: posterTransitionName(film.imdbID) }}
+                                onLoad={() => setPosterLoaded(true)}
                                 onError={(e) => {
                                     const target = e.target as HTMLImageElement;
                                     target.src = '/placeholder-poster.png';
