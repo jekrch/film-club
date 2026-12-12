@@ -1,114 +1,149 @@
-# Criterion Club Website
+# Criterion Club
 
+[![criterionclub.org](https://img.shields.io/website?url=https%3A%2F%2Fcriterionclub.org&label=criterionclub.org)](https://criterionclub.org)
+[![Deploy](https://github.com/jekrch/film-club/actions/workflows/deploy.yml/badge.svg)](https://github.com/jekrch/film-club/actions/workflows/deploy.yml)
 [![Tests](https://github.com/jekrch/film-club/actions/workflows/run-tests-on-commit.yml/badge.svg)](https://github.com/jekrch/film-club/actions/workflows/run-tests-on-commit.yml)
 
-[criterionclub.org](https://criterionclub.org)
+The website of the Criterion Club, a group of friends who watch films from the Criterion Channel and discuss them over Zoom. It catalogs every film the club has watched, with each member's ratings and reviews, member profiles, personal lists and watch logs, and club statistics.
 
-A web app for tracking films watched and reviewed by the Criterion Club,a group of friends who watch Criterion Channel films and discuss them over Zoom. The site lets you browse the films we've watched, read each member's reviews, and explore member profiles, individually logged/listed films, and club statistics.
+![The Criterion Club home page](.github/screenshot.png)
+
+## Features
+
+- A searchable catalog of club films, with details, crew, cast, and stills from OMDb and TMDb
+- Per-member ratings, reviews, and club trophies
+- Member profiles, personal film lists, and watch logs
+- An almanac of club statistics and a yearly retrospective
+- Editing on the site for signed-in members, with no admin backend to run
+- Installable as a progressive web app
+
+## Architecture
+
+The site is a static single-page app on GitHub Pages. The JSON files in `src/assets/` act as its database, and a small Cloudflare Worker handles writes to them.
+
+```mermaid
+flowchart LR
+    A[Browser] -- Google ID token --> B[Cloudflare Worker]
+    B -- commit --> C[main branch]
+    C --> D[GitHub Actions]
+    D -- OMDb / TMDb / closet-picks.com --> D
+    D -- build --> E[GitHub Pages]
+    E --> A
+```
+
+1. A member signs in with Google and edits something on the site.
+2. The Worker verifies the token, checks that the email belongs to a member, validates the change, and commits it to `main` through the GitHub API.
+3. The push triggers a deploy. CI fetches any missing film data, merges member edits into `films.json`, builds, and publishes. The change is live in about a minute.
+
+Page loads never touch the Worker. It is only involved while someone is editing. See [worker/README.md](worker/README.md) for its endpoints, secrets, and deployment.
 
 ## Tech Stack
 
-- React
-- Vite
-- Bun
-- Tailwind
-- TypeScript
+| Area          | Tools                                           |
+| ------------- | ----------------------------------------------- |
+| Frontend      | React 19, TypeScript, Vite 6, Tailwind CSS 4    |
+| Runtime       | Bun (runtime and package manager)               |
+| Testing       | Jest, React Testing Library                     |
+| Editing API   | Cloudflare Workers, Google Identity, GitHub API |
+| CI and data   | GitHub Actions, Python 3.10 scripts             |
+| External data | OMDb, TMDb, closet-picks.com                    |
+| Hosting       | GitHub Pages                                    |
 
 ## Getting Started
 
 ### Prerequisites
 
-- Bun (latest version). Used as both the runtime and package manager; a separate Node.js install isn't required.
+- [Bun](https://bun.sh) (latest). A separate Node.js install isn't required.
 
 ### Setup
 
 ```bash
-gh repo clone jekrch/film-club
+git clone https://github.com/jekrch/film-club.git
 cd film-club
 bun install
+bun run dev
 ```
+
+The site runs at `http://localhost:5173`. `bun install` also installs the git hooks described under [Contributing](#contributing).
+
+Without any configuration the site runs read-only, with sign-in and the editors hidden. To work on editing features, copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID` and `VITE_EDITOR_API_URL` to point at a deployed Worker.
 
 ### Scripts
 
-| Command           | Description                                                                               |
-| ----------------- | ----------------------------------------------------------------------------------------- |
-| `bun run dev`     | Start the development server at `http://localhost:5173`                                   |
-| `bun run build`   | Build for production                                                                      |
-| `bun run preview` | Preview the production build locally                                                      |
-| `bun run lint`    | Run ESLint                                                                                |
-| `bun run test`    | Run the test suite                                                                        |
-| `bun run deploy`  | Deploy manually to GitHub Pages (normally handled by the Deploy to GitHub Pages workflow) |
+| Command             | Description                                  |
+| ------------------- | -------------------------------------------- |
+| `bun run dev`       | Start the development server                 |
+| `bun run build`     | Typecheck and build for production           |
+| `bun run preview`   | Preview the production build locally         |
+| `bun run test`      | Run the test suite                           |
+| `bun run lint`      | Run ESLint                                   |
+| `bun run typecheck` | Run the TypeScript compiler without emitting |
+| `bun run format`    | Format the codebase with Prettier            |
+| `bun run deploy`    | Deploy manually (normally done by CI)        |
 
-## Data Sources
+## Data
 
-Film and club data lives in JSON files under `src/assets/`. Some of it is written by members on the site, the rest by CI from external APIs:
+All club data is stored as JSON under `src/assets/`. Each file has a single writer, CI or the Worker, so edits never need merging.
 
-- `src/assets/films.json`: Film data, including details fetched from OMDb (plot, poster, ratings, awards, box office), extended data from TMDb (crew, meaning cinematographer, editor, production designer, composer, and costume designer, plus tagline, budget, revenue, keywords, trailer, and top-billed cast with headshots), and club-specific fields such as member reviews, watch dates, and selectors.
-- `src/assets/club.json`: Club member information.
-- `src/assets/trophies.json`: Club awards, recording who won what on which film. These are added by members on the film page rather than in the sheet, so the recipient is a structured field rather than free text. See [Awarding a trophy](#awarding-a-trophy).
-- `src/assets/overrides.json`: Edits made by members on the site. This covers their own ratings and reviews, along with the film's shared fields (selector, watch date, alternate cover, hero background). CI merges it into `films.json` at build time. A film added on the site starts out as an entry here.
-- `src/assets/closetPicks.json`: Which Criterion Closet visits took each film on the site, from [closet-picks.com](https://closet-picks.com). See [Automated Workflows](#automated-workflows).
-- [Film Club Google Sheet](https://docs.google.com/spreadsheets/d/1wGrX2xWrJlS6WFpNxzD73VrHW4ZnrfedjtK5C9EYeuw/edit?usp=sharing): The club's historical data. The site no longer reads it. Everything it held when its sync was retired is in `films.json`, and editing it changes nothing on the site. `.github/scripts/sync_sheet_to_json.py` is still there to run by hand.
-- Profile pictures live in `public/images/` and follow the `[firstname].jpg` convention (e.g., `jacob.jpg`). A member's `image` in `club.json` says which one to show; anyone without one gets `default-avatar.png`.
+| File                    | Written by | Contents                                                               |
+| ----------------------- | ---------- | ---------------------------------------------------------------------- |
+| `films.json`            | CI         | Club films: OMDb and TMDb details plus watch dates, selectors, reviews |
+| `listFilms.json`        | CI         | Poster and title cache for films outside the club                      |
+| `closetPicks.json`      | CI         | Which Criterion Closet visits picked each film                         |
+| `overrides.json`        | Worker     | Member edits to ratings, reviews, and film details, merged at build    |
+| `club.json`             | Worker     | Member profiles                                                        |
+| `trophies.json`         | Worker     | Club awards                                                            |
+| `lists.json`            | Worker     | Member film lists                                                      |
+| `watched/<member>.json` | Worker     | Personal watch logs                                                    |
+| `responses.json`        | Worker     | Reactions and comments                                                 |
 
-Two repository secrets support the deploy's fetches: `OMDB_API_KEY` for film details and `TMDB_KEY` (a bearer token) for extended crew data.
+Profile pictures live in `public/images/`. Members without one get `default-avatar.png`.
+
+Until December 2026 the club's records were kept in a [Google Sheet](https://docs.google.com/spreadsheets/d/1wGrX2xWrJlS6WFpNxzD73VrHW4ZnrfedjtK5C9EYeuw/edit?usp=sharing). Its contents were imported into `films.json`, and the site no longer reads it.
 
 ## Managing Content
 
-Content is managed on the site after signing in with Google.
+Films, ratings, reviews, trophies, profiles, lists, and watch logs are all edited on the site by signed-in members. See [CONTENT.md](CONTENT.md) for a walkthrough.
 
-### Adding a new film
+## CI/CD
 
-1. Sign in and open [Films](https://criterionclub.org/#/films).
-2. **Add a club film**, then search for it by title and pick it.
-3. Enter whose pick it was and, if the club has already watched it, the watch date. Optionally paste an alternate cover and a wide image for the selection committee card.
-4. **Add the film.**
+| Workflow                    | File                      | Trigger                                 |
+| --------------------------- | ------------------------- | --------------------------------------- |
+| Deploy to GitHub Pages      | `deploy.yml`              | Push to `main` (except watch-log-only)  |
+| Publish watch logs          | `data-deploy.yml`         | Push to `main` changing only watch logs |
+| Sync Criterion Closet picks | `sync-closet-picks.yml`   | Mondays, or manually                    |
+| Run Frontend Tests          | `run-tests-on-commit.yml` | Push to `main`, pull requests           |
 
-The film shows up on the site a minute or two later. The site only records which film was added; the rest of the entry (plot, poster, crew, cast, keywords, stills) is fetched from OMDb and TMDb by the next deploy. Until then the picker lists it as already in the club, so it can't be added twice.
+Before building, **Deploy to GitHub Pages** runs the scripts in `.github/scripts/`:
 
-Ratings, reviews, and trophies are added on the film's own page once it appears.
+1. `create_submitted_films.py` creates a `films.json` entry for each film added on the site, using OMDb and TMDb.
+2. `apply_overrides.py` merges `overrides.json` into `films.json`.
+3. `enrich_list_films.py` caches posters and titles for films the club hasn't watched.
+4. `fetch_closet_picks.py` looks up Criterion Closet picks for new films, and for every film when a new Closet visit is posted.
 
-### Updating an existing film
+Each step does nothing if nothing has changed.
 
-Open the film's page and use **Edit film details** to change the selector, watch date, cover, or hero background. Any member can edit these, since they describe the film itself rather than one person's rating.
+**Publish watch logs** publishes the generated data files without a full build, in about 30 seconds. If a newly logged film has Closet picks, it starts a full deploy.
 
-**Edit my rating** covers your own score and review. Admins also get a member picker there, which is useful for entering everyone's scores during a call. Either way, the rating is recorded under that member's name.
-
-### Awarding a trophy
-
-Trophies are awarded on the film's page rather than in the sheet. Sign in, open **Award a trophy** under the trophy gallery, pick the recipient, name the award, and add a note if there's a reason worth recording. It appears on the site about a minute later.
-
-Any member can award a trophy to any member. Removing one is more restricted: the member who gave it, or an admin, can edit or withdraw it, but the recipient can't.
-
-Trophy notes from the sheet's old `trophy_notes` column still render. Awards from both sources appear together on the film page and on the recipient's profile.
-
-### Member data
-
-Edit `src/assets/club.json` to update member names, bios, and other profile details. You can edit it [directly on GitHub](https://github.com/jekrch/film-club/blob/main/src/assets/club.json) or commit changes locally. Pushing to `main` triggers a deployment.
-
-### Profile pictures
-
-Add a `[firstname].jpg` image (lowercase) to `public/images/` and push to `main`. The image is included in the next deployment.
-
-## Automated Workflows
-
-The **Deploy to GitHub Pages** workflow runs on every push to `main`, including the commit created by an edit made on the site. Before building, it:
-
-1. Creates a `films.json` entry for each film added on the site, using OMDb and TMDb (`create_submitted_films.py`). This is why a new film takes a minute to show up.
-2. Merges `overrides.json` into `films.json` (`apply_overrides.py`), which is where a new film picks up its selector, watch date, artwork, and ratings.
-3. Fills the poster/title cache for films the club never watched (`enrich_list_films.py`).
-4. Looks up the Criterion Closet picks of any film that's new to the site (`fetch_closet_picks.py`), and of every film when closet-picks.com has posted a new visit.
-
-All four steps are no-ops unless something changed.
-
-The **Publish watch logs** workflow handles a commit that changes only watch logs. It publishes them without a build, in about half a minute. A newly logged film gets its summary and its closet picks lookup here too, and if it turns out to have closet picks, the workflow starts a full deploy to show them.
-
-The **Sync Criterion Closet picks** workflow runs every Monday and can be triggered manually from the [Actions tab](https://github.com/jekrch/film-club/actions). It picks up new Closet videos in a week with no deploys, and starts a deploy if one of them took a film on the site.
+The deploy needs two repository secrets: `OMDB_API_KEY` and `TMDB_KEY` (a TMDb bearer token).
 
 ## Contributing
 
-For code changes, branch from `main`, make your changes, and open a pull request. Merged changes are deployed by the Deploy to GitHub Pages workflow.
+Branch from `main` and open a pull request. Merged changes deploy automatically.
 
-`bun install` also installs two git hooks from `.githooks/`. Before each commit, Prettier formats the staged files. Before each push, the pushed commit is typechecked. Those two checks are what failed most CI runs. Skip either once with `--no-verify`.
+The repository's git hooks, installed by `bun install`, format staged files with Prettier on commit and typecheck on push. Either can be skipped with `--no-verify`.
 
-Content changes (films, ratings, member info) should go through the site as described in [Managing Content](#managing-content) rather than through code.
+Content changes should be made on the site rather than in code. See [CONTENT.md](CONTENT.md).
+
+## Acknowledgements
+
+- Film data from [OMDb](https://www.omdbapi.com) and [TMDb](https://www.themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB.
+- Criterion Closet data from [closet-picks.com](https://closet-picks.com).
+
+## Disclaimer
+
+The Criterion Club is an independent group of friends. It is not affiliated with or endorsed by The Criterion Collection or the Criterion Channel.
+
+## License
+
+No license has been granted. All rights reserved.
