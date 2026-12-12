@@ -10,11 +10,14 @@
         "tail": "wrangler tail"
     },
     "dependencies": {
-        "jose": "^6.2.17"
+        "jose": "^6.3.1"
     },
     "devDependencies": {
-        "@cloudflare/workers-types": "^4.20260702.1",
+        "@cloudflare/workers-types": "^5.20261210.1",
         "typescript": "^7.0.2",
-        "wrangler": "^4.162.0"
+        "wrangler": "^4.173.1"
+    },
+    "overrides": {
+        "ws": "^8.23.0"
     }
 }

@@ -1929,15 +1929,12 @@ describe('ageTwin', () => {
 describe('filmAge', () => {
     /** `n` films released in `released`, each scored `score`, watched `ago` years back. */
     const films = (n: number, released: number, score: number | null, ago = 0) =>
-        Array.from(
-            { length: n },
-            (_, i): AgeInput<string> => ({
-                item: `${released}-${score}-${ago}-${i}`,
-                released,
-                score,
-                ago,
-            })
-        );
+        Array.from({ length: n }, (_, i): AgeInput<string> => ({
+            item: `${released}-${score}-${ago}-${i}`,
+            released,
+            score,
+            ago,
+        }));
 
     it('ages them by the median release year of the films they liked, anchored at sixteen', () => {
         const age = filmAge([...films(7, 1980, 9), ...films(5, 2020, 8)], 2026)!;

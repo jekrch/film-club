@@ -41,7 +41,7 @@ Page loads never touch the Worker. It is only involved while someone is editing.
 
 | Area          | Tools                                           |
 | ------------- | ----------------------------------------------- |
-| Frontend      | React 19, TypeScript, Vite 6, Tailwind CSS 4    |
+| Frontend      | React 19, TypeScript, Vite 8, Tailwind CSS 4    |
 | Runtime       | Bun (runtime and package manager)               |
 | Testing       | Jest, React Testing Library                     |
 | Editing API   | Cloudflare Workers, Google Identity, GitHub API |

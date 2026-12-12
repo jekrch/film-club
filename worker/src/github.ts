@@ -283,8 +283,7 @@ export async function memberImagePath(
  * `main` costs a full Pages build.
  */
 export type CommitPlan<T, R> =
-    | { commit: true; next: T; message: string; result: R }
-    | { commit: false; result: R };
+    { commit: true; next: T; message: string; result: R } | { commit: false; result: R };
 
 /**
  * Read → mutate → commit, retried once if the file moved underneath us.

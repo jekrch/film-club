@@ -32,14 +32,7 @@ const TTL_MS = 24 * 60 * 60 * 1000;
 
 /** Which file an entry belongs to. One namespace per file keeps keys short. */
 export type WriteKind =
-    | 'rating'
-    | 'list'
-    | 'watched'
-    | 'profile'
-    | 'trophy'
-    | 'film'
-    | 'reaction'
-    | 'comment';
+    'rating' | 'list' | 'watched' | 'profile' | 'trophy' | 'film' | 'reaction' | 'comment';
 
 /** A recorded write. `value: null` is a delete — the row should be absent. */
 interface CachedWrite<T> {

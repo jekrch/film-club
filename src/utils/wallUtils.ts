@@ -647,7 +647,7 @@ const eventFilmId = (event: WallEvent): string | null => {
 export const mergeTrophyRows = (events: WallEvent[]): WallRow[] => {
     const rows: WallRow[] = [];
 
-    for (let index = 0; index < events.length; ) {
+    for (let index = 0; index < events.length;) {
         const event = events[index];
         const filmId = eventFilmId(event);
 

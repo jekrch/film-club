@@ -140,11 +140,12 @@ describe('Story by hand', () => {
     it('shows a slide it comes back to as it was left, without playing it again', () => {
         const { view, goTo } = byHand([lineAt('a', 'first slide', 4), lineAt('b', 'second', 0)]);
         const opacityOf = () =>
-            (view.getByText('first slide').parentElement as HTMLElement).style.opacity;
-        expect(opacityOf()).toBe('0');
+            Number((view.getByText('first slide').parentElement as HTMLElement).style.opacity);
+        // Motion mounts `opacity: 0` as 0.001, so "not yet in" is near zero, not zero.
+        expect(opacityOf()).toBeLessThan(0.01);
         goTo(1);
         goTo(0);
-        expect(opacityOf()).toBe('1');
+        expect(opacityOf()).toBe(1);
     });
 });
 

@@ -1,6 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import Highcharts from 'highcharts';
-import HighchartsReact from 'highcharts-react-official';
+// Named, not default: Vite 8 hands a default import of this CommonJS module
+// the whole `module.exports` object rather than the component.
+import { HighchartsReact } from 'highcharts-react-official';
 
 import { Film, filmData } from '../types/film';
 import { TeamMember, teamMembers as teamMembersData } from '../types/team';

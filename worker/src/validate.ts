@@ -1232,10 +1232,7 @@ export interface ListThreadTarget {
 
 /** What a thread is about. */
 export type ThreadTarget =
-    | LogThreadTarget
-    | ClubThreadTarget
-    | ReviewThreadTarget
-    | ListThreadTarget;
+    LogThreadTarget | ClubThreadTarget | ReviewThreadTarget | ListThreadTarget;
 
 /**
  * Each kind's thread id is the wall's event id for that thing:

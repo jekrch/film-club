@@ -262,15 +262,13 @@ export const useMemberTrendsChart = (
                     },
                 },
             },
-            series: trends.map(
-                (trend): Highcharts.SeriesLineOptions => ({
-                    name: trend.name,
-                    type: 'line',
-                    color: trend.color,
-                    visible: isShown(focusedMembers, trend.name),
-                    data: trend.months.map((month) => [month.month.getTime(), month.average]),
-                })
-            ),
+            series: trends.map((trend): Highcharts.SeriesLineOptions => ({
+                name: trend.name,
+                type: 'line',
+                color: trend.color,
+                visible: isShown(focusedMembers, trend.name),
+                data: trend.months.map((month) => [month.month.getTime(), month.average]),
+            })),
             credits: { enabled: false },
         }),
         [trends, focusedMembers, handlePointClick, handleLegendClick]

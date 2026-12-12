@@ -12,8 +12,8 @@ import {
     Panel,
     getBezierPath,
     useReactFlow,
-    useStore,
-    ReactFlowState,
+    useViewportStore,
+    ViewportStore,
     useNodesState,
     useEdgesState,
     Position,
@@ -452,7 +452,7 @@ const nodeTypes = { filmNode: FilmNode };
 const MAX_COUNTER_SCALE = 1.8;
 
 /** Zoom, rounded so edges re-render in steps rather than on every wheel tick. */
-const zoomSelector = (s: ReactFlowState) => Math.round(s.transform[2] * 20) / 20;
+const zoomSelector = (s: ViewportStore) => Math.round(s.transform[2] * 20) / 20;
 
 /**
  * An undirected tie: no arrowhead, since sharing a credit runs both ways.
@@ -471,7 +471,7 @@ function ConnectionEdge({
 }: EdgeProps<Edge<FilmEdgeData>>) {
     const { litEdgeIds, selectedEdgeId, hoveredEdgeId, selectEdge, hoverEdge } =
         useContext(GraphFocusContext);
-    const zoom = useStore(zoomSelector);
+    const zoom = useViewportStore(zoomSelector);
     const [path, labelX, labelY] = getBezierPath({
         sourceX,
         sourceY,
@@ -705,7 +705,8 @@ function ConnectionDetailPanel({
 
 // ─── Main component ─────────────────────────────────────────────────────────
 
-const FIT_PADDING = 0.15;
+// 0.15 in React Flow 12's units, which 13 reads as pixels: p / (2 * (1 + p)).
+const FIT_PADDING = '6.5%';
 
 const GRAPH_TITLE = 'Connection Graph';
 
@@ -1006,6 +1007,9 @@ const FilmConnectionGraph: React.FC<FilmConnectionGraphProps> = ({ films, classN
                         // the page instead of being swallowed by the canvas.
                         preventScrolling={zoomEnabled}
                         proOptions={{ hideAttribution: true }}
+                        // React Flow 13 follows the system color scheme by default;
+                        // the graph is styled for the light defaults it always had.
+                        forceColorMode="light"
                     >
                         <Background
                             variant={BackgroundVariant.Dots}
