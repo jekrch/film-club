@@ -345,11 +345,36 @@
       }
     },
     "tt0058898": {
-      "ratings": {},
+      "ratings": {
+        "joey": {
+          "score": 7,
+          "scoreAddedAt": "2026-12-16T05:21:48Z",
+          "updatedBy": "Jacob",
+          "updatedAt": "2026-12-16T05:21:48Z"
+        },
+        "jacob": {
+          "score": 6.5,
+          "scoreAddedAt": "2026-12-16T05:21:48Z",
+          "updatedBy": "Jacob",
+          "updatedAt": "2026-12-16T05:21:48Z"
+        },
+        "gabe": {
+          "score": 5.5,
+          "scoreAddedAt": "2026-12-16T05:21:48Z",
+          "updatedBy": "Jacob",
+          "updatedAt": "2026-12-16T05:21:48Z"
+        },
+        "andy": {
+          "score": 5.5,
+          "scoreAddedAt": "2026-12-16T05:21:48Z",
+          "updatedBy": "Jacob",
+          "updatedAt": "2026-12-16T05:21:48Z"
+        }
+      },
       "film": {
         "selector": "Joey",
         "updatedBy": "Jacob",
-        "updatedAt": "2026-12-09T15:00:00Z",
+        "updatedAt": "2026-12-16T05:21:48Z",
         "poster": "https://s3.amazonaws.com/criterion-production/films/7053ad19be02c2f5762fcaaa159d2610/zhh3azNCrMn6HnSV8q2KdvWcxgbGyc_large.jpg",
         "backdropImages": [
           "https://image.tmdb.org/t/p/w1280/iOUhnp01rP9Xr5QG66LMAKSDkYv.jpg",
@@ -358,7 +383,8 @@
           "https://image.tmdb.org/t/p/w1280/cPp7dVE2X5Az0r8Ziq6Inm0UKGw.jpg",
           "https://image.tmdb.org/t/p/w1280/sNw7iH4LeFj9VmYBl6dhPb2lFX2.jpg",
           "https://image.tmdb.org/t/p/w1280/rej0bhcuPJUJCXWcFyCITfw9BdC.jpg"
-        ]
+        ],
+        "watchDate": "12/15/2026"
       },
       "added": {
         "addedBy": "Jacob",

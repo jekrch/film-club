@@ -154,6 +154,17 @@ export const AlarmClockIcon = ({ className }: IconProps) => (
     </svg>
 );
 
+// "Quick Change" — the magician's assistant, ta-da, in a brand-new dress
+export const QuickChangeIcon = ({ className }: IconProps) => (
+    <svg className={className} {...svgBase}>
+        <circle cx="12" cy="4.25" r="1.75" />
+        <path d="M10.25 7.75h3.5l-.75 4.25 4.5 7.75q-5.5 1.75-11 0l4.5-7.75Z" />
+        <path d="M10.25 7.75 7 4.75M13.75 7.75 17 4.75" />
+        <path d="M19.25 9 19.8 10.7 21.5 11.25 19.8 11.8 19.25 13.5 18.7 11.8 17 11.25 18.7 10.7Z" />
+        <path d="M4.75 13.5v2.5M3.5 14.75h2.5" />
+    </svg>
+);
+
 export type IconComponent = (props: IconProps) => JSX.Element;
 
 // Keyword → emblem. Earliest-appearing keyword wins so combined awards
@@ -166,6 +177,7 @@ const ICON_MAP: { keywords: string[]; Icon: IconComponent }[] = [
     { keywords: ['special connection', 'connection'], Icon: SparklesIcon },
     { keywords: ['togetherness'], Icon: TogethernessIcon },
     { keywords: ['alarm clock', 'alarm'], Icon: AlarmClockIcon },
+    { keywords: ['quick change', 'quick-change'], Icon: QuickChangeIcon },
 ];
 
 export const resolveTrophyIcon = (text: string): IconComponent => {
