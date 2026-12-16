@@ -18229,8 +18229,33 @@
     ],
     "movieClubInfo": {
       "selector": "Joey",
-      "watchDate": null,
-      "clubRatings": [],
+      "watchDate": "12/15/2026",
+      "clubRatings": [
+        {
+          "user": "joey",
+          "score": 7,
+          "blurb": null,
+          "scoreAddedAt": "2026-12-16T05:21:48Z"
+        },
+        {
+          "user": "jacob",
+          "score": 6.5,
+          "blurb": null,
+          "scoreAddedAt": "2026-12-16T05:21:48Z"
+        },
+        {
+          "user": "gabe",
+          "score": 5.5,
+          "blurb": null,
+          "scoreAddedAt": "2026-12-16T05:21:48Z"
+        },
+        {
+          "user": "andy",
+          "score": 5.5,
+          "blurb": null,
+          "scoreAddedAt": "2026-12-16T05:21:48Z"
+        }
+      ],
       "trophyInfo": null,
       "trophyNotes": null
     }
