@@ -1,0 +1,2 @@
+import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{c as t,l as n,s as r}from"./proxy-CUMCMQYK.js";import{m as i}from"./vendor-CjGsvkRI.js";var a=e(i(),1);function o(){!t.current&&r();let[e]=(0,a.useState)(n.current);return e}export{o as t};
+//# sourceMappingURL=use-reduced-motion-DA5zneAD.js.map
