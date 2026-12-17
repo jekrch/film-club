@@ -361,8 +361,10 @@
         "gabe": {
           "score": 5.5,
           "scoreAddedAt": "2026-12-16T05:21:48Z",
-          "updatedBy": "Jacob",
-          "updatedAt": "2026-12-16T05:21:48Z"
+          "updatedBy": "Gabe",
+          "updatedAt": "2026-12-17T04:30:57Z",
+          "blurb": "This movie sits at a very busy nexus of film-making - it's both referential to the past and predictive of the future. I would take an ounce or two more of world-building.",
+          "blurbAddedAt": "2026-12-17T04:30:57Z"
         },
         "andy": {
           "score": 5.5,
