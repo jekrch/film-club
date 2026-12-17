@@ -10,14 +10,15 @@ on:
     # commit behind, so this filters out the one kind of commit that has its
     # own way to the site instead.
     #
-    # Watch logs aren't in the bundle. A commit touching only those is published
-    # by data-deploy.yml in under a minute, without a build. A push that also
+    # Watch logs and watch-along tracks aren't in the bundle. A commit touching
+    # only those is published by data-deploy.yml in under a minute, without a build. A push that also
     # touches anything else still runs this, and publishes the logs with it.
     push:
         branches:
             - main
         paths-ignore:
             - 'src/assets/watched/**'
+            - 'src/assets/watchalongs/**'
 
 # Members editing scores and lists on the site produce one commit per save, and
 # a burst of saves would otherwise queue a full build each. Only the newest one

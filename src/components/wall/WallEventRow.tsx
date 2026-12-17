@@ -37,6 +37,8 @@ import {
     NODE_PHOTO_CLASS,
 } from './wallAccents';
 import { HolidayPodChip } from '../films/HolidayPod';
+import WatchAlongLink from '../watch/WatchAlongLink';
+import { useWatchAlongMembers } from '../../api/watchAlongData';
 
 /**
  * One box on the club's wall.
@@ -521,6 +523,8 @@ const WallEventRow: React.FC<WallEventRowProps> = ({ row, connected, onEdit }) =
     const clubPick = lead.kind === 'club-watch';
 
     const leadDetails = useMemo(() => rowDetails(lead), [lead]);
+    /** A film's watch-along tracks ride on its post, at the foot beside Details. */
+    const watchAlongMembers = useWatchAlongMembers(lead.kind === 'list' ? null : film?.imdbID);
     const trailerKey = rowTrailerKey(lead);
     // Only a log can be of a film outside the club, whose full record is
     // fetched when the panel opens; a screening's or a trophy's is bundled.
@@ -784,7 +788,16 @@ const WallEventRow: React.FC<WallEventRowProps> = ({ row, connected, onEdit }) =
                                         ? lead.list.name
                                         : (film?.title ?? 'this film')
                                 }
-                                trailing={detailsToggle}
+                                trailing={
+                                    film && lead.kind !== 'list' && watchAlongMembers.length > 0 ? (
+                                        <>
+                                            <WatchAlongLink imdbID={film.imdbID} />
+                                            {detailsToggle}
+                                        </>
+                                    ) : (
+                                        detailsToggle
+                                    )
+                                }
                                 className={`col-span-3 col-start-1 row-start-3 mt-2 self-end sm:col-span-2 sm:col-start-2${
                                     film ? ' sm:ml-4' : ''
                                 }`}

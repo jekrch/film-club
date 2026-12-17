@@ -55,6 +55,7 @@ import LogResponses from '../components/responses/LogResponses';
 import { clubThreadId } from '../types/responses';
 import SelectionCommitteeBackground from '../components/common/SelectionCommitteeBackground';
 import ClosetPicksStrip from '../components/films/ClosetPicksStrip';
+import WatchAlongLink from '../components/watch/WatchAlongLink';
 import { CalendarDaysIcon, ChevronLeftIcon } from '@heroicons/react/24/outline';
 
 // Small-caps field label, the profile's stat-card label treatment.
@@ -446,6 +447,11 @@ const FilmDetailPage = () => {
                                             Trailer
                                         </Button>
                                     )}
+                                    <WatchAlongLink
+                                        imdbID={film.imdbID}
+                                        always
+                                        className="rounded-none border-l border-slate-700/60 !pl-4"
+                                    />
                                 </div>
 
                                 {stillImages.length > 0 && (

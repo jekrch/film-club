@@ -25,6 +25,7 @@ import { HttpError, badRequest, forbidden, notFound } from './errors';
 import { IMAGE_PROXY_PATH, proxyImage } from './imageProxy';
 import {
     CLUB_PATH,
+    CUSTOM_REACTIONS_PATH,
     DEFER_DEPLOY,
     LISTS_PATH,
     OVERRIDES_PATH,
@@ -32,10 +33,13 @@ import {
     TROPHIES_PATH,
     commitBinary,
     commitJson,
+    deleteFile,
     fetchClubFilmIds,
     fetchClubRating,
     memberImagePath,
+    reactionImagePath,
     readJson,
+    watchAlongPath,
     watchedPath,
     type ClubRatingRow,
     type CommitPlan,
@@ -43,6 +47,9 @@ import {
 import { lookupFilm, searchFilms } from './omdb';
 import { SIGNIN_REDIRECT_PATH, signinRedirect } from './signinRedirect';
 import type {
+    CustomReaction,
+    CustomReactionsFile,
+    DraftNamespace,
     Env,
     FilmListDefinition,
     FilmOverride,
@@ -59,6 +66,7 @@ import type {
     Trophy,
     WatchedEntry,
     WatchedLog,
+    WatchTrack,
 } from './types';
 import {
     FILM_PATCH_FIELDS,
@@ -75,6 +83,7 @@ import {
     parseThreadId,
     resolveListOwner,
     resolveOwner,
+    slugify,
     validateAvatarUpload,
     validateCommentInput,
     validateFilmPatch,
@@ -93,6 +102,13 @@ import {
     type TrophyInput,
     type WatchedPatch,
 } from './validate';
+import {
+    WATCH_LIMITS,
+    validateCustomReactionUpload,
+    validateDraft,
+    validatePrefs,
+    validateTrackInput,
+} from './watchValidate';
 
 const EMPTY_OVERRIDES: OverridesFile = { films: {} };
 const EMPTY_LISTS: FilmListDefinition[] = [];
@@ -1443,6 +1459,264 @@ async function deleteComment(
     );
 }
 
+// --- Watch-alongs -------------------------------------------------------
+
+/** KV keys for one member's drafts: `draft:<slug>:<imdbID>`. */
+const draftPrefix = (member: Member): string => `draft:${slugify(member.name)}:`;
+
+/** How long a draft backup is kept after its last save. */
+const DRAFT_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+/** The draft namespace, or a 503 that tells the site to keep drafts on the device. */
+function draftStore(env: Env): DraftNamespace {
+    if (!env.WATCH_DRAFTS) {
+        throw new HttpError(503, "Draft backup isn't set up on this server.");
+    }
+    return env.WATCH_DRAFTS;
+}
+
+interface DraftMeta {
+    updatedAt: string | null;
+    cues: number;
+}
+
+/** The caller's backed-up drafts, newest first, without their contents. */
+async function listDrafts(env: Env, member: Member): Promise<unknown> {
+    const prefix = draftPrefix(member);
+    const listed = await draftStore(env).list<DraftMeta>({ prefix });
+    const drafts = listed.keys
+        .map((key) => ({
+            imdbID: key.name.slice(prefix.length),
+            updatedAt: key.metadata?.updatedAt ?? null,
+            cues: key.metadata?.cues ?? 0,
+        }))
+        .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+    return { drafts };
+}
+
+async function getDraft(env: Env, member: Member, imdbId: string): Promise<unknown> {
+    const stored = await draftStore(env).get(`${draftPrefix(member)}${imdbId}`, 'json');
+    return { draft: stored ?? null };
+}
+
+/**
+ * Replaces one draft backup. The body is the client's draft, stored as is
+ * (see `validateDraft`); the metadata is what the list above shows.
+ */
+async function putDraft(
+    request: Request,
+    env: Env,
+    member: Member,
+    imdbId: string
+): Promise<unknown> {
+    const store = draftStore(env);
+    const body = await readBody(request, WATCH_LIMITS.trackBody);
+    const meta = validateDraft(body);
+    const key = `${draftPrefix(member)}${imdbId}`;
+
+    // Bound the namespace per member: a new key is refused once they have the
+    // maximum, so a runaway client can't fill the account's storage.
+    if ((await store.get(key)) === null) {
+        const listed = await store.list({ prefix: draftPrefix(member) });
+        if (listed.keys.length >= WATCH_LIMITS.drafts) {
+            throw badRequest(`You can back up at most ${WATCH_LIMITS.drafts} drafts at once.`);
+        }
+    }
+
+    const savedAt = timestamp();
+    await store.put(key, JSON.stringify(body), {
+        expirationTtl: DRAFT_TTL_SECONDS,
+        metadata: { updatedAt: meta.updatedAt ?? savedAt, cues: meta.cues } satisfies DraftMeta,
+    });
+    return { imdbID: imdbId, savedAt };
+}
+
+async function deleteDraft(env: Env, member: Member, imdbId: string): Promise<unknown> {
+    await draftStore(env).delete(`${draftPrefix(member)}${imdbId}`);
+    return { imdbID: imdbId, deleted: true };
+}
+
+/** A member's picker settings (starred reactions, skin tone), kept beside their drafts. */
+const prefsKey = (member: Member): string => `prefs:${slugify(member.name)}`;
+
+async function getPrefs(env: Env, member: Member): Promise<unknown> {
+    return { prefs: (await draftStore(env).get(prefsKey(member), 'json')) ?? null };
+}
+
+async function putPrefs(request: Request, env: Env, member: Member): Promise<unknown> {
+    const store = draftStore(env);
+    const prefs = validatePrefs(await readBody(request));
+    await store.put(prefsKey(member), JSON.stringify(prefs));
+    return { prefs };
+}
+
+/**
+ * A watch-along may be published for a club film or for a film in the
+ * member's own watch log, and for nothing else.
+ */
+async function assertWatchableFilm(env: Env, owner: string, imdbId: string): Promise<void> {
+    if ((await fetchClubFilmIds(env)).has(imdbId)) return;
+    const { data } = await readJson<WatchedEntry[]>(env, watchedPath(owner));
+    if ((data ?? []).some((entry) => entry.imdbID === imdbId)) return;
+    throw notFound(`${imdbId} isn't a club film or in ${owner}'s watch log.`);
+}
+
+/** The stored fields, minus the stamps a no-op republish shouldn't move. */
+const trackContent = (track: WatchTrack | null): string =>
+    track === null ? '' : JSON.stringify([track.startMark, track.source, track.note, track.cues]);
+
+/**
+ * Publishes the caller's track for a film, or replaces the one they published.
+ *
+ * Always the caller's own: there's no `owner`, admin or not, since a track is
+ * someone's reactions in their own words. A successful publish also discards
+ * the draft backup, which the published file now supersedes.
+ */
+async function putWatchAlong(
+    request: Request,
+    env: Env,
+    member: Member,
+    imdbId: string
+): Promise<unknown> {
+    const body = await readBody(request, WATCH_LIMITS.trackBody);
+    const now = timestamp();
+    const input = validateTrackInput(body, now);
+    const owner = member.name;
+    await assertWatchableFilm(env, owner, imdbId);
+
+    const result = await commitJson<WatchTrack | null, unknown>(
+        env,
+        watchAlongPath(owner, imdbId),
+        null,
+        (existing): CommitPlan<WatchTrack | null, unknown> => {
+            const next: WatchTrack = {
+                imdbID: imdbId,
+                member: owner,
+                ...input,
+                publishedAt: existing?.publishedAt ?? now,
+                updatedAt: now,
+            };
+            if (existing && trackContent(existing) === trackContent(next)) {
+                return {
+                    commit: false,
+                    result: { track: existing, created: false, changed: false },
+                };
+            }
+            return {
+                commit: true,
+                next,
+                message: `${existing ? 'Update' : 'Publish'} watch-along: ${owner} on ${imdbId}`,
+                result: { track: next, created: !existing, changed: true },
+            };
+        }
+    );
+
+    if (env.WATCH_DRAFTS) {
+        await env.WATCH_DRAFTS.delete(`${draftPrefix(member)}${imdbId}`).catch(() => undefined);
+    }
+    return result;
+}
+
+/** Takes a track down. Its member, or an admin with `?owner=`. */
+async function deleteWatchAlong(
+    env: Env,
+    member: Member,
+    imdbId: string,
+    requestedOwner: string | null
+): Promise<unknown> {
+    const owner = resolveOwner(requestedOwner, member, memberNames(env), 'watch-alongs');
+    const deleted = await deleteFile(
+        env,
+        watchAlongPath(owner, imdbId),
+        `Remove watch-along: ${owner} on ${imdbId}`
+    );
+    if (!deleted) throw notFound(`${owner} has no watch-along of ${imdbId}.`);
+    return { imdbID: imdbId, owner, deleted: true };
+}
+
+const EMPTY_CUSTOM_REACTIONS: CustomReactionsFile = { reactions: [] };
+
+/**
+ * Adds a picture to the club's reaction library: the image to
+ * `public/images/reactions/`, then the record to `customReactions.json`. Two
+ * commits in that order, for the reason an avatar upload gives.
+ *
+ * Uploading an image already in the caller's library returns that entry and
+ * commits nothing.
+ */
+async function putCustomReaction(request: Request, env: Env, member: Member): Promise<unknown> {
+    const body = await readBody(request, WATCH_LIMITS.reactionBody);
+    const upload = validateCustomReactionUpload(body);
+    const owner = member.name;
+
+    const path = await reactionImagePath(owner, upload.extension, upload.base64);
+    const image = path.replace(/^public/, '');
+    const id = image.replace(/^\/images\/reactions\//, '').replace(/\.[a-z]+$/, '');
+
+    // Checked before the image commit, so a member at the limit adds no file.
+    const { data } = await readJson<CustomReactionsFile>(env, CUSTOM_REACTIONS_PATH);
+    const library = data ?? EMPTY_CUSTOM_REACTIONS;
+    const already = library.reactions.find((entry) => entry.id === id);
+    if (already) return { reaction: already, created: false };
+    if (
+        library.reactions.filter((entry) => entry.owner === owner).length >=
+        WATCH_LIMITS.customPerMember
+    ) {
+        throw badRequest(`You can have at most ${WATCH_LIMITS.customPerMember} custom reactions.`);
+    }
+
+    const uploaded = await commitBinary(env, path, upload.base64, `Upload reaction: ${owner}`);
+
+    return commitJson<CustomReactionsFile, unknown>(
+        env,
+        CUSTOM_REACTIONS_PATH,
+        EMPTY_CUSTOM_REACTIONS,
+        (current): CommitPlan<CustomReactionsFile, unknown> => {
+            const found = current.reactions.find((entry) => entry.id === id);
+            if (found)
+                return { commit: false, result: { reaction: found, created: false, uploaded } };
+            const reaction: CustomReaction = {
+                id,
+                owner,
+                label: upload.label,
+                image,
+                createdAt: timestamp(),
+            };
+            return {
+                commit: true,
+                next: { reactions: [...current.reactions, reaction] },
+                message: `Add reaction: ${owner} (${upload.label})`,
+                result: { reaction, created: true, uploaded },
+            };
+        }
+    );
+}
+
+/**
+ * Removes a reaction from the library: its uploader, or an admin. The image
+ * stays in the repo, so tracks that used it go on drawing it.
+ */
+async function deleteCustomReaction(env: Env, member: Member, id: string): Promise<unknown> {
+    return commitJson<CustomReactionsFile, unknown>(
+        env,
+        CUSTOM_REACTIONS_PATH,
+        EMPTY_CUSTOM_REACTIONS,
+        (current): CommitPlan<CustomReactionsFile, unknown> => {
+            const found = current.reactions.find((entry) => entry.id === id);
+            if (!found) throw notFound(`No custom reaction "${id}".`);
+            if (found.owner !== member.name && !member.admin) {
+                throw forbidden('Only whoever uploaded a reaction can remove it.');
+            }
+            return {
+                commit: true,
+                next: { reactions: current.reactions.filter((entry) => entry.id !== id) },
+                message: `Remove reaction: ${found.owner} (${found.label})`,
+                result: { id, deleted: true },
+            };
+        }
+    );
+}
+
 // --- Routing ------------------------------------------------------------
 
 /**
@@ -1523,6 +1797,44 @@ async function route(request: Request, env: Env): Promise<unknown> {
             }
         }
         return searchFilms(env, query, validateSearchPage(url.searchParams.get('page')));
+    }
+
+    if (path === '/api/watch-drafts' && method === 'GET') return listDrafts(env, member);
+
+    if (path === '/api/watch-prefs') {
+        if (method === 'GET') return getPrefs(env, member);
+        if (method === 'PUT') return putPrefs(request, env, member);
+        throw new HttpError(405, `${method} not allowed on ${path}.`);
+    }
+
+    const draftMatch = /^\/api\/watch-drafts\/([^/]+)$/.exec(path);
+    if (draftMatch) {
+        const imdbId = validateImdbId(decodeURIComponent(draftMatch[1]), 'imdbId');
+        if (method === 'GET') return getDraft(env, member, imdbId);
+        if (method === 'PUT') return putDraft(request, env, member, imdbId);
+        if (method === 'DELETE') return deleteDraft(env, member, imdbId);
+        throw new HttpError(405, `${method} not allowed on ${path}.`);
+    }
+
+    const watchAlongMatch = /^\/api\/watchalongs\/([^/]+)$/.exec(path);
+    if (watchAlongMatch) {
+        const imdbId = validateImdbId(decodeURIComponent(watchAlongMatch[1]), 'imdbId');
+        if (method === 'PUT') return putWatchAlong(request, env, member, imdbId);
+        if (method === 'DELETE') {
+            return deleteWatchAlong(env, member, imdbId, url.searchParams.get('owner'));
+        }
+        throw new HttpError(405, `${method} not allowed on ${path}.`);
+    }
+
+    if (path === '/api/reactions/custom') {
+        if (method === 'PUT') return putCustomReaction(request, env, member);
+        throw new HttpError(405, `${method} not allowed on ${path}.`);
+    }
+
+    const customMatch = /^\/api\/reactions\/custom\/([a-z0-9-]+)$/.exec(path);
+    if (customMatch) {
+        if (method === 'DELETE') return deleteCustomReaction(env, member, customMatch[1]);
+        throw new HttpError(405, `${method} not allowed on ${path}.`);
     }
 
     const reactionMatch = /^\/api\/responses\/([^/]+)\/reactions\/([^/]+)$/.exec(path);

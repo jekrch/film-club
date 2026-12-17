@@ -27,6 +27,7 @@ on:
             - main
         paths:
             - 'src/assets/watched/**'
+            - 'src/assets/watchalongs/**'
     # Republishes from the latest main, e.g. after a failed run.
     workflow_dispatch:
 
@@ -104,6 +105,14 @@ jobs:
                   for path in src/assets/watched/*.json; do
                     jq -e 'type == "array"' "$path" > /dev/null || {
                       echo "ERROR: $path is not a JSON array"
+                      exit 1
+                    }
+                  done
+                  # Watch-along tracks, published below alongside the logs.
+                  for path in src/assets/watchalongs/*/*.json; do
+                    [ -e "$path" ] || continue
+                    jq -e '.cues | type == "array"' "$path" > /dev/null || {
+                      echo "ERROR: $path is not a watch-along track"
                       exit 1
                     }
                   done
@@ -198,7 +207,7 @@ jobs:
                   ref: gh-pages
                   path: site
 
-            # Replaces `data/watched/` and `data/films/` whole, so a removed log
+            # Replaces `data/watched/`, `data/films/` and `data/watchalongs/` whole, so a removed log
             # or a pruned summary goes too, and leaves the rest of the site as
             # the last full deploy built it. Rebuilt on the latest gh-pages and
             # retried if the push loses a race, rather than rebased, since a
@@ -214,10 +223,10 @@ jobs:
                   publish() {
                     git fetch origin gh-pages
                     git reset --hard origin/gh-pages
-                    rm -rf data/watched data/films
+                    rm -rf data/watched data/films data/watchalongs
                     mkdir -p data
-                    cp -r "$RUNNER_TEMP/data/watched" "$RUNNER_TEMP/data/films" data/
-                    git add -A data/watched data/films
+                    cp -r "$RUNNER_TEMP/data/watched" "$RUNNER_TEMP/data/films" "$RUNNER_TEMP/data/watchalongs" data/
+                    git add -A data/watched data/films data/watchalongs
                     if git diff --staged --quiet; then
                       echo "The site already has these files."
                       return 0

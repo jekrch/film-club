@@ -13,6 +13,7 @@ The website of the Criterion Club, a group of friends who watch films from the C
 - A searchable catalog of club films, with details, crew, cast, and stills from OMDb and TMDb
 - Per-member ratings, reviews, and club trophies
 - Member profiles, personal film lists, and watch logs
+- Watch-alongs: members record timed reactions while they watch a film, and anyone can play them back in step with their own copy
 - An almanac of club statistics and a yearly retrospective
 - Editing on the site for signed-in members, with no admin backend to run
 - Installable as a progressive web app

@@ -25,6 +25,31 @@ export interface Env {
     ADMIN_EMAILS: string;
     /** Used only by the film-search proxy, so the key never ships in the bundle. */
     OMDB_API_KEY: string;
+    /**
+     * Watch-along draft backups. Optional: until the namespace is created and
+     * bound in `wrangler.toml`, the draft routes answer 503 and the site keeps
+     * drafts on the device alone. Publishing doesn't need it.
+     */
+    WATCH_DRAFTS?: DraftNamespace;
+}
+
+/**
+ * The slice of a KV namespace the draft routes use. Declared here rather than
+ * taken from `@cloudflare/workers-types`, because the site's own typecheck reads
+ * this file and has no Workers types.
+ */
+export interface DraftNamespace {
+    get(key: string): Promise<string | null>;
+    get(key: string, type: 'json'): Promise<unknown>;
+    put(
+        key: string,
+        value: string,
+        options?: { expirationTtl?: number; metadata?: unknown }
+    ): Promise<void>;
+    delete(key: string): Promise<void>;
+    list<Metadata = unknown>(options: {
+        prefix: string;
+    }): Promise<{ keys: { name: string; metadata?: Metadata }[] }>;
 }
 
 /** A caller resolved from a verified ID token. */
@@ -352,4 +377,88 @@ export interface FilmSearchResult {
     title: string;
     year: string | null;
     poster: string | null;
+}
+
+/** Where a member watched a film, as a watch-along track records it. */
+export interface TrackSource {
+    kind: 'criterion-channel' | 'streaming' | 'disc' | 'cinema' | 'other';
+    /** "Max", "Kanopy", "Arrow Blu-ray". */
+    label: string | null;
+    /** "Director's cut", "2K restoration". */
+    edition: string | null;
+}
+
+/**
+ * One reaction on a watch-along track, at a moment in the recorder's player
+ * time. Mirrors `WatchCue` in `src/types/watchAlong.ts`.
+ */
+export interface WatchCue {
+    /** Made by the client, so undo and edits can find a cue before it's ever saved. */
+    id: string;
+    /** Seconds of the recorder's player time, to a tenth. */
+    t: number;
+    /**
+     * What the member reacted with, in order: each one an emoji (😂, 👍🏽, 🇫🇷)
+     * or an uploaded reaction's site path (`/images/reactions/…`). Several, when
+     * they put a few together before sending.
+     */
+    parts: string[];
+    text: string | null;
+    /** Present, 2 or more, when the same reaction was sent several times in a burst. */
+    count?: number;
+    createdAt: string;
+    editedAt: string | null;
+}
+
+/** A member's picker settings, kept with their drafts so they follow them between devices. */
+export interface WatchPrefs {
+    /** Starred emoji and uploads, in the order they starred them. */
+    favourites: string[];
+    /** 0 for the default yellow, 1–5 light to dark. */
+    skinTone: number;
+}
+
+/** What a publish carries; the worker adds the rest of {@link WatchTrack}. */
+export interface WatchTrackInput {
+    /** Player time of the film's first image, or null when the member didn't mark it. */
+    startMark: number | null;
+    source: TrackSource;
+    note: string | null;
+    cues: WatchCue[];
+}
+
+/**
+ * One member's watch-along of one film, as stored in
+ * `src/assets/watchalongs/<member>/<imdbID>.json`.
+ */
+export interface WatchTrack extends WatchTrackInput {
+    imdbID: string;
+    member: string;
+    publishedAt: string;
+    updatedAt: string;
+}
+
+/** An uploaded reaction as it arrives, after validation. */
+export interface CustomReactionUpload {
+    contentType: string;
+    extension: string;
+    base64: string;
+    bytes: number;
+    label: string;
+}
+
+/** One reaction in the club's uploaded library. */
+export interface CustomReaction {
+    /** The image's file name without its extension, e.g. `jacob-1f4c2a9b3d`. */
+    id: string;
+    owner: string;
+    label: string;
+    /** `/images/reactions/<id>.<ext>`. */
+    image: string;
+    createdAt: string;
+}
+
+/** The shape of `src/assets/customReactions.json`. */
+export interface CustomReactionsFile {
+    reactions: CustomReaction[];
 }

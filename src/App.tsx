@@ -17,6 +17,7 @@ import './index.css';
 import ScrollToTop from './components/layout/ScrollToTop';
 import PageTransition from './components/layout/PageTransition';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import WatchResumePill from './components/watch/WatchResumePill';
 
 // Home, films and a film page are in the first download: they're where visits
 // start, and a poster click morphs straight into a film page under flushSync
@@ -30,6 +31,7 @@ const ListPage = lazyPage(() => import('./pages/ListPage'));
 const WatchedPage = lazyPage(() => import('./pages/WatchedPage'));
 const ListEditorPage = lazyPage(() => import('./pages/ListEditorPage'));
 const RetrospectivePage = lazyPage(() => import('./pages/RetrospectivePage'));
+const WatchAlongPage = lazyPage(() => import('./pages/WatchAlongPage'));
 
 /** The page a link's path leads to, if it's one that loads on demand. */
 const lazyPageFor = (path: string): LazyPage | undefined => {
@@ -41,6 +43,7 @@ const lazyPageFor = (path: string): LazyPage | undefined => {
     if (path.startsWith('/lists/')) return ListPage;
     if (path.startsWith('/watched/')) return WatchedPage;
     if (path.startsWith('/retrospective')) return RetrospectivePage;
+    if (path.startsWith('/watch/')) return WatchAlongPage;
     return undefined;
 };
 
@@ -113,6 +116,7 @@ function AppContent() {
                 still land. `replace`, so Back doesn't bounce off it. */}
                             <Route path="/wall" element={<Navigate to="/log" replace />} />
                             <Route path="/films/:imdbId" element={<FilmDetailPage />} />
+                            <Route path="/watch/:imdbId" element={<WatchAlongPage />} />
                             <Route path="/about" element={<AboutPage />} />
                             <Route path="/almanac" element={<AlmanacPage />} />
                             <Route path="/profile/:memberName" element={<ProfilePage />} />
@@ -151,6 +155,7 @@ function AppContent() {
             </main>
 
             <Footer />
+            <WatchResumePill />
         </div>
     );
 }

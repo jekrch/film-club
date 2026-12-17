@@ -115,6 +115,42 @@ describe('liveDataFiles', () => {
         expect(liveDataFiles(assets()).get('watched/mary-ann.json')).toBe('[]');
     });
 
+    it('publishes each watch-along track, and an index without the cues', () => {
+        const dir = assets();
+        mkdirSync(join(dir, 'watchalongs', 'jacob'), { recursive: true });
+        const track = {
+            imdbID: 'tt0000001',
+            member: 'Jacob',
+            startMark: 24,
+            source: { kind: 'disc', label: null, edition: null },
+            note: null,
+            cues: [{ id: 'abc123', t: 30, reaction: 'laugh' }],
+            publishedAt: '2026-12-16T20:00:00Z',
+            updatedAt: '2026-12-16T20:00:00Z',
+        };
+        writeFileSync(join(dir, 'watchalongs', 'jacob', 'tt0000001.json'), JSON.stringify(track));
+
+        const files = liveDataFiles(dir);
+        expect(JSON.parse(files.get('watchalongs/tt0000001/jacob.json')!)).toEqual(track);
+        expect(JSON.parse(files.get('watchalongs/index.json')!)).toEqual({
+            tt0000001: [
+                {
+                    member: 'Jacob',
+                    cues: 1,
+                    startMark: 24,
+                    source: track.source,
+                    updatedAt: track.updatedAt,
+                },
+            ],
+        });
+    });
+
+    it('publishes an empty index and library when there are none', () => {
+        const files = liveDataFiles(assets());
+        expect(files.get('watchalongs/index.json')).toBe('{}');
+        expect(JSON.parse(files.get('reactions/custom.json')!)).toEqual({ reactions: [] });
+    });
+
     it('fails rather than publish a log it could not read', () => {
         const dir = assets();
         writeFileSync(join(dir, 'watched', 'jacob.json'), '{"Jacob": []}');

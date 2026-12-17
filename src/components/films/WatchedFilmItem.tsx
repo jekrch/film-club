@@ -17,6 +17,8 @@ import { formatWatchDate, type ResolvedWatchedEntry } from '../../utils/watchedU
 import { useEntryDetails } from '../../hooks/useEntryDetails';
 import { MAX_SCORE } from '../../utils/ratingEditUtils';
 import type { WatchedPatch } from '../../api/clubApi';
+import WatchAlongLink from '../watch/WatchAlongLink';
+import { useWatchAlongMembers } from '../../api/watchAlongData';
 
 /** The scale the club scores on, which members use for their own watches too. */
 const MAX_RATING = MAX_SCORE;
@@ -85,6 +87,7 @@ const WatchedFilmItem: React.FC<WatchedFilmItemProps> = ({
         toggle: toggleDetails,
         prefetch: prefetchDetails,
     } = useEntryDetails(imdbID, entry.details, !clubFilm);
+    const watchAlongMembers = useWatchAlongMembers(imdbID);
     const panelId = `log-details-${imdbID}`;
     // A dead poster URL falls back to the empty frame rather than swapping
     // `src`, which can re-fire the handler forever. Same reasoning as
@@ -305,15 +308,20 @@ const WatchedFilmItem: React.FC<WatchedFilmItemProps> = ({
                         owner={owner}
                         title={displayTitle}
                         trailing={
-                            details && (
-                                <EntryDetailsToggle
-                                    isOpen={detailsOpen}
-                                    onToggle={toggleDetails}
-                                    onPrefetch={prefetchDetails}
-                                    title={displayTitle}
-                                    panelId={panelId}
-                                    labeled
-                                />
+                            (details || canEdit || watchAlongMembers.length > 0) && (
+                                <>
+                                    <WatchAlongLink imdbID={imdbID} always={canEdit} />
+                                    {details && (
+                                        <EntryDetailsToggle
+                                            isOpen={detailsOpen}
+                                            onToggle={toggleDetails}
+                                            onPrefetch={prefetchDetails}
+                                            title={displayTitle}
+                                            panelId={panelId}
+                                            labeled
+                                        />
+                                    )}
+                                </>
                             )
                         }
                         className="col-span-3 col-start-1 row-start-3 mt-2 self-end sm:col-span-2 sm:col-start-2 sm:ml-4"
