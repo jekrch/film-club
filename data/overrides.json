@@ -400,7 +400,8 @@
       "film": {
         "selector": "Jacob",
         "updatedBy": "Jacob",
-        "updatedAt": "2026-12-17T04:11:51Z"
+        "updatedAt": "2026-12-17T04:37:03Z",
+        "backdropImage": "https://image.tmdb.org/t/p/w1280/wu8bJ3xIWBLH17uooJCK9kRwfMW.jpg"
       },
       "added": {
         "addedBy": "Jacob",
