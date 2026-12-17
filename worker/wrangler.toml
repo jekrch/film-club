@@ -16,3 +16,12 @@ GITHUB_REPO = "jekrch/film-club"
 # Comma-separated; the matching origin is echoed back, never `*`, because these
 # requests carry a bearer credential.
 ALLOWED_ORIGIN = "https://www.criterionclub.org,https://criterionclub.org,http://localhost:5173"
+
+# Watch-along draft backups (optional). Until this is bound, the draft routes
+# answer 503 and the site keeps drafts on the device only; publishing works
+# either way. To turn it on:
+#   bunx wrangler kv namespace create WATCH_DRAFTS
+# then uncomment and paste the id it prints:
+# [[kv_namespaces]]
+# binding = "WATCH_DRAFTS"
+# id = "<namespace id>"

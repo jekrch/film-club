@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { liveDataFiles, slimIndex, slimPersons } from './scripts/liveData.ts';
+import { emojiDataFromPackages, readTwemoji, twemojiFiles } from './scripts/emojiData.ts';
 
 /**
  * The Content Security Policy, injected into the built `index.html` only.
@@ -225,6 +226,49 @@ function slimPersonsData(): Plugin {
     };
 }
 
+/**
+ * Every emoji, for the watch-along picker (`scripts/emojiData.ts`).
+ *
+ * The Twemoji art is copied to `/emoji/` on build and served from
+ * `node_modules` in dev, so the 3,700-odd files never enter the repo. The
+ * service worker doesn't precache them (`globIgnores` below); the image cache
+ * keeps the ones a member actually sees.
+ *
+ * The names and categories are a virtual module, `virtual:emoji-data`, which
+ * the picker imports on demand, so it is its own chunk.
+ */
+function emojiAssets(): Plugin {
+    const id = 'virtual:emoji-data';
+    return {
+        name: 'emoji-assets',
+        resolveId(source) {
+            return source === id ? `\0${id}` : undefined;
+        },
+        load(resolved) {
+            if (resolved !== `\0${id}`) return undefined;
+            return `export default ${JSON.stringify(emojiDataFromPackages())};`;
+        },
+        configureServer(server) {
+            server.middlewares.use('/emoji', (req, res, next) => {
+                const body = readTwemoji((req.url ?? '').split('?')[0].replace(/^\//, ''));
+                if (!body) return next();
+                res.setHeader('Content-Type', 'image/svg+xml');
+                res.setHeader('Cache-Control', 'max-age=86400');
+                res.end(body);
+            });
+        },
+        generateBundle() {
+            for (const name of twemojiFiles()) {
+                this.emitFile({
+                    type: 'asset',
+                    fileName: `emoji/${name}`,
+                    source: readTwemoji(name)!,
+                });
+            }
+        },
+    };
+}
+
 export default defineConfig({
     plugins: [
         react({
@@ -236,6 +280,7 @@ export default defineConfig({
         slimListFilms(),
         slimPersonsData(),
         liveData(),
+        emojiAssets(),
         VitePWA({
             registerType: 'autoUpdate', // Automatically update the SW when new content is available
             // `null`, not 'auto': src/main.tsx registers via `virtual:pwa-register`,
@@ -247,7 +292,7 @@ export default defineConfig({
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2,ttf,eot,otf}'], // Files to precache
                 // Not the live data files (see `liveData`). A precached copy is
                 // exactly the stale one they are fetched to get past.
-                globIgnores: ['**/node_modules/**/*', 'data/**'],
+                globIgnores: ['**/node_modules/**/*', 'data/**', 'emoji/**'],
                 // The bundled data (films.json + persons.json) makes individual chunks
                 // exceed Workbox's 2 MiB default. Raise the ceiling so they still precache
                 // for offline use; headroom left for the dataset growing over time.

@@ -90,6 +90,33 @@ export const FILMS_PATH = 'src/assets/films.json';
  * {@link memberImagePath} for what keeps that from being a path at all.
  */
 export const MEMBER_IMAGE_DIR = 'public/images/members';
+/** Uploaded custom reactions, served at `/images/reactions/…`. Named like avatars. */
+export const REACTION_IMAGE_DIR = 'public/images/reactions';
+/** The two directories {@link commitBinary} may write into. */
+const BINARY_DIRS = [MEMBER_IMAGE_DIR, REACTION_IMAGE_DIR];
+
+/** The club's library of uploaded reactions. */
+export const CUSTOM_REACTIONS_PATH = 'src/assets/customReactions.json';
+
+/**
+ * Published watch-along tracks: one file per member per film, so two members
+ * publishing at once never contend for a sha and no file grows with the club.
+ */
+export const WATCHALONG_DIR = 'src/assets/watchalongs';
+
+/**
+ * The track file for one member and film. Both parts are checked by pattern,
+ * the same belt and braces as {@link watchedPath}: `owner` is a resolved member
+ * and `imdbId` a validated id, but a future caller that passes something else
+ * fails here rather than writing elsewhere.
+ */
+export function watchAlongPath(owner: string, imdbId: string): string {
+    const slug = slugify(owner);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !/^tt\d{7,9}$/.test(imdbId)) {
+        throw new HttpError(500, `Refusing to derive a watch-along path from ${owner}/${imdbId}.`);
+    }
+    return `${WATCHALONG_DIR}/${slug}/${imdbId}.json`;
+}
 
 interface ContentsResponse {
     content: string;
@@ -227,8 +254,8 @@ export async function commitBinary(
     // Belt and braces around the one path this worker builds rather than
     // declares. `memberImagePath` already guarantees it; this is what makes a
     // future caller that doesn't unable to reach the rest of the repo.
-    if (!path.startsWith(`${MEMBER_IMAGE_DIR}/`) || path.includes('..')) {
-        throw new HttpError(500, `Refusing to write outside ${MEMBER_IMAGE_DIR}.`);
+    if (!BINARY_DIRS.some((dir) => path.startsWith(`${dir}/`)) || path.includes('..')) {
+        throw new HttpError(500, `Refusing to write outside ${BINARY_DIRS.join(' or ')}.`);
     }
 
     if ((await readSha(env, path)) !== null) return false;
@@ -266,6 +293,24 @@ export async function memberImagePath(
     extension: string,
     base64: string
 ): Promise<string> {
+    return contentImagePath(MEMBER_IMAGE_DIR, owner, extension, base64);
+}
+
+/** Where an uploaded reaction lives. The same naming as {@link memberImagePath}. */
+export async function reactionImagePath(
+    owner: string,
+    extension: string,
+    base64: string
+): Promise<string> {
+    return contentImagePath(REACTION_IMAGE_DIR, owner, extension, base64);
+}
+
+async function contentImagePath(
+    dir: string,
+    owner: string,
+    extension: string,
+    base64: string
+): Promise<string> {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(base64));
     const hash = Array.from(new Uint8Array(digest).slice(0, 5))
         .map((byte) => byte.toString(16).padStart(2, '0'))
@@ -274,7 +319,36 @@ export async function memberImagePath(
     // `slugify` leaves only `[a-z0-9-]`; a name that slugs to nothing at all
     // (which no club member's does) still has to produce a filename.
     const slug = slugify(owner) || 'member';
-    return `${MEMBER_IMAGE_DIR}/${slug}-${hash}.${extension}`;
+    return `${dir}/${slug}-${hash}.${extension}`;
+}
+
+/**
+ * Deletes a file from `main`. Only used for a member's own watch-along track,
+ * whose path the caller built with {@link watchAlongPath}. Returns false when
+ * there was no file to delete.
+ */
+export async function deleteFile(env: Env, path: string, message: string): Promise<boolean> {
+    if (!path.startsWith(`${WATCHALONG_DIR}/`) || path.includes('..')) {
+        throw new HttpError(500, `Refusing to delete outside ${WATCHALONG_DIR}.`);
+    }
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const sha = await readSha(env, path);
+        if (sha === null) return false;
+
+        const resp = await fetch(contentsUrl(env, path), {
+            method: 'DELETE',
+            headers: headers(env),
+            body: JSON.stringify({ message, sha, branch: BRANCH }),
+        });
+        if (resp.ok) return true;
+        if (resp.status === 404) return false;
+        if (resp.status !== 409 && resp.status !== 422) {
+            throw githubError(path, resp.status, await resp.text());
+        }
+        await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    throw new HttpError(409, `${path} kept changing underneath the delete. Try again.`);
 }
 
 /**

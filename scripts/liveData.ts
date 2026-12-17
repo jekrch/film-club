@@ -133,6 +133,12 @@ const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'
  * - `persons/<tmdbId>.json`: one person's whole `persons.json` record, for the
  *   credits dialog. `persons.json` only changes in a commit that also gets a
  *   full build, so `data-deploy.yml` leaves these as that build published them.
+ * - `watchalongs/<imdbID>/<member>.json`: one published watch-along track each,
+ *   and `watchalongs/index.json`, which says who has a track for which film
+ *   without the cues, so a film page or a wall row can show it cheaply.
+ * - `reactions/custom.json`: the club's uploaded reaction library. Its images
+ *   need a full build to be served, so like `persons/` this only changes with
+ *   one.
  *
  * Throws on a malformed input file: a build or a data deploy that published a
  * half-read log would be worse than one that fails.
@@ -176,5 +182,48 @@ export function liveDataFiles(assetsDir: string): Map<string, string> {
         if (!files.has(path)) files.set(path, '[]');
     }
 
+    const index: Record<string, WatchAlongIndexEntry[]> = {};
+    const watchDir = join(assetsDir, 'watchalongs');
+    const memberDirs = existsSync(watchDir)
+        ? readdirSync(watchDir).filter((name) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name))
+        : [];
+    for (const slug of memberDirs) {
+        const tracks = readdirSync(join(watchDir, slug)).filter((name) =>
+            /^tt\d{7,10}\.json$/.test(name)
+        );
+        for (const name of tracks) {
+            const track = readJson(join(watchDir, slug, name)) as Record<string, unknown>;
+            if (typeof track !== 'object' || track === null || !Array.isArray(track.cues)) {
+                throw new Error(`watchalongs/${slug}/${name}: expected a track with cues`);
+            }
+            const imdbID = name.replace(/\.json$/, '');
+            files.set(`watchalongs/${imdbID}/${slug}.json`, JSON.stringify(track));
+            (index[imdbID] ??= []).push({
+                member: String(track.member ?? slug),
+                cues: track.cues.length,
+                startMark: typeof track.startMark === 'number' ? track.startMark : null,
+                source: track.source ?? null,
+                updatedAt: String(track.updatedAt ?? ''),
+            });
+        }
+    }
+    for (const entries of Object.values(index)) {
+        entries.sort((a, b) => a.member.localeCompare(b.member));
+    }
+    files.set('watchalongs/index.json', JSON.stringify(index));
+
+    const customPath = join(assetsDir, 'customReactions.json');
+    const custom = existsSync(customPath) ? readJson(customPath) : { reactions: [] };
+    files.set('reactions/custom.json', JSON.stringify(custom));
+
     return files;
+}
+
+/** One line of `watchalongs/index.json`: a track, without its cues. */
+export interface WatchAlongIndexEntry {
+    member: string;
+    cues: number;
+    startMark: number | null;
+    source: unknown;
+    updatedAt: string;
 }

@@ -15,6 +15,7 @@ import type { BackdropMode, InterviewItem, TeamMember } from '../types/team';
 import type { Trophy } from '../types/trophy';
 import type { ReactionKey, ResponseComment, ResponseThread } from '../types/responses';
 import type { WatchedEntry } from '../types/watched';
+import type { CustomReaction, WatchTrack } from '../types/watchAlong';
 
 export { GOOGLE_CLIENT_ID };
 
@@ -644,3 +645,126 @@ export const searchFilms = async (
     // is just hides "load more" until it's redeployed.
     return { results, total: total ?? results.length };
 };
+
+/** One backed-up watch-along draft, without its contents. */
+export interface WatchDraftSummary {
+    imdbID: string;
+    updatedAt: string | null;
+    cues: number;
+}
+
+/**
+ * The caller's draft backups. A 503 means this server has no draft store, and
+ * the site keeps drafts on the device alone.
+ */
+export const listWatchDrafts = (token: string): Promise<{ drafts: WatchDraftSummary[] }> =>
+    request('/api/watch-drafts', token);
+
+export const getWatchDraft = (token: string, imdbId: string): Promise<{ draft: unknown }> =>
+    request(`/api/watch-drafts/${encodeURIComponent(imdbId)}`, token);
+
+export const putWatchDraft = (
+    token: string,
+    imdbId: string,
+    draft: unknown
+): Promise<{ imdbID: string; savedAt: string }> =>
+    request(`/api/watch-drafts/${encodeURIComponent(imdbId)}`, token, {
+        method: 'PUT',
+        body: draft,
+    });
+
+export const deleteWatchDraft = (token: string, imdbId: string): Promise<{ deleted: boolean }> =>
+    request(`/api/watch-drafts/${encodeURIComponent(imdbId)}`, token, { method: 'DELETE' });
+
+/**
+ * A last backup as the page goes away: `keepalive` lets it finish after the tab
+ * is hidden or closed. Fire and forget, and only for a body under the 64 KB a
+ * keepalive request may carry. `sendBeacon` can't, since it can't send the
+ * bearer header.
+ */
+export function beaconWatchDraft(token: string, imdbId: string, draft: unknown): boolean {
+    if (!API_BASE) return false;
+    const body = JSON.stringify(draft);
+    if (body.length > 60 * 1024) return false;
+    try {
+        void fetch(`${API_BASE}/api/watch-drafts/${encodeURIComponent(imdbId)}`, {
+            method: 'PUT',
+            keepalive: true,
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body,
+        }).catch(() => undefined);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/** What a member publishes. The worker adds who, which film, and when. */
+export interface WatchTrackInput {
+    startMark: number | null;
+    source: WatchTrack['source'];
+    note: string | null;
+    cues: WatchTrack['cues'];
+}
+
+export interface WatchTrackWriteResult {
+    track: WatchTrack;
+    created: boolean;
+    changed: boolean;
+}
+
+export const putWatchAlong = (
+    token: string,
+    imdbId: string,
+    input: WatchTrackInput
+): Promise<WatchTrackWriteResult> =>
+    request(`/api/watchalongs/${encodeURIComponent(imdbId)}`, token, {
+        method: 'PUT',
+        body: input,
+    });
+
+export const deleteWatchAlong = (
+    token: string,
+    imdbId: string,
+    owner?: string
+): Promise<{ imdbID: string; owner: string; deleted: boolean }> =>
+    request(
+        `/api/watchalongs/${encodeURIComponent(imdbId)}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`,
+        token,
+        { method: 'DELETE' }
+    );
+
+/** A picture for the club's reaction library, as bytes. */
+export interface CustomReactionUpload {
+    contentType: string;
+    /** Base64, no `data:` prefix. */
+    data: string;
+    label: string;
+}
+
+export const putCustomReaction = (
+    token: string,
+    upload: CustomReactionUpload
+): Promise<{ reaction: CustomReaction; created: boolean }> =>
+    request('/api/reactions/custom', token, { method: 'PUT', body: upload });
+
+export const deleteCustomReaction = (
+    token: string,
+    id: string
+): Promise<{ id: string; deleted: boolean }> =>
+    request(`/api/reactions/custom/${encodeURIComponent(id)}`, token, { method: 'DELETE' });
+
+/** A member's picker settings, as the worker keeps them. */
+export interface WatchPickerPrefs {
+    favourites: string[];
+    skinTone: number;
+}
+
+export const getWatchPrefs = (token: string): Promise<{ prefs: WatchPickerPrefs | null }> =>
+    request('/api/watch-prefs', token);
+
+export const putWatchPrefs = (
+    token: string,
+    prefs: WatchPickerPrefs
+): Promise<{ prefs: WatchPickerPrefs }> =>
+    request('/api/watch-prefs', token, { method: 'PUT', body: prefs });

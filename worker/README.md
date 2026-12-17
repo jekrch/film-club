@@ -74,6 +74,16 @@ the sign-in redirect below.
 | `PUT`    | `/api/responses/:thread/comments/:id`   | Comment on a thread (`new`), or edit your own          |
 | `DELETE` | `/api/responses/:thread/comments/:id`   | Remove a comment (author, row's owner, or admin)       |
 | `GET`    | `/api/films/search?q=`                  | OMDB title search, so the key stays server-side        |
+| `GET`    | `/api/watch-drafts`                     | The caller's backed-up watch-along drafts (KV)         |
+| `GET`    | `/api/watch-drafts/:imdbId`             | One draft                                              |
+| `PUT`    | `/api/watch-drafts/:imdbId`             | Back a draft up (30-day TTL)                           |
+| `DELETE` | `/api/watch-drafts/:imdbId`             | Discard it                                             |
+| `GET`    | `/api/watch-prefs`                      | The caller's starred reactions and skin tone (KV)      |
+| `PUT`    | `/api/watch-prefs`                      | Save them, so favourites follow the member             |
+| `PUT`    | `/api/watchalongs/:imdbId`              | Publish or replace the caller's watch-along track      |
+| `DELETE` | `/api/watchalongs/:imdbId`              | Take it down (`?owner=` for admins)                    |
+| `PUT`    | `/api/reactions/custom`                 | Upload a picture or GIF to the club's reaction library |
+| `DELETE` | `/api/reactions/custom/:id`             | Remove one (its uploader, or an admin)                 |
 
 ### The sign-in redirect
 
@@ -291,6 +301,39 @@ page picks them up without waiting for its service worker to swap bundles. A
 member's own reaction shows at once (optimistically, rolled back if the save
 fails), and `writeCache.ts` keeps it in place across a reload until the deploy
 lands.
+
+**Watch-alongs** are a member's timecoded reactions to a film, recorded while
+they watch it (`docs/watch-along-plan.md`). Three stores, in the order a session
+uses them:
+
+- **The browser** keeps the draft on every tap. Nothing here is involved.
+- **`/api/watch-drafts`** backs a draft up to the `WATCH_DRAFTS` KV namespace,
+  at most every couple of minutes, so a long session survives a lost phone or a
+  switch of device. Drafts are opaque to the worker beyond a 512 KB cap, keyed
+  `draft:<member>:<imdbID>`, 50 per member, and expire 30 days after their last
+  save. The namespace is optional: unbound, these routes answer 503 and the site
+  shows backup as unavailable. KV's free plan allows about 1,000 writes a day
+  across the account, which is why the site backs up only when something
+  changed. To bind it: `bunx wrangler kv namespace create WATCH_DRAFTS`, then
+  uncomment the block at the end of `wrangler.toml` with the id it prints.
+- **`PUT /api/watchalongs/:imdbId`** publishes. It commits
+  `src/assets/watchalongs/<member>/<imdbID>.json` and discards the draft
+  backup. The film must be a club film or in the caller's own watch log. There
+  is no `owner`: a track is someone's reactions in their own words, so not even
+  an admin publishes one for someone else (an admin may take one down).
+  `validateTrackInput` in `watchValidate.ts` holds the rules: at most 3,000 cues,
+  each with up to 12 parts (any emoji, or an uploaded picture's path) and/or
+  text (500 characters), times within six hours. Emoji are checked by
+  character class, never used in a URL: the site draws them from its own
+  Twemoji copy. Track commits change nothing the build reads, so
+  `data-deploy.yml` publishes them like watch logs, without a build.
+
+**`PUT /api/reactions/custom`** adds a picture to the club's reaction library,
+which any member can use on a track. It works like an avatar upload: the bytes
+go to `public/images/reactions/<member>-<hash>.<ext>`, and the record to
+`src/assets/customReactions.json`. PNG, JPEG, WebP and GIF, at most 1 MB; a GIF
+is sent as is so its animation survives. 60 per member. Removing one takes it
+out of the library and leaves the file, so tracks that used it still draw it.
 
 **`PUT /api/films/:imdbId/rating`** is a merge, not a replace: a body carrying
 only `blurb` leaves the score alone. An absent field means "whatever the sheet
