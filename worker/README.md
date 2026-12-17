@@ -314,8 +314,9 @@ uses them:
   save. The namespace is optional: unbound, these routes answer 503 and the site
   shows backup as unavailable. KV's free plan allows about 1,000 writes a day
   across the account, which is why the site backs up only when something
-  changed. To bind it: `bunx wrangler kv namespace create WATCH_DRAFTS`, then
-  uncomment the block at the end of `wrangler.toml` with the id it prints.
+  changed. It's bound in `wrangler.toml` (namespace `WATCH_DRAFTS`, created
+  2026-12-16), and also holds each member's starred reactions and skin tone
+  (`/api/watch-prefs`, key `prefs:<member>`).
 - **`PUT /api/watchalongs/:imdbId`** publishes. It commits
   `src/assets/watchalongs/<member>/<imdbID>.json` and discards the draft
   backup. The film must be a club film or in the caller's own watch log. There
