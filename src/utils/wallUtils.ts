@@ -1,6 +1,6 @@
 import { ClubRating, Film, filmData } from '../types/film';
 import { FilmListDefinition, filmLists } from '../types/list';
-import { trophyIndex, type Trophy } from '../types/trophy';
+import type { Trophy } from '../types/trophy';
 import { clubThreadId, listThreadId, logThreadId, reviewThreadId } from '../types/responses';
 import { capitalizeUserName, getTeamMemberByName } from '../types/team';
 import type { WatchedLog } from '../types/watched';
@@ -38,10 +38,12 @@ import type { ListFilmSummary } from '../types/list';
  * **Everything is dated by when it happened, not by when it was typed.** A club
  * watch and a member's log both take the *watch* date, which is the date those
  * two surfaces already sort on; if they didn't agree, a wall mixing them would
- * be telling two different stories in one column. A list and a trophy have no
- * date but the one they were recorded at, so for those the two are the same
- * thing, and so it is for a late review: nobody knows when the member saw the
- * film, and the adding is the event. {@link WallEvent.at} carries the recorded
+ * be telling two different stories in one column. A trophy takes its
+ * screening's date too, however long after the evening it was entered: it is
+ * part of that night's story, not news of its own. A list has no date but the
+ * one it was recorded at, so for it the two are the same thing, and so it is
+ * for a late review: nobody knows when the member saw the film, and the adding
+ * is the event. {@link WallEvent.at} carries the recorded
  * instant where there is one, and is only ever a tie-breaker.
  *
  * Everything read here is bundled except the watch logs, which the caller
@@ -142,6 +144,12 @@ export interface TrophyEvent extends WallEventBase {
     trophy: ResolvedTrophy;
     /** The film it was given for — a trophy belongs to a screening. */
     film: Film;
+    /**
+     * Its place on the film's shelf, as `resolveFilmTrophies` orders it. Every
+     * award for a film shares a day and has no instant, so this is what keeps
+     * them in the order they were given rather than in id order.
+     */
+    rank: number;
 }
 
 export type WallEvent = ClubWatchEvent | LogEvent | LateReviewEvent | ListEvent | TrophyEvent;
@@ -183,9 +191,8 @@ const clubDayKey = (watchDate: string | null | undefined): string | null => {
  *
  * Local rather than UTC, unlike {@link clubDayKey}, and the difference is real:
  * a sheet date is a calendar date the club wrote down, while this is a moment
- * the worker stamped. A trophy given at 9pm Central is stamped past midnight
- * UTC, and filing it under the next day would put it above the film it was
- * given for.
+ * the worker stamped. A list started at 9pm Central is stamped past midnight
+ * UTC, and filing it under the next day would date it a day late.
  */
 const instantDayKey = (iso: string): string | null => {
     const parsed = new Date(iso);
@@ -229,6 +236,9 @@ export const compareWallEvents = (a: WallEvent, b: WallEvent): number => {
         return b.at.localeCompare(a.at);
     }
     if (a.kind !== b.kind) return KIND_ORDER[a.kind] - KIND_ORDER[b.kind];
+    if (a.kind === 'trophy' && b.kind === 'trophy' && a.film.imdbID === b.film.imdbID) {
+        return a.rank - b.rank;
+    }
     return a.id.localeCompare(b.id);
 };
 
@@ -389,51 +399,37 @@ const listEvents = (lists: FilmListDefinition[], sources: WallDataSources): List
  * Every award the club has handed out, from both of the places they are written.
  *
  * `resolveFilmTrophies` is what reads the two — the sheet's prose and the site's
- * structured rows — so the wall doesn't learn that seam. The dates differ
- * though, and that is this function's own work: a site award carries the instant
- * the worker stamped it, while a sheet award carries nothing at all and is dated
- * to the screening it was given at, which is where it was given.
+ * structured rows — so the wall doesn't learn that seam. Both are dated to the
+ * screening the award was given for, even a site award entered weeks later with
+ * a stamp of its own: a late award is not an event, and dated by its stamp it
+ * would surface as a fresh row about a film the club watched long ago. On the
+ * screening's day it folds into that screening's box (see
+ * {@link mergeTrophyRows}), as if it had been handed out on the night.
+ *
+ * The instant is dropped for the same reason. With one, an award would sort
+ * above the screening and above any log stamped that evening, and the logs
+ * between them would keep the two from folding.
  */
 const trophyEvents = (films: Film[], sources: WallDataSources): TrophyEvent[] =>
     films.flatMap((film) => {
         const stored = sources.trophies ? (sources.trophies[film.imdbID] ?? []) : undefined;
         const watchDay = clubDayKey(film.movieClubInfo?.watchDate);
+        // No screening yet, so nothing to fold into. The award joins the wall
+        // the evening the film is watched, along with the screening itself.
+        if (!watchDay) return [];
         const wash = filmFrameSource(film).images[0] ?? null;
 
-        return resolveFilmTrophies(film, stored).flatMap((trophy) => {
-            const awardedAt = trophy.source === 'club' ? findAwardedAt(film, trophy, stored) : null;
-            const date = awardedAt ? instantDayKey(awardedAt) : watchDay;
-            // A sheet award on a film with no watch date, which the club has
-            // never actually produced — but it would otherwise be an undated row.
-            if (!date) return [];
-
-            return [
-                {
-                    id: `trophy-${film.imdbID}-${trophy.key}`,
-                    kind: 'trophy' as const,
-                    date,
-                    at: awardedAt,
-                    wash,
-                    trophy,
-                    film,
-                },
-            ];
-        });
+        return resolveFilmTrophies(film, stored).map((trophy, rank) => ({
+            id: `trophy-${film.imdbID}-${trophy.key}`,
+            kind: 'trophy' as const,
+            date: watchDay,
+            at: null,
+            wash,
+            trophy,
+            film,
+            rank,
+        }));
     });
-
-/**
- * When a site award was given. `ResolvedTrophy` drops `awardedAt` — the
- * galleries that shape it have no use for one — so it is read back off the row
- * the resolution came from, by the id the two share.
- */
-const findAwardedAt = (
-    film: Film,
-    trophy: ResolvedTrophy,
-    stored: Trophy[] | undefined
-): string | null => {
-    const rows = stored ?? trophyIndex.films[film.imdbID] ?? [];
-    return rows.find((row) => row.id === trophy.id)?.awardedAt ?? null;
-};
 
 /**
  * The whole wall, newest first.
@@ -629,17 +625,16 @@ const eventFilmId = (event: WallEvent): string | null => {
  *
  * Adjacent *and* on one day, and both halves of that matter: the wall is a
  * chronology, so folding across an intervening event or across a date boundary
- * would move a record to a place it didn't happen. A trophy the club added to a
- * film years after watching it therefore keeps its own row up at the day it was
- * added — which is where it belongs, and which is where it would stop being
- * findable if it were folded into a screening from 2020 — while the three handed
- * out on the night collapse into the screening they were handed out at.
+ * would move a record to a place it didn't happen. Every award is dated to its
+ * screening with no instant (see {@link trophyEvents}), so in practice it sorts
+ * directly below that screening and always folds in, including one entered
+ * long after the night.
  *
- * A run leads with its screening wherever it has one, even when a timestamped
- * award sorted above it: the screening is the event the others are about, and a
- * box titled "The club watched X" with its awards beneath reads the way the
- * evening went. A run of trophies with no screening — the film was watched
- * years ago, the awards were entered today — leads with its first award.
+ * A run leads with its screening wherever it has one: the screening is the event
+ * the others are about, and a box titled "The club watched X" with its awards
+ * beneath reads the way the evening went. A run of trophies with no screening
+ * happens only when the wall is narrowed to trophies alone, and then it leads
+ * with its first award.
  *
  * Runs are found rather than grouped by key, so this is a single pass and the
  * order it is handed is the order it gives back.

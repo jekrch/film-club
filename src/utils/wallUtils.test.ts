@@ -309,7 +309,8 @@ describe('buildWall', () => {
         expect(events[0].film.imdbID).toBe('tt0000010');
     });
 
-    it('dates a site trophy to when it was awarded, not to the screening', () => {
+    it('dates a site trophy to its screening, not to when it was awarded', () => {
+        // Awarded in 2026 for a film the club watched on 08/12/2020.
         const trophy = makeTrophy({
             recipient: 'Joey',
             award: 'Togetherness Award',
@@ -321,11 +322,23 @@ describe('buildWall', () => {
         }).filter((event) => event.kind === 'trophy') as TrophyEvent[];
 
         expect(events).toHaveLength(1);
-        // 04:21 UTC is 23:21 Central the evening before — the evening the club
-        // was actually watching, which is where the award belongs.
-        expect(events[0].date).toBe('2026-09-01');
-        expect(events[0].at).toBe('2026-09-02T04:21:03Z');
+        expect(events[0].date).toBe('2020-08-12');
+        expect(events[0].at).toBeNull();
         expect(events[0].trophy.recipient).toBe('Joey');
+    });
+
+    it('leaves a trophy off the wall until its film has been screened', () => {
+        const unwatched = makeFilm({
+            imdbID: 'tt0000013',
+            movieClubInfo: makeClubInfo({ watchDate: null, clubRatings: [] }),
+        });
+        const events = buildWall({
+            ...sources,
+            films: [unwatched],
+            trophies: { tt0000013: [makeTrophy({ recipient: 'Joey' })] },
+        }).filter((event) => event.kind === 'trophy');
+
+        expect(events).toEqual([]);
     });
 
     it('reads both trophy writers into one stream', () => {
@@ -442,54 +455,55 @@ describe('mergeTrophyRows', () => {
         expect(rows[0].trophies.map((event) => event.trophy.recipient)).toEqual(['Andy', 'Joey']);
     });
 
-    it('leads with the screening even when a timestamped award sorted above it', () => {
+    it('folds an award given on the night into its screening, past logs stamped that evening', () => {
         const events = buildWall({
             ...sources,
             lists: [],
-            watched: {},
+            // A log from the same evening, stamped, which sorts above anything
+            // on that day without an instant.
+            watched: {
+                Andy: [logEntry({ watchDate: '2026-09-01', updatedAt: '2026-09-02T03:00:00Z' })],
+            },
             films: [
                 makeFilm({
                     imdbID: 'tt0000021',
                     movieClubInfo: makeClubInfo({ watchDate: '09/01/2026', clubRatings: [] }),
                 }),
             ],
-            // 04:21 UTC is the evening of the 1st in Central, so this lands on
-            // the screening's own day — but with an instant, which sorts it
-            // above the screening's null.
             trophies: {
                 tt0000021: [makeTrophy({ recipient: 'Joey', awardedAt: '2026-09-02T04:21:03Z' })],
             },
         });
-        expect(events.map((event) => event.kind)).toEqual(['trophy', 'club-watch']);
+        const kinds = events.map((event) => event.kind);
+        expect(kinds).toContain('log');
+        expect(kinds.indexOf('trophy')).toBe(kinds.indexOf('club-watch') + 1);
 
-        const rows = mergeTrophyRows(events);
-        expect(rows).toHaveLength(1);
-        expect(rows[0].lead.kind).toBe('club-watch');
-        expect(rows[0].trophies).toHaveLength(1);
+        const row = mergeTrophyRows(events).find((r) => r.lead.kind === 'club-watch');
+        expect(row?.trophies).toHaveLength(1);
+        expect(mergeTrophyRows(events).some((r) => r.lead.kind === 'trophy')).toBe(false);
     });
 
-    it('leaves an award given long after its screening on its own row', () => {
+    it('folds an award given long after its screening into that screening', () => {
         const events = buildWall({
             ...sources,
             lists: [],
             watched: {},
             films: [clubFilm],
-            // Entered in 2026 for a film the club watched in 2020. Nothing
-            // separates the two on this wall, but six years do: folding them
-            // would file the award under a day it was not given on.
+            // Entered in 2026 for a film the club watched in 2020: no new row,
+            // just one more award on the 2020 screening.
             trophies: {
                 tt0000001: [makeTrophy({ recipient: 'Joey', awardedAt: '2026-09-03T15:00:00Z' })],
             },
         });
 
         const rows = mergeTrophyRows(events);
-        expect(rows).toHaveLength(2);
-        expect(rows.every((row) => row.trophies.length === 0)).toBe(true);
-        expect(rows[0].lead.kind).toBe('trophy');
-        expect(rows[1].lead.kind).toBe('club-watch');
+        expect(rows).toHaveLength(1);
+        expect(rows[0].lead.kind).toBe('club-watch');
+        expect(rows[0].lead.date).toBe('2020-08-12');
+        expect(rows[0].trophies.map((event) => event.trophy.recipient)).toEqual(['Joey']);
     });
 
-    it('folds adjacent awards for one film with no screening between them', () => {
+    it("keeps a screening's awards in the order they were given", () => {
         const events = buildWall({
             ...sources,
             lists: [],
@@ -497,17 +511,15 @@ describe('mergeTrophyRows', () => {
             films: [clubFilm],
             trophies: {
                 tt0000001: [
-                    makeTrophy({ id: 'a', recipient: 'Joey', awardedAt: '2026-09-03T15:00:00Z' }),
-                    makeTrophy({ id: 'b', recipient: 'Andy', awardedAt: '2026-09-03T15:01:00Z' }),
+                    makeTrophy({ id: 'z', recipient: 'Joey', awardedAt: '2026-09-03T15:00:00Z' }),
+                    makeTrophy({ id: 'a', recipient: 'Andy', awardedAt: '2026-09-03T15:01:00Z' }),
                 ],
             },
         });
 
         const rows = mergeTrophyRows(events);
-        expect(rows[0].lead.kind).toBe('trophy');
-        expect(rows[0].trophies).toHaveLength(1);
-        // The 2020 screening is far below and keeps its own row.
-        expect(rows).toHaveLength(2);
+        expect(rows).toHaveLength(1);
+        expect(rows[0].trophies.map((event) => event.trophy.recipient)).toEqual(['Joey', 'Andy']);
     });
 
     it('hands back every other kind untouched, in the order it was given', () => {
