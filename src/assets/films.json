@@ -18259,5 +18259,186 @@
       "trophyInfo": null,
       "trophyNotes": null
     }
+  },
+  {
+    "title": "The Third Generation",
+    "year": "1980",
+    "rated": "N/A",
+    "released": "09 Sep 1980",
+    "runtime": "111 min",
+    "genre": "Crime, Drama",
+    "director": "Rainer Werner Fassbinder",
+    "writer": "Rainer Werner Fassbinder",
+    "actors": "Eddie Constantine, Hanna Schygulla, Volker Spengler",
+    "plot": "Peter Lenz, a mogul merrily funds terrorists to boost his computer sales, by panicking West German government and industry c. 1980, as the third generation of Western European left-wing activists forms, after crippling of the violent Red Army Faction. International capitalist PJ Lurz's secretary is a gang member, while her Polizeikommissar father-in-law/lover hired Lurz' corporate security force. On February 27, Carnival Tuesday, these young terrorists kidnap Peter Lenz.",
+    "language": "German, English, French",
+    "country": "West Germany",
+    "awards": "2 nominations total",
+    "poster": "https://m.media-amazon.com/images/M/MV5BY2Y4ZWJjNDQtYWRjMS00ZTEzLWIyMGMtZjhiMzNhZmQwNDJiXkEyXkFqcGc@._V1_QL75_UY562_CR13,0,380,562_.jpg",
+    "ratings": [
+      {
+        "source": "Internet Movie Database",
+        "value": "6.7/10"
+      },
+      {
+        "source": "Rotten Tomatoes",
+        "value": "91%"
+      }
+    ],
+    "metascore": "N/A",
+    "imdbRating": "6.7",
+    "imdbVotes": "3,152",
+    "imdbID": "tt0079083",
+    "type": "movie",
+    "dVD": "N/A",
+    "boxOffice": "N/A",
+    "production": "N/A",
+    "website": "N/A",
+    "response": "True",
+    "tmdbCrewDataFetched": true,
+    "tmdbDataVersion": 4,
+    "editor": "Juliane Lorenz",
+    "musicComposer": "Peer Raben",
+    "productionDesigner": "Raúl Gimenez",
+    "cinematographer": "Rainer Werner Fassbinder",
+    "cast": [
+      {
+        "name": "Harry Baer",
+        "character": "Rudolf Mann",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/hn4aPZMaJkKmfdTZTHHC6xExR34.jpg"
+      },
+      {
+        "name": "Hark Bohm",
+        "character": "Gerhard Gast",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/qbK0MB6h73iuqXJ4e8ttaKdHB1C.jpg"
+      },
+      {
+        "name": "Margit Carstensen",
+        "character": "Petra Vielhaber",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/wvxGpiaFRv1LU3FzZZsyzNCJvxo.jpg"
+      },
+      {
+        "name": "Eddie Constantine",
+        "character": "P. J. Lurz",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/rhxMbjrygEvvxOKJIGiSeXntTN5.jpg"
+      },
+      {
+        "name": "Jürgen Draeger",
+        "character": "Hans Vielhaber",
+        "profileUrl": null
+      },
+      {
+        "name": "Udo Kier",
+        "character": "Edgar Gast",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/lIOGDMvrVHMgPXdhicLI41tY1zf.jpg"
+      },
+      {
+        "name": "Volker Spengler",
+        "character": "August",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/8Sp51c1dL4XrLp4klyakr0UzD6E.jpg"
+      },
+      {
+        "name": "Hanna Schygulla",
+        "character": "Susanne Gast",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/hAZVxNCVzYBq3ToWzE01LXK6Oum.jpg"
+      },
+      {
+        "name": "Bulle Ogier",
+        "character": "Hilde Krieger",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/lS4b8sdG6u2IBo7cBPTqNSqAq2O.jpg"
+      },
+      {
+        "name": "Günther Kaufmann",
+        "character": "Franz Walsch",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/jx9S9EJHYIOWGDnZ3IzjvsQbzlz.jpg"
+      },
+      {
+        "name": "Claus Holm",
+        "character": "Opa Gast",
+        "profileUrl": "https://image.tmdb.org/t/p/w185/u6r0CVbH5KsZO8OzeuIua4yXFEW.jpg"
+      },
+      {
+        "name": "Raúl Gimenez",
+        "character": "Paul",
+        "profileUrl": null
+      }
+    ],
+    "personProfiles": {
+      "juliane lorenz": {
+        "tmdbId": 3770,
+        "profileUrl": null
+      },
+      "rainer werner fassbinder": {
+        "tmdbId": 2725,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/uZFSBv6Q4ZSwZr8wfLobBCiiC14.jpg"
+      },
+      "peer raben": {
+        "tmdbId": 3767,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/c00b1PFJ39wD4YYwSLwzy4LJOtH.jpg"
+      },
+      "raúl gimenez": {
+        "tmdbId": 3764,
+        "profileUrl": null
+      },
+      "harry baer": {
+        "tmdbId": 23668,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/hn4aPZMaJkKmfdTZTHHC6xExR34.jpg"
+      },
+      "hark bohm": {
+        "tmdbId": 1865,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/qbK0MB6h73iuqXJ4e8ttaKdHB1C.jpg"
+      },
+      "margit carstensen": {
+        "tmdbId": 20017,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/wvxGpiaFRv1LU3FzZZsyzNCJvxo.jpg"
+      },
+      "eddie constantine": {
+        "tmdbId": 19794,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/rhxMbjrygEvvxOKJIGiSeXntTN5.jpg"
+      },
+      "jürgen draeger": {
+        "tmdbId": 19634,
+        "profileUrl": null
+      },
+      "udo kier": {
+        "tmdbId": 1646,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/lIOGDMvrVHMgPXdhicLI41tY1zf.jpg"
+      },
+      "volker spengler": {
+        "tmdbId": 32422,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/8Sp51c1dL4XrLp4klyakr0UzD6E.jpg"
+      },
+      "hanna schygulla": {
+        "tmdbId": 3734,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/hAZVxNCVzYBq3ToWzE01LXK6Oum.jpg"
+      },
+      "bulle ogier": {
+        "tmdbId": 38341,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/lS4b8sdG6u2IBo7cBPTqNSqAq2O.jpg"
+      },
+      "günther kaufmann": {
+        "tmdbId": 32863,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/jx9S9EJHYIOWGDnZ3IzjvsQbzlz.jpg"
+      },
+      "claus holm": {
+        "tmdbId": 38140,
+        "profileUrl": "https://image.tmdb.org/t/p/w185/u6r0CVbH5KsZO8OzeuIua4yXFEW.jpg"
+      }
+    },
+    "backdropImages": [
+      "https://image.tmdb.org/t/p/w1280/b4stwmnEHm8gr2uNWpRGhlPV7Xg.jpg",
+      "https://image.tmdb.org/t/p/w1280/topWC27p3seGQcHmpbtW6FIat3G.jpg",
+      "https://image.tmdb.org/t/p/w1280/wu8bJ3xIWBLH17uooJCK9kRwfMW.jpg",
+      "https://image.tmdb.org/t/p/w1280/ploir57DScaI5kAx0Iz5lMABhL5.jpg",
+      "https://image.tmdb.org/t/p/w1280/bre5BNMTUj27MXZEvHTpTCnbt5K.jpg",
+      "https://image.tmdb.org/t/p/w1280/tAyl7hhnnsswH7pVYMlT1Jm8yf1.jpg"
+    ],
+    "movieClubInfo": {
+      "selector": "Jacob",
+      "watchDate": null,
+      "clubRatings": [],
+      "trophyInfo": null,
+      "trophyNotes": null
+    }
   }
 ]
