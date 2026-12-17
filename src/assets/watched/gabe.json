@@ -12,18 +12,6 @@
     "updatedAt": "2026-12-17T04:25:58Z"
   },
   {
-    "imdbID": "tt0085334",
-    "watchDate": "2026-12-16",
-    "score": null,
-    "scoreQualifier": null,
-    "blurb": null,
-    "image": null,
-    "posterImage": null,
-    "trailerKey": null,
-    "hideTrailer": false,
-    "updatedAt": "2026-12-17T04:35:34Z"
-  },
-  {
     "imdbID": "tt0043132",
     "watchDate": "2026-12-07",
     "score": 5,
@@ -34,6 +22,18 @@
     "trailerKey": null,
     "hideTrailer": false,
     "updatedAt": "2026-12-08T04:10:51Z"
+  },
+  {
+    "imdbID": "tt0085334",
+    "watchDate": "2026-12-05",
+    "score": 7,
+    "scoreQualifier": null,
+    "blurb": "I mean, what were you expecting? You knew all along.",
+    "image": null,
+    "posterImage": null,
+    "trailerKey": null,
+    "hideTrailer": false,
+    "updatedAt": "2026-12-17T04:36:36Z"
   },
   {
     "imdbID": "tt0033045",
