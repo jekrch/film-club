@@ -69,7 +69,15 @@ const Footer = () => {
                 {/* Copyright */}
                 <div className="mt-8 pt-8 border-t border-slate-800/70 text-center">
                     <p className="text-xs uppercase tracking-widest text-slate-600">
-                        © {currentYear} Criterion Club
+                        © {currentYear} Criterion Club ·{' '}
+                        <a
+                            href="https://github.com/jekrch/film-club/releases"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-slate-400 transition-colors duration-200"
+                        >
+                            v1.0
+                        </a>
                     </p>
                 </div>
             </div>
