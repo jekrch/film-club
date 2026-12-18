@@ -1,0 +1,74 @@
+{
+  "imdbID": "tt7858616",
+  "member": "Jacob",
+  "startMark": null,
+  "source": {
+    "kind": "criterion-channel",
+    "label": null,
+    "edition": null
+  },
+  "note": null,
+  "cues": [
+    {
+      "id": "syeqw8saqu",
+      "t": 1,
+      "parts": [
+        "😿",
+        "😿",
+        "😿",
+        "🏀"
+      ],
+      "text": null,
+      "createdAt": "2026-12-18T00:48:50.553Z",
+      "editedAt": null
+    },
+    {
+      "id": "wbo4wj8hsc",
+      "t": 10.3,
+      "parts": [
+        "💝",
+        "💝",
+        "💝"
+      ],
+      "text": null,
+      "createdAt": "2026-12-18T00:48:57.955Z",
+      "editedAt": null
+    },
+    {
+      "id": "ou523y5n99",
+      "t": 20.3,
+      "parts": [
+        "😂"
+      ],
+      "text": null,
+      "createdAt": "2026-12-18T01:18:56.202Z",
+      "editedAt": null,
+      "count": 2
+    },
+    {
+      "id": "okixl4quy7",
+      "t": 21.8,
+      "parts": [
+        "😿",
+        "😿",
+        "😿"
+      ],
+      "text": null,
+      "createdAt": "2026-12-18T00:49:08.906Z",
+      "editedAt": null
+    },
+    {
+      "id": "cnphhdql9p",
+      "t": 25.3,
+      "parts": [
+        "🔥",
+        "🔥"
+      ],
+      "text": null,
+      "createdAt": "2026-12-18T00:49:12.447Z",
+      "editedAt": null
+    }
+  ],
+  "publishedAt": "2026-12-18T01:50:07Z",
+  "updatedAt": "2026-12-18T01:50:07Z"
+}
