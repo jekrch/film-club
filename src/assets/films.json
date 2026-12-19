@@ -3775,6 +3775,7 @@
       "trophyInfo": null,
       "trophyNotes": null
     },
+    "streamUrl": "https://www.criterionchannel.com/films/BelERFu4/the-passion-of-joan-of-arc",
     "editor": "Carl Theodor Dreyer, Marguerite Beaugé",
     "costumeDesigner": "Valentine Hugo",
     "cinematographer": "Rudolph Maté",
@@ -4751,7 +4752,7 @@
       "trophyInfo": null,
       "trophyNotes": null
     },
-    "streamUrl": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.3628f2c3-c4cb-4eb0-9aba-735e1221d9c8?autoplay=0",
+    "noStreaming": true,
     "cinematographer": "Steven Soderbergh",
     "editor": "Sarah Flack",
     "musicComposer": "Cliff Martinez, Jeff Rona, Steven Soderbergh",
@@ -6770,6 +6771,7 @@
       "trophyInfo": null,
       "trophyNotes": null
     },
+    "streamUrl": "https://tubitv.com/movies/405675/thief?start=true",
     "editor": "Dov Hoenig",
     "cinematographer": "Donald E. Thorin",
     "productionDesigner": "Mel Bourne",
@@ -7762,7 +7764,7 @@
       "trophyInfo": null,
       "trophyNotes": null
     },
-    "streamUrl": "https://www.netflix.com/watch/60011002",
+    "streamUrl": "https://tubitv.com/movies/100046869/the-age-of-innocence?start=true",
     "cinematographer": "Michael Ballhaus",
     "musicComposer": "Elmer Bernstein",
     "editor": "Thelma Schoonmaker",
@@ -9142,6 +9144,7 @@
       "trophyNotes": null,
       "noStreaming": true
     },
+    "noStreaming": true,
     "musicComposer": "Christopher Franke, Edgar Froese, Paul Haslinger",
     "cinematographer": "Adam Greenberg",
     "editor": "Howard E. Smith",
@@ -11675,7 +11678,7 @@
       "trophyInfo": null,
       "trophyNotes": null
     },
-    "noStreaming": true,
+    "streamUrl": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.03fea6e0-92db-40ea-9120-2356cc360836?autoplay=0",
     "editor": "Michael Bradsell",
     "cinematographer": "David Watkin",
     "productionDesigner": "Derek Jarman",
@@ -15334,6 +15337,7 @@
       "trophyInfo": null,
       "trophyNotes": "Joey gets togetherness award"
     },
+    "streamUrl": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.a0a9f79b-2477-0df9-18e9-1db67a7497c0?autoplay=0",
     "cast": [
       {
         "name": "Warren William",
@@ -15577,6 +15581,7 @@
       "trophyInfo": null,
       "trophyNotes": null
     },
+    "streamUrl": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.e1a5f9ba-83b1-429d-bed6-33bcc54b49e2?autoplay=0",
     "cast": [
       {
         "name": "Robin Williams",
@@ -15817,6 +15822,7 @@
       "trophyInfo": null,
       "trophyNotes": "Joey gets both togetherness and bad boy, Andy gets reframer trophy"
     },
+    "streamUrl": "https://www.criterionchannel.com/films/9cPJf17S/jane-b-par-agnes-v",
     "cast": [
       {
         "name": "Jane Birkin",
@@ -16629,7 +16635,8 @@
       ],
       "trophyInfo": null,
       "trophyNotes": null
-    }
+    },
+    "streamUrl": "https://www.criterionchannel.com/films/L8sRAehO/black-god-white-devil"
   },
   {
     "title": "The Odyssey",
@@ -16874,7 +16881,8 @@
       ],
       "trophyInfo": null,
       "trophyNotes": null
-    }
+    },
+    "streamUrl": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.1770a3e3-7faf-4241-9230-69dc7b27f734?autoplay=0"
   },
   {
     "title": "Nadja",
@@ -17555,6 +17563,7 @@
       "trophyInfo": null,
       "trophyNotes": null
     },
+    "streamUrl": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.96a9f67a-c3a1-6616-7369-1310f0e45b6f?autoplay=0",
     "holidayPod": "halloween"
   },
   {
@@ -18031,6 +18040,7 @@
       "trophyInfo": null,
       "trophyNotes": null
     },
+    "streamUrl": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.dd61f311-bdde-4081-9549-8ea9dc833280?autoplay=0",
     "popcornPod": true
   },
   {
@@ -18259,7 +18269,8 @@
       ],
       "trophyInfo": null,
       "trophyNotes": null
-    }
+    },
+    "streamUrl": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.ad6c88a0-d625-4bd8-88d2-fab369796c1e?autoplay=0"
   },
   {
     "title": "The Third Generation",
