@@ -32,6 +32,7 @@ const WatchedPage = lazyPage(() => import('./pages/WatchedPage'));
 const ListEditorPage = lazyPage(() => import('./pages/ListEditorPage'));
 const RetrospectivePage = lazyPage(() => import('./pages/RetrospectivePage'));
 const WatchAlongPage = lazyPage(() => import('./pages/WatchAlongPage'));
+const WatchBrowsePage = lazyPage(() => import('./pages/WatchBrowsePage'));
 
 /** The page a link's path leads to, if it's one that loads on demand. */
 const lazyPageFor = (path: string): LazyPage | undefined => {
@@ -43,6 +44,7 @@ const lazyPageFor = (path: string): LazyPage | undefined => {
     if (path.startsWith('/lists/')) return ListPage;
     if (path.startsWith('/watched/')) return WatchedPage;
     if (path.startsWith('/retrospective')) return RetrospectivePage;
+    if (/^\/watch\/[^/?]+\/reactions/.test(path)) return WatchBrowsePage;
     if (path.startsWith('/watch/')) return WatchAlongPage;
     return undefined;
 };
@@ -117,6 +119,8 @@ function AppContent() {
                             <Route path="/wall" element={<Navigate to="/log" replace />} />
                             <Route path="/films/:imdbId" element={<FilmDetailPage />} />
                             <Route path="/watch/:imdbId" element={<WatchAlongPage />} />
+                            {/* Every member's reactions to read through, without the clock. */}
+                            <Route path="/watch/:imdbId/reactions" element={<WatchBrowsePage />} />
                             <Route path="/about" element={<AboutPage />} />
                             <Route path="/almanac" element={<AlmanacPage />} />
                             <Route path="/profile/:memberName" element={<ProfilePage />} />

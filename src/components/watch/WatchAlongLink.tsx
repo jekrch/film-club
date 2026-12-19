@@ -30,7 +30,8 @@ const PlayGlyph = ({ className }: { className: string }): JSX.Element => (
  * noticed at a glance and its absence isn't:
  *
  * - Somebody has a track: a pill, shaped like the reaction pills beside it,
- *   with the faces of whoever made one tucked into its right end.
+ *   with the faces of whoever made one tucked into its right end. It opens
+ *   their reactions to read through, with Watch along a tap away there.
  * - Nobody has (only drawn with `always`): bare, dim text, an invitation to
  *   record rather than something to watch.
  */
@@ -55,10 +56,11 @@ const WatchAlongLink = ({
         );
     }
 
-    const label = `Watch along with ${members.join(', ')}`;
+    // With reactions to read, the pill opens them, with Watch along a tap away.
+    const label = `Reactions from ${members.join(', ')}`;
     return (
         <Link
-            to={`/watch/${imdbID}`}
+            to={`/watch/${imdbID}/reactions`}
             title={label}
             aria-label={label}
             className={`group/watch inline-flex h-6 flex-shrink-0 items-center gap-1.5 rounded-full bg-white/[0.05] pl-2 ${members.length > 3 ? 'pr-2' : 'pr-1'} text-[11px] font-medium leading-none text-slate-200 ring-1 ring-inset ring-slate-500/50 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white hover:ring-slate-400/60 ${className}`}

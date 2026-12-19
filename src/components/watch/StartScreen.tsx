@@ -1,4 +1,5 @@
 import { useState, type JSX, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { PlayIcon } from '@heroicons/react/24/solid';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -178,14 +179,25 @@ const StartScreen = ({ film, session }: StartScreenProps): JSX.Element => {
                     <span className="text-white/20" aria-hidden="true">
                         ·
                     </span>
-                    <button
-                        type="button"
-                        onClick={() => session.start(0, false)}
-                        title="Open the timeline with the clock stopped, to read or add reactions at any moment"
-                        className="text-white/60 transition-colors hover:text-white"
-                    >
-                        Just browse
-                    </button>
+                    {others.length > 0 ? (
+                        // The club's reactions to read through, in film order.
+                        <Link
+                            to={`/watch/${film.imdbID}/reactions`}
+                            title="Read everyone's reactions, without watching"
+                            className="text-white/60 transition-colors hover:text-white"
+                        >
+                            Just browse
+                        </Link>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => session.start(0, false)}
+                            title="Open the timeline with the clock stopped, to add reactions at any moment"
+                            className="text-white/60 transition-colors hover:text-white"
+                        >
+                            Just browse
+                        </button>
+                    )}
                 </div>
 
                 <AnimatePresence initial={false}>
