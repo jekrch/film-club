@@ -124,6 +124,8 @@ export const minFilmDuration = (runtime: number | null): number =>
     runtime && runtime > 0 ? Math.min(20 * 60, Math.round(runtime * 0.7)) : 20 * 60;
 
 const PAGE_TAG = 'watch-page';
+/** How long a film may be lost before it counts as gone: longer than a reload. */
+const GONE_AFTER_MS = 3000;
 const EXT_TAG = 'watch-ext';
 
 const storageKey = (imdbID: string) => `cc.watch.link.${imdbID}`;
@@ -202,6 +204,9 @@ export function useStreamLink(
     const [link, setLink] = useState<LinkedSource | null>(() => readLink(imdbID));
     const [last, setLast] = useState<StreamState | null>(null);
     const [lost, setLost] = useState(false);
+    /** Lost for longer than a reload takes: the tab has closed, or moved on. */
+    const [gone, setGone] = useState(false);
+    const lastRef = useRef<StreamState | null>(null);
     /** A jump the film's site wouldn't make, to say where to go by hand. */
     const [missedSeek, setMissedSeek] = useState<{ t: number; id: number } | null>(null);
     const [opening, setOpening] = useState<OpeningFilm | null>(null);
@@ -249,11 +254,32 @@ export function useStreamLink(
                         };
                         setLost(false);
                         setLast(state);
+                        lastRef.current = state;
                         onStateRef.current(state);
                     }
                     break;
                 case 'lost':
-                    if (data.key === linkRef.current?.key) setLost(true);
+                    if (data.key !== linkRef.current?.key) return;
+                    setLost(true);
+                    {
+                        // The film can't be playing where nobody can see it: the
+                        // clock stops where the film was, rather than running on.
+                        const previous = lastRef.current;
+                        if (previous?.playing) {
+                            const at = Date.now();
+                            const stopped: StreamState = {
+                                ...previous,
+                                t:
+                                    previous.t +
+                                    ((at - previous.wall) / 1000) * (previous.rate || 1),
+                                playing: false,
+                                wall: at,
+                            };
+                            lastRef.current = stopped;
+                            setLast(stopped);
+                            onStateRef.current(stopped);
+                        }
+                    }
                     break;
                 case 'seek-result':
                     if (data.key !== linkRef.current?.key) return;
@@ -314,6 +340,7 @@ export function useStreamLink(
             writeLink(imdbID, next);
             setLost(false);
             setLast(null);
+            lastRef.current = null;
             setOpening(null);
             post({ type: 'cues', ...overlayRef.current });
             post({ type: 'link', key: next.key });
@@ -354,6 +381,7 @@ export function useStreamLink(
         writeLink(imdbID, null);
         setLost(false);
         setLast(null);
+        lastRef.current = null;
     }, [imdbID]);
 
     /** Brings the film's tab to the front. */
@@ -387,7 +415,19 @@ export function useStreamLink(
         []
     );
 
-    const following = installed && link !== null;
+    // A film lost for longer than a reload takes hands the clock back, so play,
+    // pause and the timecodes work again (a timecode opens the film anew). The
+    // link is kept: the same tab coming back picks it up again.
+    useEffect(() => {
+        if (!lost) {
+            setGone(false);
+            return;
+        }
+        const timer = window.setTimeout(() => setGone(true), GONE_AFTER_MS);
+        return () => window.clearTimeout(timer);
+    }, [lost]);
+
+    const following = installed && link !== null && !gone;
 
     return useMemo(
         () => ({
@@ -397,6 +437,7 @@ export function useStreamLink(
             link,
             following,
             lost,
+            gone,
             last,
             connect,
             unlink,
@@ -415,6 +456,7 @@ export function useStreamLink(
             link,
             following,
             lost,
+            gone,
             last,
             connect,
             unlink,

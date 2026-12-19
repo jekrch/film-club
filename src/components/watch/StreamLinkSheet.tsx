@@ -65,9 +65,9 @@ const StreamLinkSheet = ({
                         <div className="rounded-2xl bg-white/[0.05] p-3">
                             <p className="truncate text-[15px] text-white">{link.link.title}</p>
                             <p className="mt-0.5 text-[12px] text-white/45">
-                                {link.lost ? (
+                                {link.gone ? (
                                     <span className="text-amber-300/90">
-                                        Lost the film. Reopen it, and it links again.
+                                        Lost the film’s tab. Open the film below to link it again.
                                     </span>
                                 ) : (
                                     <>
@@ -98,7 +98,7 @@ const StreamLinkSheet = ({
                     </SheetSection>
                 )}
 
-                {!link.link && filmHost && (
+                {(!link.link || link.gone) && filmHost && (
                     <SheetSection title="Open the film">
                         <div className="flex items-center gap-3 rounded-2xl bg-white/[0.05] p-3">
                             <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-white/60">

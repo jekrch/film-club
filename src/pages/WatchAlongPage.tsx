@@ -157,6 +157,9 @@ const WatchAlongPage = (): JSX.Element => {
         watchUrl !== null &&
         lock.owned &&
         !offPlayer;
+    /** The linked film's tab is lost: it can be opened again, in a new tab. */
+    const canReopenFilm =
+        streamLink.installed && streamLink.gone && watchUrl !== null && lock.owned && !offPlayer;
     const openFilmAt = useCallback(
         (t: number) => {
             if (watchUrl) openStream(watchUrl, t, minFilmDuration(film.runtime));
@@ -577,33 +580,45 @@ const WatchAlongPage = (): JSX.Element => {
                         </button>
                     </div>
                 )}
-                {streamLink.following && draft.started && (
-                    <div className={BANNER} role="status">
-                        <span>
-                            {streamLink.lost
-                                ? 'Lost the film’s tab. Reopen the film and it links again.'
-                                : `Following the film on ${streamLink.link?.host || 'another tab'}.`}
-                        </span>
-                        <span className="flex gap-2">
-                            {!streamLink.lost && (
+                {streamLink.installed &&
+                    streamLink.link &&
+                    !(streamLink.gone && streamLink.opening) &&
+                    draft.started && (
+                        <div className={BANNER} role="status">
+                            <span>
+                                {streamLink.gone
+                                    ? 'Lost the film’s tab.'
+                                    : `Following the film on ${streamLink.link.host || 'another tab'}.`}
+                            </span>
+                            <span className="flex gap-2">
+                                {!streamLink.gone && (
+                                    <button
+                                        type="button"
+                                        className={BANNER_BUTTON}
+                                        onClick={streamLink.focus}
+                                    >
+                                        Show the film
+                                    </button>
+                                )}
+                                {canReopenFilm && (
+                                    <button
+                                        type="button"
+                                        className={BANNER_BUTTON}
+                                        onClick={() => openFilmAt(now)}
+                                    >
+                                        Open the film
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     className={BANNER_BUTTON}
-                                    onClick={streamLink.focus}
+                                    onClick={streamLink.unlink}
                                 >
-                                    Show the film
+                                    Unlink
                                 </button>
-                            )}
-                            <button
-                                type="button"
-                                className={BANNER_BUTTON}
-                                onClick={streamLink.unlink}
-                            >
-                                Unlink
-                            </button>
-                        </span>
-                    </div>
-                )}
+                            </span>
+                        </div>
+                    )}
                 {atOffer !== null && canOpenFilm && !streamLink.opening && draft.started && (
                     <div className={BANNER} role="status">
                         <span>
@@ -1078,7 +1093,7 @@ const WatchAlongPage = (): JSX.Element => {
                 onClose={() => setStreamOpen(false)}
                 link={streamLink}
                 now={now}
-                filmHost={canOpenFilm ? watchHost : null}
+                filmHost={canOpenFilm || canReopenFilm ? watchHost : null}
                 onOpenFilm={() => openFilmAt(now)}
             />
             <PublishSheet
