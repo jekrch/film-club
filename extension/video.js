@@ -26,6 +26,14 @@
     const MAX_STEP = 3;
     /** A <video> smaller than this is a preview or an ad tile, not the film. */
     const MIN_AREA = 320 * 180;
+    /**
+     * A <video> shorter than this (seconds) is an ad, a bumper or a trailer,
+     * never the film. Ad-supported sites (Tubi, Peacock, Hulu…) play an ad
+     * break in a second <video> while the film's waits, paused: skipping the
+     * ad keeps the film picked, so the clock holds at the film's time rather
+     * than following the ad's.
+     */
+    const SHORT_VIDEO = 180;
     /** A reaction of the member's own this far behind the film is shown as soon as it's made. */
     const FRESH_OWN = 30;
     /** How long the React button stays after the mouse stops. */
@@ -102,6 +110,7 @@
         let bestScore = 0;
         for (const v of allVideos(document)) {
             if (v.readyState === 0 && v.currentTime === 0) continue;
+            if (Number.isFinite(v.duration) && v.duration < SHORT_VIDEO) continue;
             const rect = v.getBoundingClientRect();
             const area = rect.width * rect.height;
             if (area < MIN_AREA) continue;
@@ -288,7 +297,19 @@
                     pending.forEach(self.post);
                 });
             }
-            // Moving a frame reloads it; what was showing goes, which is fine.
+            // Into or out of fullscreen. `moveBefore` (Chromium 133+) moves a
+            // frame without reloading it, so the cards on screen, an open
+            // composer and what's typed in it all come along.
+            if (self.el.isConnected && typeof parent.moveBefore === 'function') {
+                try {
+                    parent.moveBefore(self.el, null);
+                    layout();
+                    return;
+                } catch {
+                    // Not movable here (another document, say): reload it below.
+                }
+            }
+            // Anywhere else a moved frame reloads, and what was showing goes.
             self.ready = false;
             self.width = mode === 'cards' ? self.width : 0;
             self.height = 0;

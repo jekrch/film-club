@@ -18,6 +18,8 @@ playing in a streaming tab in the same browser.
   button snaps it back to a corner and sets the size (small, medium,
   large). Both are kept for every site.
 
+- Ad breaks don't throw it off. On sites with ads, the clock waits at the
+  film's time while an ad plays, and picks up again when the film does.
 - Tap a reaction's timecode in the watch-along (the feed, your reactions,
   the floating window) and the film jumps there and comes to the front.
   The scrubber, Go to and ±5 move the film too. If a site won't let it
@@ -36,14 +38,14 @@ player breaks if a page moves its video directly, so on Netflix the jump goes
 through Netflix's own player (`netflix-seek.js`, which runs in the page). That
 API is unofficial and could change.
 
-The current version is **0.4.1**.
+The current version is **0.4.2**.
 
 ## Install (Chrome, Edge, Brave, Arc)
 
 1. Open `chrome://extensions` (or `edge://extensions`).
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and choose this `extension` folder.
-4. Check that the extension's card shows version 0.4.1.
+4. Check that the extension's card shows version 0.4.2.
 
 To update, pull the repo and press the reload arrow on the extension's card.
 The card should then show the version above.
