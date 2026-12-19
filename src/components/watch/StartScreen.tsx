@@ -6,16 +6,32 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 import { FaceStack, Toggle } from './primitives';
 import { SourceFields } from './WatchMenu';
-import { FIELD, PRIMARY } from './ui';
+import { FIELD, PRIMARY, SECONDARY } from './ui';
 import { formatTimecode, parseTimeInput, resolveTimeInput } from '../../watch/clock';
 import type { WatchSession } from '../../watch/useWatchSession';
 import type { WatchFilm } from '../../watch/useWatchFilm';
 import { SOURCE_LABELS } from '../../types/watchAlong';
 
+/** Watching on this computer, with the browser extension: the film keeps the time itself. */
+export interface ComputerStart {
+    /** The site the film streams on, e.g. `criterionchannel.com`. */
+    host: string;
+    /** Opens the film's page in a new tab, to be linked once it plays. */
+    open: () => void;
+    /** Picks a film already playing in another tab. */
+    follow: () => void;
+}
+
 interface StartScreenProps {
     film: WatchFilm;
     session: WatchSession;
+    /** Given when the film can be opened, and followed, in this browser. */
+    computer?: ComputerStart;
 }
+
+/** A small text action, with a hit area big enough for a thumb. */
+const QUIET =
+    'inline-flex min-h-11 items-center rounded-lg px-2.5 font-normal text-white/70 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60';
 
 const joinNames = (names: string[]): string =>
     names.length <= 2
@@ -30,11 +46,21 @@ const formatRuntime = (seconds: number): string => {
 };
 
 /** One line of the settings list: label left, control right, a hairline between. */
-const Row = ({ children, onClick }: { children: ReactNode; onClick?: () => void }): JSX.Element =>
+const Row = ({
+    children,
+    onClick,
+    expanded,
+}: {
+    children: ReactNode;
+    onClick?: () => void;
+    /** For a row that opens something under it. */
+    expanded?: boolean;
+}): JSX.Element =>
     onClick ? (
         <button
             type="button"
             onClick={onClick}
+            aria-expanded={expanded}
             className="flex min-h-14 w-full items-center gap-3 py-3 text-left transition-colors hover:text-white"
         >
             {children}
@@ -47,9 +73,13 @@ const Row = ({ children, onClick }: { children: ReactNode; onClick?: () => void 
  * The title screen before the clock starts. The film's still fills the room
  * behind it (the page raises it for this screen and lets it fall back to a
  * glimmer when the session starts). The title sits low, like a title card;
- * under it, two settings and one button to press with play.
+ * under it, one line on what this is, two settings, and the way to start.
+ *
+ * Watching on this computer with the extension, the way to start is to open
+ * the film: it keeps the time itself, with nothing to sync. Otherwise (a TV,
+ * a disc), Start is pressed with play on the film.
  */
-const StartScreen = ({ film, session }: StartScreenProps): JSX.Element => {
+const StartScreen = ({ film, session, computer }: StartScreenProps): JSX.Element => {
     const { prefs, setPrefs, entries, canRecord, owner, auth, draft } = session;
     const reduceMotion = useReducedMotion();
     const [sourceOpen, setSourceOpen] = useState(false);
@@ -90,17 +120,26 @@ const StartScreen = ({ film, session }: StartScreenProps): JSX.Element => {
                     />
                 )}
                 <div className="min-w-0 pb-1">
-                    <p className="text-[13px] text-white/55">Watch along</p>
+                    <p className="text-[13px] text-white/65">Watch along</p>
                     <h1 className="mt-1 font-serif text-[34px] italic leading-[1.05] text-white [text-wrap:balance] sm:text-[40px]">
                         {film.title || ' '}
                     </h1>
                     {meta.length > 0 && (
-                        <p className="mt-2 truncate text-[14px] text-white/50">
+                        <p className="mt-2 truncate text-[14px] text-white/65">
                             {meta.join('  ·  ')}
                         </p>
                     )}
                 </div>
             </motion.div>
+
+            <motion.p
+                {...rise(0.04)}
+                className="mt-6 text-[15px] leading-relaxed text-white/80 [text-wrap:pretty]"
+            >
+                Watch the film and this together.
+                {others.length > 0 && " The club's reactions turn up as you reach each moment."}
+                {canRecord && ' Add your own as you go.'}
+            </motion.p>
 
             <motion.div
                 {...rise(0.08)}
@@ -113,7 +152,7 @@ const StartScreen = ({ film, session }: StartScreenProps): JSX.Element => {
                             <p className="truncate text-[15px] text-white/90">
                                 {joinNames(others)}
                             </p>
-                            <p className="text-[13px] text-white/40">
+                            <p className="text-[13px] text-white/60">
                                 {prefs.showClub ? 'Reactions appear as you go' : 'Hidden this time'}
                             </p>
                         </div>
@@ -126,9 +165,9 @@ const StartScreen = ({ film, session }: StartScreenProps): JSX.Element => {
                 )}
                 {canRecord && (
                     <div>
-                        <Row onClick={() => setSourceOpen((open) => !open)}>
+                        <Row onClick={() => setSourceOpen((open) => !open)} expanded={sourceOpen}>
                             <span className="flex-1 text-[15px] text-white/90">Watching on</span>
-                            <span className="truncate text-[15px] text-white/50">{sourceText}</span>
+                            <span className="truncate text-[15px] text-white/65">{sourceText}</span>
                             <ChevronRightIcon
                                 className={`h-4 w-4 flex-shrink-0 text-white/35 transition-transform duration-200 ${
                                     sourceOpen ? 'rotate-90' : ''
@@ -155,36 +194,80 @@ const StartScreen = ({ film, session }: StartScreenProps): JSX.Element => {
             </motion.div>
 
             <motion.div {...rise(0.16)} className="mt-8">
-                <button
-                    type="button"
-                    onClick={() => session.start(0)}
-                    className={`${PRIMARY} h-14 w-full text-[17px] shadow-[0_10px_40px_rgba(255,255,255,0.12)]`}
-                >
-                    <PlayIcon className="h-5 w-5" />
-                    Start
-                </button>
-                <p className="mt-3 text-center text-[13px] text-white/45">
-                    Press play on your film at the same moment.
-                </p>
+                {computer ? (
+                    <>
+                        <button
+                            type="button"
+                            onClick={computer.open}
+                            aria-describedby="watch-open-help"
+                            className={`${PRIMARY} h-14 w-full text-[17px] shadow-[0_10px_40px_rgba(255,255,255,0.12)]`}
+                        >
+                            <PlayIcon className="h-5 w-5" />
+                            Open the film
+                        </button>
+                        <p
+                            id="watch-open-help"
+                            className="mt-3 text-center text-[13px] leading-relaxed text-white/65"
+                        >
+                            Opens {computer.host} in a new tab. Press play there, and the time keeps
+                            itself.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => session.start(0)}
+                            aria-describedby="watch-start-help"
+                            className={`${SECONDARY} mt-6 h-12 w-full text-[15px]`}
+                        >
+                            Start the clock
+                        </button>
+                        <p
+                            id="watch-start-help"
+                            className="mt-2 text-center text-[13px] leading-relaxed text-white/65"
+                        >
+                            Watching on a TV or another screen? Press play there and here at the
+                            same moment.
+                        </p>
+                    </>
+                ) : (
+                    <>
+                        <p
+                            id="watch-start-help"
+                            className="mb-3 text-center text-[13px] leading-relaxed text-white/65"
+                        >
+                            Have your film ready. Press play on it and here at the same moment.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => session.start(0)}
+                            aria-describedby="watch-start-help"
+                            className={`${PRIMARY} h-14 w-full text-[17px] shadow-[0_10px_40px_rgba(255,255,255,0.12)]`}
+                        >
+                            <PlayIcon className="h-5 w-5" />
+                            Start
+                        </button>
+                    </>
+                )}
 
-                <div className="mt-4 flex items-center justify-center gap-3 text-[13px]">
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-x-1 text-[13px]">
                     <button
                         type="button"
                         onClick={() => setJoining((j) => !j)}
                         aria-expanded={joining}
-                        className="text-white/60 transition-colors hover:text-white"
+                        className={QUIET}
                     >
                         Start partway in
                     </button>
-                    <span className="text-white/20" aria-hidden="true">
-                        ·
-                    </span>
+                    {computer && (
+                        <button type="button" onClick={computer.follow} className={QUIET}>
+                            Follow a playing tab
+                        </button>
+                    )}
                     {others.length > 0 ? (
                         // The club's reactions to read through, in film order.
                         <Link
                             to={`/watch/${film.imdbID}/reactions`}
                             title="Read everyone's reactions, without watching"
-                            className="text-white/60 transition-colors hover:text-white"
+                            className={QUIET}
                         >
                             Just browse
                         </Link>
@@ -193,7 +276,7 @@ const StartScreen = ({ film, session }: StartScreenProps): JSX.Element => {
                             type="button"
                             onClick={() => session.start(0, false)}
                             title="Open the timeline with the clock stopped, to add reactions at any moment"
-                            className="text-white/60 transition-colors hover:text-white"
+                            className={QUIET}
                         >
                             Just browse
                         </button>
@@ -239,7 +322,7 @@ const StartScreen = ({ film, session }: StartScreenProps): JSX.Element => {
 
             <motion.p
                 {...rise(0.24)}
-                className="mt-8 text-center text-[12px] leading-relaxed text-white/30"
+                className="mt-8 text-center text-[12px] leading-relaxed text-white/55"
             >
                 {!canRecord &&
                     auth.configured &&

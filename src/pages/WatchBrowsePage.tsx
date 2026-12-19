@@ -21,8 +21,9 @@ const momentLink = (imdbID: string, at: number): string =>
 /**
  * Every member's reactions to a film, in film order, to read through without
  * watching: a moment someone loved, a line someone had thoughts on. Tap one
- * and the watch-along opens there (and, with the browser extension, offers to
- * open the film there too). Nothing here records or saves.
+ * and the watch-along opens there (and, with the browser extension, so does
+ * the film: a film already linked moves there, or its page opens in a new
+ * tab). Nothing here records or saves.
  *
  * `?member=` narrows it to one member's reactions.
  */
@@ -188,11 +189,14 @@ const WatchBrowsePage = (): JSX.Element => {
                                         <button
                                             type="button"
                                             onClick={() =>
+                                                // Tapped here, it opens the film there
+                                                // too, without the offer a pasted link gets.
                                                 navigate(
-                                                    `/watch/${imdbId}?at=${formatTimecode(Math.max(0, item.at))}`
+                                                    `/watch/${imdbId}?at=${formatTimecode(Math.max(0, item.at))}`,
+                                                    { state: { openFilm: true } }
                                                 )
                                             }
-                                            title={`Watch along from ${formatTimecode(item.at)}`}
+                                            title={`Watch from ${formatTimecode(item.at)}`}
                                             className="flex w-full items-start gap-3 rounded-xl py-3 pl-1 pr-10 text-left transition-colors duration-150 hover:bg-white/[0.04]"
                                         >
                                             <span className="w-[4.25rem] flex-shrink-0 pt-1 text-[13px] tabular-nums text-white/45 group-hover:text-white/80">

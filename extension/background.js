@@ -304,7 +304,8 @@ function matchesPattern(url, pattern) {
         const base = host.slice(2);
         return url.hostname === base || url.hostname.endsWith(`.${base}`);
     }
-    return url.hostname === host;
+    // A pattern with a port (`localhost:5173`) matches that port only.
+    return host.includes(':') ? url.host === host : url.hostname === host;
 }
 
 /** The film's page, if it's a page on a site the extension works on. */

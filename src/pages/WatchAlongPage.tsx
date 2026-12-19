@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
     ChevronLeftIcon,
     EllipsisHorizontalIcon,
@@ -68,6 +68,7 @@ const isTyping = (target: EventTarget | null): boolean =>
 const WatchAlongPage = (): JSX.Element => {
     const { imdbId = '' } = useParams();
     const [search] = useSearchParams();
+    const location = useLocation();
     const navigate = useNavigate();
     const film = useWatchFilm(imdbId);
     const session = useWatchSession(imdbId, film.title);
@@ -200,24 +201,61 @@ const WatchAlongPage = (): JSX.Element => {
     }, [now]);
 
     // A shared link to a moment: `/watch/tt…?at=1:02:13` opens there, stopped.
-    // With the extension, it also offers to open the film there.
+    // A film still linked from before moves there too. With the extension and
+    // no film linked, it offers to open the film there; tapped from the
+    // reactions list (`state.openFilm`), it opens the film without asking.
     const atParam = search.get('at');
     const handledAt = useRef(false);
     const [atOffer, setAtOffer] = useState<number | null>(null);
     // Done with once the film is on its way or linked.
     if (atOffer !== null && (streamLink.opening || streamLink.following)) setAtOffer(null);
+    /** The moment arrived at, until it's known whether a film is linked, or can be opened. */
+    const [arrival, setArrival] = useState<{ t: number; open: boolean } | null>(null);
     useEffect(() => {
         if (handledAt.current || !atParam) return;
         handledAt.current = true;
         const parsed = parseTimeInput(atParam);
         if (!parsed) return;
         const t = resolveTimeInput(parsed, 0);
-        setAtOffer(t);
+        const open = (location.state as { openFilm?: unknown } | null)?.openFilm === true;
+        // Not again on a reload, or coming back to this entry: the hash
+        // router's state outlives both.
+        if (open) navigate(`${location.pathname}${location.search}`, { replace: true });
+        setArrival({ t, open });
+        // Only the clock, for now: the extension hasn't said yet whether the
+        // film linked before is still there.
         if (draft.started) session.seekTo(t);
         else session.start(t, false);
         // Once, on arrival.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [atParam]);
+    const { seekTo } = session;
+    useEffect(() => {
+        if (!arrival || !draft.started || !lock.owned) return;
+        if (streamLink.following) {
+            // Linked from before: wait for the film's first report, which
+            // would otherwise put the clock back where the film is.
+            if (!streamLink.last) return;
+            seekTo(arrival.t);
+        } else if (canOpenFilm) {
+            if (arrival.open) openFilmAt(arrival.t);
+            else setAtOffer(arrival.t);
+        } else {
+            // No extension (yet), or its film tab lost for less than a reload
+            // takes: wait for it to settle.
+            return;
+        }
+        setArrival(null);
+    }, [
+        arrival,
+        draft.started,
+        lock.owned,
+        streamLink.following,
+        streamLink.last,
+        canOpenFilm,
+        seekTo,
+        openFilmAt,
+    ]);
 
     // --- The room ------------------------------------------------------------
 
@@ -770,7 +808,27 @@ const WatchAlongPage = (): JSX.Element => {
 
                 {!draft.started ? (
                     <div className="watch-scroll flex min-h-0 flex-1 flex-col overflow-y-auto">
-                        <StartScreen film={film} session={session} />
+                        <StartScreen
+                            film={film}
+                            session={session}
+                            computer={
+                                canOpenFilm && watchHost
+                                    ? {
+                                          host: watchHost,
+                                          // Paused at the start: the film's own
+                                          // time takes over once it's linked.
+                                          open: () => {
+                                              session.start(0, false);
+                                              openFilmAt(0);
+                                          },
+                                          follow: () => {
+                                              session.start(0, false);
+                                              setStreamOpen(true);
+                                          },
+                                      }
+                                    : undefined
+                            }
+                        />
                     </div>
                 ) : (
                     <>
