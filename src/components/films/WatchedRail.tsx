@@ -9,6 +9,8 @@ import {
     type RailMonth,
 } from '../common/SideRail';
 import { MAX_SCORE } from '../../utils/ratingEditUtils';
+import { streamChoices } from '../../utils/streamUrl';
+import StreamingFilter from '../common/StreamingFilter';
 import {
     entryDecade,
     scoreBucket,
@@ -98,6 +100,7 @@ const WatchedRail: React.FC<WatchedRailProps> = ({
             average,
             spread,
             decades,
+            streaming: streamChoices(entries.map((entry) => entry.streamFacts)),
         };
     }, [entries]);
 
@@ -138,6 +141,24 @@ const WatchedRail: React.FC<WatchedRailProps> = ({
                         {closetCount}
                     </span>
                 </button>
+            )}
+            {/* Folded to one line, as the closet toggle is a line: most visits
+                never filter by service, and a dozen chips stood open would be
+                the tallest thing in the rail. */}
+            {stats.streaming.length > 0 && (
+                <StreamingFilter
+                    variant="rail"
+                    choices={stats.streaming}
+                    selected={new Set(filter.streaming)}
+                    onToggle={(value) =>
+                        onFilterChange({
+                            ...filter,
+                            streaming: filter.streaming.includes(value)
+                                ? filter.streaming.filter((chosen) => chosen !== value)
+                                : [...filter.streaming, value],
+                        })
+                    }
+                />
             )}
         </RailCard>
     );

@@ -564,7 +564,8 @@ function watchedUnchanged(existing: WatchedEntry | undefined, next: WatchedEntry
         existing.image === next.image &&
         existing.posterImage === next.posterImage &&
         existing.trailerKey === next.trailerKey &&
-        existing.hideTrailer === next.hideTrailer
+        existing.hideTrailer === next.hideTrailer &&
+        (existing.streamUrl ?? null) === next.streamUrl
     );
 }
 
@@ -628,6 +629,10 @@ async function putWatched(
                     'hideTrailer' in patch
                         ? (patch.hideTrailer ?? false)
                         : (existing?.hideTrailer ?? false),
+                streamUrl:
+                    'streamUrl' in patch
+                        ? (patch.streamUrl ?? null)
+                        : (existing?.streamUrl ?? null),
                 updatedAt: timestamp(),
             };
 

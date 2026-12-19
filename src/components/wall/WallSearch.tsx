@@ -14,10 +14,12 @@ import Collapse from '../common/Collapse';
 import type { IconComponent } from '../common/trophyIcons';
 import { DEFAULT_MEMBER_IMAGE, getMemberImage } from '../../types/team';
 import type { WallOrder } from '../../utils/wallUtils';
+import StreamingFilter from '../common/StreamingFilter';
 
 /**
  * The wall's search: one small button in the header, opening onto a panel with a
- * search field, the members, a Criterion Closet toggle, and the order.
+ * search field, the members, a Criterion Closet toggle, the streaming services,
+ * and the order.
  *
  * Folded away by default because the wall is read top to bottom far more often
  * than it is searched, and a toolbar standing over it all the time would push
@@ -98,6 +100,11 @@ interface PanelProps {
      */
     closet: boolean | null;
     onToggleCloset: () => void;
+    /** The services anything on the wall streams on, Free first, with counts. */
+    streamingChoices: { value: string; count: number }[];
+    /** The chosen ones; a film on any of them stays. */
+    streaming: ReadonlySet<string>;
+    onToggleStreaming: (value: string) => void;
     order: WallOrder;
     onOrderChange: (order: WallOrder) => void;
     refined: boolean;
@@ -116,6 +123,9 @@ const WallSearchPanel: React.FC<PanelProps> = ({
     onToggleMember,
     closet,
     onToggleCloset,
+    streamingChoices,
+    streaming,
+    onToggleStreaming,
     order,
     onOrderChange,
     refined,
@@ -299,6 +309,18 @@ const WallSearchPanel: React.FC<PanelProps> = ({
                         </button>
                     </div>
                 </div>
+
+                {/* Its own row under the members, folded to one line until
+                    wanted: the services run long, and answer a different
+                    question — not whose, but where the reader can watch it. */}
+                {streamingChoices.length > 0 && (
+                    <StreamingFilter
+                        variant="panel"
+                        choices={streamingChoices}
+                        selected={streaming}
+                        onToggle={onToggleStreaming}
+                    />
+                )}
             </div>
         </Collapse>
     );

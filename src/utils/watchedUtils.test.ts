@@ -41,6 +41,10 @@ const sources = (watched: WatchedLog): WatchedDataSources => ({
             title: 'A Cached Film',
             year: '1985',
             poster: 'cached.jpg',
+            streamOffers: [
+                { url: 'https://tubitv.com/movies/1/a-cached-film?start=true', kind: 'free' },
+                { url: 'https://www.amazon.com/gp/video/detail/x', kind: 'rent', price: '$3.99' },
+            ],
         },
     },
 });
@@ -107,6 +111,23 @@ describe('resolveWatchedEntry', () => {
         );
         expect(resolved.score).toBe(8);
         expect(resolved.blurb).toBe('Mine alone.');
+    });
+
+    it('lists the member’s own stream first, then the film’s', () => {
+        const mine = 'https://www.netflix.com/title/1';
+        const urls = (imdbID: string, streamUrl?: string) =>
+            resolveWatchedEntry(entry({ imdbID, streamUrl }), sources({})).streamOptions.map(
+                (option) => option.url
+            );
+        expect(urls('tt2000000', mine)).toEqual([
+            mine,
+            'https://tubitv.com/movies/1/a-cached-film?start=true',
+            'https://www.amazon.com/gp/video/detail/x',
+        ]);
+        expect(urls('tt2000000')).toHaveLength(2);
+        // A club film lists its own link, as its page does.
+        expect(urls('tt0107653')).toEqual(['https://www.criterionchannel.com/videos/naked']);
+        expect(urls('tt3000000')).toEqual([]);
     });
 
     it('falls back to the summary cache, with no club film attached', () => {
@@ -297,7 +318,9 @@ describe('watched filters', () => {
             rows[2],
             rows[3],
         ]);
-        expect(filterWatched(rows, { score: 7, decade: 1960, closet: false })).toEqual([rows[0]]);
+        expect(
+            filterWatched(rows, { score: 7, decade: 1960, closet: false, streaming: [] })
+        ).toEqual([rows[0]]);
         expect(isWatchedFiltered({ ...NO_WATCHED_FILTER, score: 7 })).toBe(true);
     });
 
@@ -309,5 +332,45 @@ describe('watched filters', () => {
         expect(filterWatched(rows, closet, (id) => taken.has(id))).toEqual([rows[1]]);
         expect(filterWatched(rows, closet)).toEqual(rows);
         expect(filterWatched(rows, NO_WATCHED_FILTER, () => false)).toEqual(rows);
+    });
+
+    it('narrows to films on any chosen service, Free meaning any free one', () => {
+        const rows = [
+            { ...row(7, '1961'), streamFacts: { services: ['Tubi', 'Max'], free: true } },
+            { ...row(6, '1975'), streamFacts: { services: ['Netflix'], free: false } },
+            { ...row(8, '1980'), streamFacts: { services: [], free: false } },
+            row(5, '1990'),
+        ];
+        const by = (...streaming: string[]) => ({ ...NO_WATCHED_FILTER, streaming });
+        expect(isWatchedFiltered(by('Max'))).toBe(true);
+        expect(filterWatched(rows, by('Max'))).toEqual([rows[0]]);
+        expect(filterWatched(rows, by('Free'))).toEqual([rows[0]]);
+        expect(filterWatched(rows, by('Max', 'Netflix'))).toEqual([rows[0], rows[1]]);
+        expect(filterWatched(rows, by())).toEqual(rows);
+    });
+
+    it('resolves where a logged film streams, including services the index names by host', () => {
+        const resolved = resolveWatchedEntry(entry({ imdbID: 'tt4000000' }), {
+            watched: {},
+            films: [clubFilm],
+            summaries: {
+                tt4000000: {
+                    imdbID: 'tt4000000',
+                    title: 'Indexed',
+                    year: '1970',
+                    poster: null,
+                    streamOffers: [{ url: 'https://tubitv.com/movies/9', kind: 'free' }],
+                    streamServices: ['play.hbomax.com', 'tv.apple.com'],
+                },
+            },
+        });
+        expect(resolved.streamFacts).toEqual({
+            services: ['Tubi', 'Max', 'Apple TV'],
+            free: true,
+        });
+        // A club film's own link counts too.
+        expect(
+            resolveWatchedEntry(entry({ imdbID: 'tt0107653' }), sources({})).streamFacts
+        ).toEqual({ services: ['Criterion Channel'], free: false });
     });
 });

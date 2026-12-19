@@ -13,6 +13,7 @@ import {
 import { BLURB_LIMIT, MAX_SCORE, SCORE_STEP } from '../../utils/ratingEditUtils';
 import { IMAGE_URL_LIMIT } from '../../utils/imageUrl';
 import { TRAILER_URL_LIMIT } from '../../utils/youtube';
+import { STREAM_URL_LIMIT } from '../../utils/streamUrl';
 import type { WatchedPatch } from '../../api/clubApi';
 import type { WatchedEntry } from '../../types/watched';
 
@@ -267,6 +268,29 @@ const WatchedEntryEditor: React.FC<WatchedEntryEditorProps> = ({
                         : "Optional. Leave it blank to use the film's own trailer."}
                 </span>
             </div>
+
+            {/* Where the row's Watch link goes. Blank falls back to the link
+                CI found for the film, so most members never touch this; it is
+                for a film nothing streams for free, or one they watch
+                somewhere else. */}
+            <label className="block">
+                <span className="mb-1 block text-xs uppercase tracking-wider text-slate-500">
+                    Where to watch
+                </span>
+                <input
+                    type="url"
+                    inputMode="url"
+                    maxLength={STREAM_URL_LIMIT}
+                    value={form.streamUrl}
+                    onChange={(e) => setForm({ ...form, streamUrl: e.target.value })}
+                    disabled={busy}
+                    placeholder="https://… the film's page on Tubi, Netflix, the Criterion Channel"
+                    className={FIELD_CLASS}
+                />
+                <span className="mt-1 block text-xs text-slate-500">
+                    Optional. Leave it blank to use the link the site found.
+                </span>
+            </label>
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 {/* Full width on a phone: at its natural width it shares

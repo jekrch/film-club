@@ -30,10 +30,12 @@ import { useClubAuth } from '../auth/GoogleAuth';
 import { ALL_MEMBERS, entriesFor, useWatchedLog } from '../hooks/useWatchedLog';
 import { useClosetPicksFile } from '../hooks/useClosetPicks';
 import { hasClosetPicks } from '../utils/closetPicks';
+import { streamChoices } from '../utils/streamUrl';
 import { watchedPathFor, watchedRowId } from '../utils/watchedUtils';
 import {
     buildWall,
     eventMembers,
+    eventStreamFacts,
     groupByMonth,
     mergeTrophyRows,
     narrowWall,
@@ -223,7 +225,14 @@ const WallPage: React.FC = () => {
     const [order, setOrder] = useState<WallOrder>('newest');
     /** Only films a Criterion Closet guest took. */
     const [closetOnly, setClosetOnly] = useState(false);
-    const refined = query.trim() !== '' || members.size > 0 || order !== 'newest' || closetOnly;
+    /** Only films on one of these services; see `matchesStream`. */
+    const [streaming, setStreaming] = useState<Set<string>>(new Set());
+    const refined =
+        query.trim() !== '' ||
+        members.size > 0 ||
+        order !== 'newest' ||
+        closetOnly ||
+        streaming.size > 0;
 
     // Fetched once the panel with the toggle first opens, not for every visit.
     const closetFile = useClosetPicksFile(searchOpen || closetOnly);
@@ -241,14 +250,18 @@ const WallPage: React.FC = () => {
         return ALL_MEMBERS.filter((name) => names.has(name.toLowerCase()));
     }, [events]);
 
+    /** The services anything on the wall streams on, with Free first — no chip for none. */
+    const streamingChoices = useMemo(() => streamChoices(events.map(eventStreamFacts)), [events]);
+
     const filtered = useMemo(
         () =>
             refineWall(narrowWall(events, kinds), {
                 query: deferredQuery,
                 members,
                 films: closetFilter,
+                streaming,
             }),
-        [events, kinds, deferredQuery, members, closetFilter]
+        [events, kinds, deferredQuery, members, closetFilter, streaming]
     );
 
     // By date, paged in events rather than in boxes, so "40 of 112" counts the
@@ -336,6 +349,7 @@ const WallPage: React.FC = () => {
         setMembers(new Set());
         setOrder('newest');
         setClosetOnly(false);
+        setStreaming(new Set());
         setVisible(PAGE_SIZE);
     };
 
@@ -524,6 +538,17 @@ const WallPage: React.FC = () => {
                                 onToggleCloset={() => {
                                     prepareReplay();
                                     setClosetOnly((on) => !on);
+                                    setVisible(PAGE_SIZE);
+                                }}
+                                streamingChoices={streamingChoices}
+                                streaming={streaming}
+                                onToggleStreaming={(value) => {
+                                    prepareReplay();
+                                    setStreaming((current) => {
+                                        const next = new Set(current);
+                                        if (!next.delete(value)) next.add(value);
+                                        return next;
+                                    });
                                     setVisible(PAGE_SIZE);
                                 }}
                                 order={order}

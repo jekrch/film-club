@@ -61,6 +61,13 @@ export interface WatchedEntry {
      * list-entry field of the same name.
      */
     hideTrailer?: boolean;
+    /**
+     * An `https` link to where the member watches this film, or null to use the
+     * one CI found for it (the summary's `streamUrl`, or a club film's own).
+     * Absent on entries written before the field existed. See
+     * `src/utils/streamUrl.ts`.
+     */
+    streamUrl?: string | null;
     updatedAt: string;
 }
 

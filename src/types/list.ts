@@ -173,6 +173,17 @@ export interface ListCrewMember extends ListPersonBase {
  * the site. Weigh a new one against that, and if it is heavy, split it into a
  * lazily-fetched file rather than adding it here.
  */
+/** What watching on a service costs: nothing, a library card, a subscription, or per film. */
+export type StreamKind = 'free' | 'library' | 'subscription' | 'rent' | 'buy';
+
+/** One service a film streams on, as CI found it. */
+export interface StreamOffer {
+    url: string;
+    kind: StreamKind;
+    /** The lowest price listed, e.g. `"$3.99"`, on a rental or a purchase. */
+    price?: string;
+}
+
 export interface ListFilmSummary {
     imdbID: string;
     title: string;
@@ -215,6 +226,27 @@ export interface ListFilmSummary {
      * never looks again), and a string is the key. See `enrich_list_films.py`.
      */
     trailerKey?: string | null;
+    /**
+     * Where the film streams in the US, from JustWatch via CI: one entry per
+     * service, best first (free, then a library card, then subscriptions, then
+     * rent or buy). Absent is not looked up yet; `[]` is looked up and nothing
+     * streams it. Rechecked monthly, since a film leaves a service without
+     * anything here changing. See `enrich_list_films.py`.
+     *
+     * The bundled index keeps only the first (see `slimSummary`); the full list
+     * is in the per-film file, fetched when a row's Stream pill opens.
+     */
+    streamOffers?: StreamOffer[];
+    /**
+     * The hosts of the offers the bundled index leaves out (`tubitv.com`,
+     * `play.hbomax.com`), so the filters know every service a film is on. Only
+     * in the index; the per-film file has the offers themselves.
+     */
+    streamServices?: string[];
+    /** `YYYY-MM-DD` CI last asked about {@link streamOffers}. Not read by the site. */
+    streamCheckedAt?: string;
+    /** The stamp for {@link streamOffers}, as {@link tmdbVersion} is for TMDb's fields. */
+    streamVersion?: number;
     /** The film's marketing tagline, shown above the summary in a row's panel. */
     tagline?: string | null;
     /**

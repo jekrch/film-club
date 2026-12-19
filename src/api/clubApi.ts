@@ -372,6 +372,8 @@ export interface WatchedPatch {
     trailerKey?: string | null;
     /** True to offer no trailer on this row at all; wins over `trailerKey`. */
     hideTrailer?: boolean;
+    /** An `https` link to where they watch it, or null to use the one CI found. */
+    streamUrl?: string | null;
     /** Admins only; omitted, the worker uses the caller's own name. */
     owner?: string;
 }

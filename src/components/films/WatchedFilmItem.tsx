@@ -8,6 +8,8 @@ import Markdown from '../common/Markdown';
 import RowFrameWash from '../common/RowFrameWash';
 import ScoreFigure from '../common/ScoreFigure';
 import TrailerButton from '../common/TrailerButton';
+import StreamButton from '../common/StreamButton';
+import { loadStreamOptions } from '../../utils/streamUrl';
 import EntryDetailsPanel, { EntryDetailsToggle } from './EntryDetailsPanel';
 import WatchedEntryEditor from './WatchedEntryEditor';
 import LogResponses from '../responses/LogResponses';
@@ -79,6 +81,8 @@ const WatchedFilmItem: React.FC<WatchedFilmItemProps> = ({
     // The resolved key — theirs if they set one, the film's otherwise, null if
     // they hid it — never the raw override this row's editor writes.
     const trailerKey = entry.resolvedTrailerKey;
+    // Their own link first if they set one, then every service CI found.
+    const streamOptions = entry.streamOptions;
     // The row's own details are the slim index's for a film the club never
     // watched; the rest is fetched when the panel opens.
     const {
@@ -242,9 +246,24 @@ const WatchedFilmItem: React.FC<WatchedFilmItemProps> = ({
                             and a two-line title left them floating in the middle
                             of the card. From `sm` there is room for them at the
                             end of the title's line. */}
-                        {trailerKey !== null && (
+                        {(trailerKey !== null || streamOptions.length > 0) && (
                             <span className="mt-1 flex w-full flex-shrink-0 items-center gap-1.5 sm:ml-auto sm:mt-0 sm:w-auto">
-                                <TrailerButton trailerKey={trailerKey} title={displayTitle} />
+                                {streamOptions.length > 0 && (
+                                    <StreamButton
+                                        options={streamOptions}
+                                        title={displayTitle}
+                                        ownLabel={`${owner}'s link`}
+                                        image={entryFrameImage(entry)}
+                                        loadOptions={
+                                            clubFilm
+                                                ? undefined
+                                                : () => loadStreamOptions(imdbID, entry.streamUrl)
+                                        }
+                                    />
+                                )}
+                                {trailerKey !== null && (
+                                    <TrailerButton trailerKey={trailerKey} title={displayTitle} />
+                                )}
                             </span>
                         )}
                     </div>

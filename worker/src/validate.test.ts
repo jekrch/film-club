@@ -282,6 +282,23 @@ describe('validateWatchedPatch', () => {
         expectStatus(() => validateWatchedPatch({ posterImage: 'http://img.example/p.jpg' }), 400);
     });
 
+    it('carries a streaming link, https only, and null to clear one', () => {
+        const url = 'https://tubitv.com/movies/405675/thief?start=true';
+        expect(validateWatchedPatch({ streamUrl: url })).toEqual({ streamUrl: url });
+        expect(validateWatchedPatch({ streamUrl: '  ' })).toEqual({ streamUrl: null });
+        expect(validateWatchedPatch({ streamUrl: null })).toEqual({ streamUrl: null });
+        expectStatus(() => validateWatchedPatch({ streamUrl: 'http://tubitv.com/x' }), 400);
+        expectStatus(() => validateWatchedPatch({ streamUrl: 'javascript:alert(1)' }), 400);
+        expectStatus(() => validateWatchedPatch({ streamUrl: 'tubitv.com/x' }), 400);
+        expectStatus(
+            () =>
+                validateWatchedPatch({
+                    streamUrl: `https://x.example/${'a'.repeat(LIMITS.streamUrl)}`,
+                }),
+            400
+        );
+    });
+
     it('rejects a body with nothing it understands', () => {
         expectStatus(() => validateWatchedPatch({}), 400);
         expectStatus(() => validateWatchedPatch({ rewatch: true }), 400);

@@ -65,6 +65,8 @@ export const LIMITS = {
     imageUrl: 500,
     /** A watch URL with its tracking parameters still attached, and no more. */
     trailerUrl: 300,
+    /** A streaming service's page for a film. Amazon's run long; 500 is ample. */
+    streamUrl: 500,
     /** Films in one member's watch log. A log grows for years; a list does not. */
     watched: 2000,
     /** A member's role line under their name, e.g. "Filmmaker & Director". */
@@ -229,6 +231,35 @@ export function validateTrailerKey(value: unknown, field = 'trailerKey'): string
         throw badRequest(`${field}: that link carries no video id`);
     }
     return candidate;
+}
+
+/**
+ * A member-supplied link to where a film streams, or `null` to fall back to the
+ * one CI found for it.
+ *
+ * `https` only, and stored verbatim: it becomes an `<a href>` that opens in a
+ * new tab, so what matters is that it is a real web address and not a
+ * `javascript:` or `data:` one. No host list — a member may watch on any
+ * service, and the watch-along simply can't follow a site its extension
+ * doesn't run on.
+ *
+ * The site checks the same rules before saving (`parseStreamUrl` in
+ * `src/utils/streamUrl.ts`); this is the copy that is actually trusted.
+ */
+export function validateStreamUrl(value: unknown, field = 'streamUrl'): string | null {
+    const text = optionalText(value, LIMITS.streamUrl, field);
+    if (text === null) return null;
+
+    let parsed: URL;
+    try {
+        parsed = new URL(text);
+    } catch {
+        throw badRequest(`${field}: expected a full URL starting with https://`);
+    }
+    if (parsed.protocol !== 'https:') {
+        throw badRequest(`${field}: must be an https:// URL`);
+    }
+    return text;
 }
 
 /** A plain flag, with absent and null both meaning "not hidden". */
@@ -799,6 +830,7 @@ const WATCHED_FIELDS = [
     'posterImage',
     'trailerKey',
     'hideTrailer',
+    'streamUrl',
 ] as const;
 
 /**
@@ -819,6 +851,7 @@ export interface WatchedPatch {
     posterImage?: string | null;
     trailerKey?: string | null;
     hideTrailer?: boolean;
+    streamUrl?: string | null;
 }
 
 /**
@@ -865,6 +898,7 @@ export function validateWatchedPatch(body: unknown): WatchedPatch {
     if ('posterImage' in raw) patch.posterImage = validateImageUrl(raw.posterImage, 'posterImage');
     if ('trailerKey' in raw) patch.trailerKey = validateTrailerKey(raw.trailerKey);
     if ('hideTrailer' in raw) patch.hideTrailer = validateFlag(raw.hideTrailer, 'hideTrailer');
+    if ('streamUrl' in raw) patch.streamUrl = validateStreamUrl(raw.streamUrl);
 
     if (Object.keys(patch).length === 0) {
         throw badRequest(

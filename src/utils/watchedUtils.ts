@@ -4,6 +4,14 @@ import type { WatchedEntry, WatchedLog } from '../types/watched';
 import { findFilmSummary } from '../api/filmSummaries';
 import { resolveEntryDetails, type EntryDetails } from './entryDetails';
 import { resolveTrailerKey } from './youtube';
+import { getFilmWatchUrl } from './filmUtils';
+import {
+    matchesStream,
+    resolveStreamOptions,
+    streamFacts,
+    type StreamFacts,
+    type StreamOption,
+} from './streamUrl';
 import { MAX_SCORE } from './ratingEditUtils';
 
 /**
@@ -36,6 +44,15 @@ export interface ResolvedWatchedEntry extends WatchedEntry {
      * to see the member's own override, not the film's trailer wearing its name.
      */
     resolvedTrailerKey: string | null;
+    /**
+     * What this row's Stream pill lists: the member's own
+     * {@link WatchedEntry.streamUrl} first if they set one, then every service
+     * CI found for the film (or a club film's own link). Empty when nothing
+     * streams it. See {@link resolveStreamOptions}.
+     */
+    streamOptions: StreamOption[];
+    /** Every service the film is on and whether any is free, for the filters. */
+    streamFacts: StreamFacts;
     /**
      * What the row's expandable panel shows about the film — tagline, summary,
      * cast — or null when nothing knows any of it.
@@ -149,6 +166,17 @@ export const resolveWatchedEntry = (
     entry: WatchedEntry,
     sources: WatchedDataSources = {}
 ): ResolvedWatchedEntry => {
+    const resolved = resolveDisplay(entry, sources);
+    const hosts = resolved.clubFilm
+        ? undefined
+        : findFilmSummary(entry.imdbID, sources.summaries)?.streamServices;
+    return { ...resolved, streamFacts: streamFacts(resolved.streamOptions, hosts) };
+};
+
+const resolveDisplay = (
+    entry: WatchedEntry,
+    sources: WatchedDataSources
+): Omit<ResolvedWatchedEntry, 'streamFacts'> => {
     const clubFilm = indexFilms(sources.films ?? filmData).get(entry.imdbID);
     // The member's own poster displaces the film's, a club film's included: this
     // row is their private record of a viewing, and swapping its artwork claims
@@ -163,6 +191,7 @@ export const resolveWatchedEntry = (
             year: clubFilm.year ?? null,
             poster: posterOverride ?? clubFilm.poster ?? null,
             resolvedTrailerKey: resolveTrailerKey(entry, clubFilm),
+            streamOptions: resolveStreamOptions(entry.streamUrl, null, getFilmWatchUrl(clubFilm)),
             details: resolveEntryDetails(clubFilm, undefined),
             backdropImages: [],
             clubFilm,
@@ -181,6 +210,7 @@ export const resolveWatchedEntry = (
             year: summary.year ?? null,
             poster: posterOverride ?? summary.poster ?? null,
             resolvedTrailerKey: resolveTrailerKey(entry, summary),
+            streamOptions: resolveStreamOptions(entry.streamUrl, summary.streamOffers),
             details: resolveEntryDetails(undefined, summary),
             backdropImages: summary.backdropImages ?? [],
         };
@@ -192,6 +222,7 @@ export const resolveWatchedEntry = (
         year: null,
         poster: posterOverride,
         resolvedTrailerKey: resolveTrailerKey(entry, null),
+        streamOptions: resolveStreamOptions(entry.streamUrl, null),
         details: null,
         backdropImages: [],
     };
@@ -250,12 +281,22 @@ export interface WatchedFilter {
     decade: number | null;
     /** Only films a Criterion Closet guest took; see `filterWatched`'s `isClosetPick`. */
     closet: boolean;
+    /**
+     * Only films on one of these services (`FREE_STREAM` for any free one).
+     * Empty is any. See {@link matchesStream}.
+     */
+    streaming: readonly string[];
 }
 
-export const NO_WATCHED_FILTER: WatchedFilter = { score: null, decade: null, closet: false };
+export const NO_WATCHED_FILTER: WatchedFilter = {
+    score: null,
+    decade: null,
+    closet: false,
+    streaming: [],
+};
 
 export const isWatchedFiltered = (filter: WatchedFilter): boolean =>
-    filter.score !== null || filter.decade !== null || filter.closet;
+    filter.score !== null || filter.decade !== null || filter.closet || filter.streaming.length > 0;
 
 /**
  * The entries matching every part of the filter that is set, in their given
@@ -263,16 +304,25 @@ export const isWatchedFiltered = (filter: WatchedFilter): boolean =>
  * ignored rather than emptying the log while the closet file loads.
  */
 export const filterWatched = <
-    T extends { imdbID: string; score: number | null; year: string | null },
+    T extends {
+        imdbID: string;
+        score: number | null;
+        year: string | null;
+        streamFacts?: StreamFacts;
+    },
 >(
     entries: T[],
     filter: WatchedFilter,
     isClosetPick?: (imdbID: string) => boolean
-): T[] =>
-    entries.filter(
+): T[] => {
+    const streaming = new Set(filter.streaming);
+    return entries.filter(
         (entry) =>
             (filter.score === null ||
                 (entry.score !== null && scoreBucket(entry.score) === filter.score)) &&
             (filter.decade === null || entryDecade(entry) === filter.decade) &&
-            (!filter.closet || !isClosetPick || isClosetPick(entry.imdbID))
+            (!filter.closet || !isClosetPick || isClosetPick(entry.imdbID)) &&
+            (streaming.size === 0 ||
+                (entry.streamFacts !== undefined && matchesStream(entry.streamFacts, streaming)))
     );
+};

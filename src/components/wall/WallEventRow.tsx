@@ -16,6 +16,7 @@ import ReviewClamp from '../common/ReviewClamp';
 import RowFrameWash from '../common/RowFrameWash';
 import ScoreFigure from '../common/ScoreFigure';
 import TrailerButton from '../common/TrailerButton';
+import StreamButton from '../common/StreamButton';
 import EntryDetailsPanel, { EntryDetailsToggle } from '../films/EntryDetailsPanel';
 import MemberScoreTiles from '../films/MemberScoreTiles';
 import LogResponses from '../responses/LogResponses';
@@ -24,10 +25,17 @@ import { clubFilmDetails, type EntryDetails } from '../../utils/entryDetails';
 import { useEntryDetails } from '../../hooks/useEntryDetails';
 import { MAX_SCORE } from '../../utils/ratingEditUtils';
 import { formatWatchDate, watchedRowId } from '../../utils/watchedUtils';
+import { loadStreamOptions } from '../../utils/streamUrl';
 import { isRankedList } from '../../types/list';
 import { ROW_CLICK_IGNORE, isBackgroundClick } from '../../utils/rowClick';
 import type { CardAccent } from '../common/accents';
-import type { ListEvent, TrophyEvent, WallEvent, WallRow } from '../../utils/wallUtils';
+import {
+    eventStreamOptions,
+    type ListEvent,
+    type TrophyEvent,
+    type WallEvent,
+    type WallRow,
+} from '../../utils/wallUtils';
 import {
     CLUB_PICK_NODE_CLASS,
     CLUB_PICK_ROW_CLASS,
@@ -526,6 +534,7 @@ const WallEventRow: React.FC<WallEventRowProps> = ({ row, connected, onEdit }) =
     /** A film's watch-along tracks ride on its post, at the foot beside Details. */
     const watchAlongMembers = useWatchAlongMembers(lead.kind === 'list' ? null : film?.imdbID);
     const trailerKey = rowTrailerKey(lead);
+    const streamOptions = useMemo(() => eventStreamOptions(lead), [lead]);
     // Only a log can be of a film outside the club, whose full record is
     // fetched when the panel opens; a screening's or a trophy's is bundled.
     const {
@@ -720,8 +729,29 @@ const WallEventRow: React.FC<WallEventRowProps> = ({ row, connected, onEdit }) =
                                 `ml-auto` is out here rather than on each of them:
                                 each would claim the free space and they would
                                 split apart. */}
-                            {(lead.kind === 'list' || trailerKey) && (
+                            {(lead.kind === 'list' || trailerKey || streamOptions.length > 0) && (
                                 <span className="flex w-full flex-shrink-0 items-center gap-1.5 sm:ml-auto sm:w-auto">
+                                    {streamOptions.length > 0 && film && (
+                                        <StreamButton
+                                            options={streamOptions}
+                                            title={film.title}
+                                            image={lead.wash}
+                                            ownLabel={
+                                                lead.kind === 'log'
+                                                    ? `${lead.member}'s link`
+                                                    : undefined
+                                            }
+                                            loadOptions={
+                                                lead.kind === 'log' && !lead.entry.clubFilm
+                                                    ? () =>
+                                                          loadStreamOptions(
+                                                              lead.entry.imdbID,
+                                                              lead.entry.streamUrl
+                                                          )
+                                                    : undefined
+                                            }
+                                        />
+                                    )}
                                     {trailerKey && film && (
                                         <TrailerButton trailerKey={trailerKey} title={film.title} />
                                     )}

@@ -32,6 +32,23 @@ describe('slimSummary', () => {
         });
     });
 
+    it('keeps only the best streaming offer, and an empty list as empty', () => {
+        const offers = [
+            { url: 'https://tubitv.com/movies/1', kind: 'free' },
+            { url: 'https://www.netflix.com/title/1', kind: 'subscription' },
+        ];
+        expect(slimSummary({ title: 'X', streamOffers: offers }).streamOffers).toEqual([offers[0]]);
+        // The rest by host alone, for the filters.
+        expect(slimSummary({ title: 'X', streamOffers: offers }).streamServices).toEqual([
+            'netflix.com',
+        ]);
+        expect(slimSummary({ title: 'X', streamOffers: [offers[0]] })).not.toHaveProperty(
+            'streamServices'
+        );
+        expect(slimSummary({ title: 'X', streamOffers: [] }).streamOffers).toEqual([]);
+        expect(slimSummary({ title: 'X' })).not.toHaveProperty('streamOffers');
+    });
+
     // `trailerKey: null` means "looked, there is none", which a row reads
     // differently from absent; the slim copy must not erase the difference.
     it('keeps a null field as null rather than dropping it', () => {

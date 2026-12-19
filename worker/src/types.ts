@@ -127,6 +127,11 @@ export interface WatchedEntry {
     trailerKey: string | null;
     /** True when the row should offer no trailer at all; wins over `trailerKey`. */
     hideTrailer: boolean;
+    /**
+     * An `https` link to where the member watches this film, or null to use the
+     * one CI found. Absent on entries written before the field existed.
+     */
+    streamUrl?: string | null;
     updatedAt: string;
 }
 

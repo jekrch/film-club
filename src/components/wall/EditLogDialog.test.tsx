@@ -43,6 +43,8 @@ const logEvent = (member: string): LogEvent => ({
         year: '1980',
         poster: null,
         resolvedTrailerKey: null,
+        streamOptions: [],
+        streamFacts: { services: [], free: false },
         details: null,
         backdropImages: [],
     },

@@ -125,7 +125,8 @@ describe('WatchedPage', () => {
     it('links a club film to its film page and marks it as one', async () => {
         await renderFor('Andy');
         const log = within(document.getElementById(`log-${filmData[0].imdbID}`)!);
-        const links = log.getAllByRole('link', { name: new RegExp(filmData[0].title, 'i') });
+        // Anchored: the row's Watch link ("Watch Naked on …") names the film too.
+        const links = log.getAllByRole('link', { name: new RegExp(`^${filmData[0].title}`, 'i') });
         expect(links).toHaveLength(1);
         expect(links[0]).toHaveAttribute('href', `/films/${filmData[0].imdbID}`);
         expect(screen.getByText('Club film')).toBeInTheDocument();

@@ -2,6 +2,7 @@ import type { WatchedPatch } from '../api/clubApi';
 import type { WatchedEntry } from '../types/watched';
 import { parseImageUrl } from './imageUrl';
 import { parseRatingForm, type RatingFormValues } from './ratingEditUtils';
+import { parseStreamUrl } from './streamUrl';
 import { parseTrailerLink } from './youtube';
 
 /**
@@ -33,6 +34,8 @@ export interface WatchedValues {
     trailerKey: string | null;
     /** True when the row should offer no trailer at all, whatever anyone knows. */
     hideTrailer: boolean;
+    /** Where they watch it; see {@link parseStreamUrl}. Null uses the one CI found. */
+    streamUrl: string | null;
 }
 
 /** The same fields as form state; every input is a string, empty for "unset". */
@@ -46,6 +49,7 @@ export interface WatchedFormValues extends RatingFormValues {
     /** A checkbox rather than a third state of {@link trailer}, so a member
      *  hiding the trailer keeps whatever link they had for when they unhide it. */
     hideTrailer: boolean;
+    streamUrl: string;
 }
 
 /** Today in the *viewer's* timezone — the default date for a film being logged now. */
@@ -64,6 +68,7 @@ export const toWatchedForm = (values: WatchedValues): WatchedFormValues => ({
     posterImage: values.posterImage ?? '',
     trailer: values.trailerKey ?? '',
     hideTrailer: values.hideTrailer,
+    streamUrl: values.streamUrl ?? '',
 });
 
 /** The stored fields of an entry, dropping the provenance the editor never touches. */
@@ -78,6 +83,7 @@ export const toWatchedValues = (entry: WatchedEntry): WatchedValues => ({
     posterImage: entry.posterImage ?? null,
     trailerKey: entry.trailerKey ?? null,
     hideTrailer: entry.hideTrailer ?? false,
+    streamUrl: entry.streamUrl ?? null,
 });
 
 export type WatchedParseResult = { values: WatchedValues } | { error: string };
@@ -117,6 +123,9 @@ export function parseWatchedForm(form: WatchedFormValues): WatchedParseResult {
     const trailer = parseTrailerLink(form.trailer);
     if ('error' in trailer) return { error: `Trailer: ${trailer.error}` };
 
+    const stream = parseStreamUrl(form.streamUrl);
+    if ('error' in stream) return { error: `Where to watch: ${stream.error}` };
+
     return {
         values: {
             watchDate,
@@ -125,6 +134,7 @@ export function parseWatchedForm(form: WatchedFormValues): WatchedParseResult {
             posterImage: posterImage.value,
             trailerKey: trailer.value,
             hideTrailer: form.hideTrailer,
+            streamUrl: stream.value,
         },
     };
 }
@@ -144,5 +154,6 @@ export function buildWatchedPatch(next: WatchedValues, baseline: WatchedValues):
     if (next.posterImage !== baseline.posterImage) patch.posterImage = next.posterImage;
     if (next.trailerKey !== baseline.trailerKey) patch.trailerKey = next.trailerKey;
     if (next.hideTrailer !== baseline.hideTrailer) patch.hideTrailer = next.hideTrailer;
+    if (next.streamUrl !== baseline.streamUrl) patch.streamUrl = next.streamUrl;
     return patch;
 }

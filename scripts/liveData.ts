@@ -48,6 +48,15 @@ const INDEX_FIELDS = [
  */
 const INDEX_STILLS = 3;
 
+/**
+ * How many of a film's streaming offers the index keeps: the best one, which is
+ * all a closed row needs. Offers are stored free first, so the first says both
+ * whether the row has a Stream pill and whether the pill can say "Free"; it is
+ * also the one the watch-along opens. The full list is in the per-film file,
+ * fetched when the pill is opened. Every offer is ~110 bytes on every visit.
+ */
+const INDEX_STREAM_OFFERS = 1;
+
 /** IMDb ids become file names, so only ones of that shape are written. */
 const IMDB_ID = /^tt\d{7,10}$/;
 
@@ -62,6 +71,23 @@ export function slimSummary(summary: Summary): Summary {
     const stills = summary.backdropImages;
     if (Array.isArray(stills) && stills.length > 0) {
         slim.backdropImages = stills.slice(0, INDEX_STILLS);
+    }
+    // An empty list is kept: it means "looked, nothing streams it".
+    const offers = summary.streamOffers;
+    if (Array.isArray(offers)) {
+        slim.streamOffers = offers.slice(0, INDEX_STREAM_OFFERS);
+        // Where the rest are, by host alone, for the filters: a log narrowed to
+        // "Max" has to know a film is on Max without the Max link itself.
+        const hosts = offers.slice(INDEX_STREAM_OFFERS).flatMap((offer) => {
+            const url = (offer as { url?: unknown } | null)?.url;
+            if (typeof url !== 'string') return [];
+            try {
+                return [new URL(url).hostname.replace(/^www\./, '')];
+            } catch {
+                return [];
+            }
+        });
+        if (hosts.length > 0) slim.streamServices = hosts;
     }
     return slim;
 }

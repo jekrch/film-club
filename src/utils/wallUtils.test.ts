@@ -1,4 +1,5 @@
 import {
+    eventStreamFacts,
     buildWall,
     compareWallEvents,
     formatMonth,
@@ -722,6 +723,38 @@ describe('refineWall', () => {
             all.some((event) => event.kind === 'log' && taken.has(event.entry.imdbID))
         );
         expect(refineWall(all, { query: '', members: new Set(), films: () => false })).toEqual([]);
+    });
+
+    it('keeps only films on a chosen service, Free meaning any free one, and never a list', () => {
+        const streamed = {
+            ...sources,
+            summaries: {
+                tt0000009: {
+                    ...summaries.tt0000009,
+                    streamOffers: [{ url: 'https://tubitv.com/movies/9', kind: 'free' as const }],
+                    streamServices: ['www.netflix.com'],
+                },
+            },
+        };
+        const all = buildWall(streamed);
+        const kinds = (streaming: string[]) =>
+            refineWall(all, { query: '', members: new Set(), streaming: new Set(streaming) })
+                .map((event) => event.kind)
+                .sort();
+
+        expect(kinds(['Tubi'])).toEqual(['log']);
+        expect(kinds(['Free'])).toEqual(['log']);
+        // A service the index names by host alone counts too.
+        expect(kinds(['Netflix'])).toEqual(['log']);
+        // A club film streams where its page says: a Criterion Channel guess.
+        expect(kinds(['Criterion Channel'])).toEqual(['club-watch', 'club-watch']);
+        expect(kinds([])).toEqual(all.map((event) => event.kind).sort());
+        expect(all.some((event) => event.kind === 'list')).toBe(true);
+
+        expect(eventStreamFacts(all.find((event) => event.kind === 'log')!)).toEqual({
+            services: ['Tubi', 'Netflix'],
+            free: true,
+        });
     });
 });
 

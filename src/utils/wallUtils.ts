@@ -4,7 +4,7 @@ import type { Trophy } from '../types/trophy';
 import { clubThreadId, listThreadId, logThreadId, reviewThreadId } from '../types/responses';
 import { capitalizeUserName, getTeamMemberByName } from '../types/team';
 import type { WatchedLog } from '../types/watched';
-import { parseWatchDate } from './filmUtils';
+import { getFilmWatchUrl, parseWatchDate } from './filmUtils';
 import {
     collectionFrameImage,
     entryFrameSource,
@@ -15,6 +15,14 @@ import { resolveListEntries } from './listUtils';
 import { addedLate, calculateClubAverage } from './ratingUtils';
 import { resolveFilmTrophies, type ResolvedTrophy } from './trophyUtils';
 import { resolveWatchedEntry, type ResolvedWatchedEntry } from './watchedUtils';
+import {
+    matchesStream,
+    NO_STREAM_FACTS,
+    resolveStreamOptions,
+    streamFacts,
+    type StreamFacts,
+    type StreamOption,
+} from './streamUrl';
 import type { ListFilmSummary } from '../types/list';
 
 /**
@@ -775,7 +783,41 @@ export interface WallRefinement {
      * null keeps everything.
      */
     films?: ((imdbId: string) => boolean) | null;
+    /**
+     * Keeps only events about a film on one of these services (`FREE_STREAM`
+     * for any free one); see {@link matchesStream}. A list drops out. Absent or
+     * empty keeps everything.
+     */
+    streaming?: ReadonlySet<string>;
 }
+
+/**
+ * What an event's Stream pill lists, empty when it has none.
+ *
+ * The same rule as the trailer: a log has resolved its own (the member's link,
+ * then the film's), so the wall lists what their log does; a club film lists
+ * the link its page has. A list is about several films and streams none.
+ */
+export const eventStreamOptions = (event: WallEvent): StreamOption[] => {
+    switch (event.kind) {
+        case 'log':
+            return event.entry.streamOptions;
+        case 'club-watch':
+        case 'late-review':
+        case 'trophy':
+            return resolveStreamOptions(null, null, getFilmWatchUrl(event.film));
+        case 'list':
+            return [];
+    }
+};
+
+/** Where an event's film streams, for the streaming filter. Nothing for a list. */
+export const eventStreamFacts = (event: WallEvent): StreamFacts =>
+    event.kind === 'log'
+        ? event.entry.streamFacts
+        : event.kind === 'list'
+          ? NO_STREAM_FACTS
+          : streamFacts(eventStreamOptions(event));
 
 /** The one film an event is about, for {@link WallRefinement.films}. Null for a list. */
 const eventSubjectId = (event: WallEvent): string | null => {
@@ -799,12 +841,19 @@ const eventSubjectId = (event: WallEvent): string | null => {
  */
 export const refineWall = (
     events: WallEvent[],
-    { query, members, films }: WallRefinement
+    { query, members, films, streaming }: WallRefinement
 ): WallEvent[] => {
     const words = foldForSearch(query).split(/\s+/).filter(Boolean);
-    if (words.length === 0 && members.size === 0 && !films) return events;
+    const byStream = streaming !== undefined && streaming.size > 0;
+    if (words.length === 0 && members.size === 0 && !films && !byStream) return events;
 
     return events.filter((event) => {
+        if (
+            byStream &&
+            (event.kind === 'list' || !matchesStream(eventStreamFacts(event), streaming))
+        ) {
+            return false;
+        }
         if (films) {
             const imdbId = eventSubjectId(event);
             if (!imdbId || !films(imdbId)) return false;

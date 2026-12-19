@@ -15,10 +15,12 @@ appearing in it would corrupt all of them. Hence the separate cache, and hence
 the rule that ids already present in films.json are never fetched or stored
 here.
 
-Two sources fill one record. OMDB supplies the identity -- title, year, poster,
+Three sources fill one record. OMDB supplies the identity -- title, year, poster,
 and a line of context -- at one call per id, once ever. TMDb supplies what OMDB
 has none of: the trailer, the tagline, a summary, the top-billed cast, and wide
-scene art for the row backgrounds. Ids no list references any more are pruned,
+scene art for the row backgrounds. JustWatch supplies where it streams in the
+US, rechecked monthly because that changes on its own (see "Where to stream it"
+below). Ids no list references any more are pruned,
 and keys are written sorted, so the diff stays readable.
 
 The TMDb half is two calls per film (`find` to turn an IMDb id into a TMDb one,
@@ -47,10 +49,13 @@ its own on save, which is what keeps a save cheap regardless of how long the
 list is.
 """
 
+import datetime
 import json
 import os
 import re
 import sys
+import time
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import requests
 
@@ -352,6 +357,294 @@ def get_tmdb_details(imdb_id, tmdb_bearer_token):
     }
 
 
+# --- Where to stream it -------------------------------------------------------
+#
+# The third source, and the only one that goes stale on its own: a film leaves
+# Tubi or lands on Netflix without anything in this repo changing. So instead of
+# a version stamp alone, each summary records the day it was last asked about
+# (`streamCheckedAt`), and anything older than STREAM_RECHECK_DAYS is asked
+# again. What it stores is `streamOffers`: the services that have the film, best
+# first, each marked free, library, subscription, rent or buy, so a row can list
+# them and say which cost nothing. `[]` means "asked, nothing streams it";
+# absent means not asked yet, the same distinction `trailerKey` keeps.
+#
+# JustWatch's public GraphQL endpoint (the one its own site uses) answers with
+# every US offer for a title. It has no key and no published contract, so a
+# failure of any kind stamps nothing and the next deploy tries again: an outage
+# must not record a film as unstreamable.
+#
+# A member's own link on their log entry is listed above these; see
+# `resolveStreamOptions` in `src/utils/streamUrl.ts`.
+
+# Bump to recheck every film at the next deploy, whatever its date says.
+# v1: streamUrl, picked from JustWatch's US offers.
+# v2: streamOffers, every service that has it, in place of the one pick.
+STREAM_VERSION = 2
+STREAM_VERSION_FIELD = "streamVersion"
+STREAM_CHECKED_FIELD = "streamCheckedAt"
+STREAM_RECHECK_DAYS = 30
+STREAM_OFFERS_FIELD = "streamOffers"
+# Fields an older version wrote, popped when a film is checked again.
+STREAM_RETIRED_FIELDS = ("streamUrl",)
+
+# A row's list stays short: past this many the rest are rentals nobody wants.
+STREAM_OFFER_LIMIT = 6
+
+JUSTWATCH_URL = "https://apis.justwatch.com/graphql"
+JUSTWATCH_QUERY = """
+query Search($q: String!) {
+  popularTitles(country: US, first: 5, filter: {searchQuery: $q}) {
+    edges { node {
+      content(country: US, language: "en") { externalIds { imdbId } }
+      offers(country: US, platform: WEB) {
+        monetizationType
+        retailPrice(language: "en")
+        audioLanguages
+        package { clearName }
+        standardWebURL
+      }
+    } }
+  }
+}
+"""
+
+# The order offers are listed in: free with no account, then free with a library
+# card, then the major subscription services, then the smaller ones, then rent
+# or buy. Within a tier, the order of the hosts listed. The first is the one the
+# watch-along opens. Every host here is one the watch-along extension runs on
+# (`extension/manifest.json`), so any of them can drive one; an offer anywhere
+# else is ignored. The third value is what the site calls the tier.
+STREAM_TIERS = (
+    ({"FREE", "ADS"}, ("tubitv.com", "pluto.tv", "plex.tv", "youtube.com", "amazon.com"), "free"),
+    ({"FREE", "ADS"}, ("kanopy.com", "hoopladigital.com"), "library"),
+    (
+        {"FLATRATE"},
+        (
+            "netflix.com",
+            "max.com",
+            "hbomax.com",
+            "amazon.com",
+            "hulu.com",
+            "disneyplus.com",
+            "tv.apple.com",
+            "peacocktv.com",
+            "paramountplus.com",
+        ),
+        "subscription",
+    ),
+    ({"FLATRATE"}, ("criterionchannel.com", "mubi.com", "shudder.com"), "subscription"),
+    ({"RENT"}, ("amazon.com", "tv.apple.com"), "rent"),
+    ({"BUY"}, ("amazon.com", "tv.apple.com"), "buy"),
+)
+
+# Hosts that are one service under two names, so it is listed once.
+SAME_SERVICE = {"hbomax.com": "max.com"}
+
+# Amazon lists add-on channels ("MGM+ Amazon Channel") under its own host. Those
+# need a second subscription on top of Prime, so for each kind of offer only
+# Amazon's own packages count.
+AMAZON_PACKAGES = {
+    "FREE": {"Amazon Prime Video Free with Ads"},
+    "ADS": {"Amazon Prime Video Free with Ads"},
+    "FLATRATE": {"Amazon Prime Video", "Amazon Prime Video with Ads"},
+    "RENT": {"Amazon Video"},
+    "BUY": {"Amazon Video"},
+}
+
+# Query parameters that only say who sent the click.
+TRACKING_PARAMS = {"at", "ct", "itscg", "itsct", "source", "irmp", "irad", "searchReferral"}
+
+# Distinguishes "JustWatch didn't answer" from "it answered with nothing".
+STREAM_FAILED = object()
+
+
+def _host(url):
+    host = (urlsplit(url).hostname or "").lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def _host_matches(host, domain):
+    return host == domain or host.endswith("." + domain)
+
+
+def _clean_stream_url(url):
+    """The offer's link in the form the site stores, or None if it can't be.
+
+    Amazon's links become the `/gp/video/detail/<gti>` form films.json already
+    uses, and Tubi's gain `start=true` as the club's Tubi links have, so the
+    film starts when the page opens. Tracking parameters are dropped. https only:
+    the site is served over it.
+    """
+    parts = urlsplit(url.strip())
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return None
+    host = _host(url)
+
+    if _host_matches(host, "amazon.com"):
+        gti = dict(parse_qsl(parts.query)).get("gti")
+        if not gti:
+            match = re.search(r"(amzn1\.dv\.gti\.[0-9a-f-]+)", url)
+            gti = match.group(1) if match else None
+        return f"https://www.amazon.com/gp/video/detail/{gti}?autoplay=0" if gti else None
+
+    query = [
+        (k, v)
+        for k, v in parse_qsl(parts.query, keep_blank_values=True)
+        if not k.startswith("utm_") and k not in TRACKING_PARAMS
+    ]
+    if _host_matches(host, "tubitv.com") and not any(k == "start" for k, _ in query):
+        query.append(("start", "true"))
+    return urlunsplit(("https", parts.netloc, parts.path, urlencode(query), ""))
+
+
+def _main_audio(offers):
+    """The language most offers' audio is in, taken as the film's own.
+
+    JustWatch says what each offer is dubbed in but not what the film was made
+    in, and a free service sometimes carries only a dub (Tubi's Spanish-dubbed
+    copy of a Danny Kaye musical, say). The majority is almost always the
+    original. None when no offer says.
+    """
+    counts = {}
+    for offer in offers or []:
+        for lang in set(offer.get("audioLanguages") or []):
+            counts[lang] = counts.get(lang, 0) + 1
+    return max(counts, key=lambda lang: (counts[lang], lang)) if counts else None
+
+
+def _price(text):
+    """`"$3.99"` -> 3.99, for comparing; None for anything else."""
+    match = re.search(r"(\d+(?:\.\d+)?)", text or "")
+    return float(match.group(1)) if match else None
+
+
+def collect_stream_offers(offers):
+    """JustWatch's offers as the site lists them: best first, one per service.
+
+    Each is `{"url", "kind"}`, plus `"price"` (e.g. `"$3.99"`) on a rental or a
+    purchase, the lowest JustWatch lists for that service. A service with
+    several offers keeps its best: Amazon free with ads beats Amazon rent.
+
+    An offer whose audio is listed and leaves out the film's own language is a
+    dub, and is passed over. One that lists none is taken on trust.
+    """
+    audio = _main_audio(offers)
+    best = {}
+    for offer in offers or []:
+        url = offer.get("standardWebURL")
+        kind = offer.get("monetizationType")
+        package = (offer.get("package") or {}).get("clearName") or ""
+        if not url or not kind:
+            continue
+        langs = offer.get("audioLanguages") or []
+        if audio and langs and audio not in langs:
+            continue
+        host = _host(url)
+        for tier, (kinds, domains, label) in enumerate(STREAM_TIERS):
+            if kind not in kinds:
+                continue
+            rank = next((i for i, d in enumerate(domains) if _host_matches(host, d)), None)
+            if rank is None:
+                continue
+            if _host_matches(host, "amazon.com") and package not in AMAZON_PACKAGES[kind]:
+                break
+            cleaned = _clean_stream_url(url)
+            if not cleaned:
+                break
+            service = SAME_SERVICE.get(domains[rank], domains[rank])
+            key = (tier, rank)
+            price = offer.get("retailPrice") if label in ("rent", "buy") else None
+            held = best.get(service)
+            if held is None or key < held["key"]:
+                best[service] = {"key": key, "url": cleaned, "kind": label, "price": price}
+            elif key == held["key"] and price and (
+                not held["price"] or (_price(price) or 0) < (_price(held["price"]) or 0)
+            ):
+                held["price"] = price
+            break
+
+    listed = sorted(best.values(), key=lambda o: o["key"])[:STREAM_OFFER_LIMIT]
+    return [
+        {"url": o["url"], "kind": o["kind"], **({"price": o["price"]} if o["price"] else {})}
+        for o in listed
+    ]
+
+
+def get_stream_offers(imdb_id, title):
+    """Where one film streams in the US, `[]` if nowhere, or STREAM_FAILED.
+
+    JustWatch searches by title, so the hit is matched back on the IMDb id: a
+    title search for "Thief" returns a dozen films, and only the id says which
+    one this is. No match is an answer (it doesn't list the film), not a failure.
+    """
+    body = {"query": JUSTWATCH_QUERY, "variables": {"q": title}}
+    try:
+        response = requests.post(
+            JUSTWATCH_URL,
+            json=body,
+            headers={"User-Agent": "Mozilla/5.0 (film club stream lookup)"},
+            timeout=20,
+        )
+        response.raise_for_status()
+        data = response.json()
+    except (requests.exceptions.RequestException, json.JSONDecodeError) as e:
+        print(f"Error fetching stream offers for {imdb_id}: {e}")
+        return STREAM_FAILED
+
+    if data.get("errors") or not isinstance(data.get("data"), dict):
+        print(f"JustWatch answered {imdb_id} with an error: {data.get('errors')}")
+        return STREAM_FAILED
+
+    edges = ((data["data"].get("popularTitles") or {}).get("edges")) or []
+    for edge in edges:
+        node = edge.get("node") or {}
+        ids = (node.get("content") or {}).get("externalIds") or {}
+        if ids.get("imdbId") == imdb_id:
+            return collect_stream_offers(node.get("offers"))
+    return []
+
+
+def _stream_due(summary, today):
+    if summary.get(STREAM_VERSION_FIELD) != STREAM_VERSION:
+        return True
+    try:
+        checked = datetime.date.fromisoformat(summary.get(STREAM_CHECKED_FIELD) or "")
+    except ValueError:
+        return True
+    return (today - checked).days >= STREAM_RECHECK_DAYS
+
+
+def add_stream_links(summaries, today=None, lookup=None, pause=0.25):
+    """Fills `streamOffers` on every summary not checked in STREAM_RECHECK_DAYS.
+
+    Runs over the whole cache, like the TMDb half, so a film that left a service
+    drops off its list within a month however long ago it was logged. A summary
+    with no title is skipped: the search has nothing to ask with.
+    """
+    today = today or datetime.date.today()
+    lookup = lookup or get_stream_offers
+    due = [
+        imdb_id
+        for imdb_id, summary in summaries.items()
+        if summary.get("title") and _stream_due(summary, today)
+    ]
+    for index, imdb_id in enumerate(due):
+        if index and pause:
+            time.sleep(pause)
+        summary = summaries[imdb_id]
+        offers = lookup(imdb_id, summary["title"])
+        if offers is STREAM_FAILED:
+            print(f"Leaving {imdb_id}'s stream offers as they were; JustWatch did not answer.")
+            continue
+        summary[STREAM_OFFERS_FIELD] = offers
+        for field in STREAM_RETIRED_FIELDS:
+            summary.pop(field, None)
+        summary[STREAM_CHECKED_FIELD] = today.isoformat()
+        summary[STREAM_VERSION_FIELD] = STREAM_VERSION
+        listed = ", ".join(f"{_host(o['url'])} ({o['kind']})" for o in offers)
+        print(f"Stream offers for {imdb_id}: {listed or 'none in the US'}")
+
+
 # Distinguishes "failed to load" from a file that legitimately holds null.
 LOAD_FAILED = object()
 
@@ -572,6 +865,7 @@ def enrich_list_films(
                 updated[imdb_id].update(summary)
 
     add_tmdb_details(updated, tmdb_key)
+    add_stream_links(updated)
 
     # Sorted keys so the diff of a generated file stays readable.
     ordered = {imdb_id: updated[imdb_id] for imdb_id in sorted(updated)}

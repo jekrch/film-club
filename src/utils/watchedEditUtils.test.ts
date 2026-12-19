@@ -18,6 +18,7 @@ const form = (overrides: Partial<WatchedFormValues> = {}): WatchedFormValues => 
     posterImage: '',
     trailer: '',
     hideTrailer: false,
+    streamUrl: '',
     ...overrides,
 });
 
@@ -30,10 +31,22 @@ const values = (overrides: Partial<WatchedValues> = {}): WatchedValues => ({
     posterImage: null,
     trailerKey: null,
     hideTrailer: false,
+    streamUrl: null,
     ...overrides,
 });
 
 describe('parseWatchedForm', () => {
+    it('takes an https streaming link, blank as null, and names the field on a bad one', () => {
+        const url = 'https://tubitv.com/movies/405675/thief?start=true';
+        const parsed = parseWatchedForm(form({ streamUrl: `  ${url} ` }));
+        expect('values' in parsed && parsed.values.streamUrl).toBe(url);
+        const blank = parseWatchedForm(form());
+        expect('values' in blank && blank.values.streamUrl).toBeNull();
+        expect(parseWatchedForm(form({ streamUrl: 'http://tubitv.com/x' }))).toEqual({
+            error: expect.stringMatching(/^Where to watch: /),
+        });
+    });
+
     it('normalizes a filled form to what the worker stores', () => {
         expect(
             parseWatchedForm(form({ score: '7.5', qualifier: 'D', blurb: '  Held up.  ' }))
@@ -47,6 +60,7 @@ describe('parseWatchedForm', () => {
                 posterImage: null,
                 trailerKey: null,
                 hideTrailer: false,
+                streamUrl: null,
             },
         });
     });
@@ -95,6 +109,14 @@ describe('parseWatchedForm', () => {
 describe('buildWatchedPatch', () => {
     it('carries only what changed', () => {
         expect(buildWatchedPatch(values({ score: 8 }), values())).toEqual({ score: 8 });
+    });
+
+    it('carries a streaming link set or cleared', () => {
+        const url = 'https://tubitv.com/movies/1';
+        expect(buildWatchedPatch(values({ streamUrl: url }), values())).toEqual({ streamUrl: url });
+        expect(buildWatchedPatch(values(), values({ streamUrl: url }))).toEqual({
+            streamUrl: null,
+        });
     });
 
     it('is empty when nothing changed, so a no-op never costs a commit', () => {

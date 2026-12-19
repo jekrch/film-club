@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 
 import { ensureFilmSummaries, fetchFilmSummary, findFilmSummary } from '../api/filmSummaries';
+import { useClubAuth } from '../auth/GoogleAuth';
+import { useWatchedLog } from '../hooks/useWatchedLog';
 import { filmData } from '../types/film';
 import { getFilmWatchUrl } from '../utils/filmUtils';
+import { getWatchedEntryFor } from '../utils/watchedUtils';
 import { parseRuntime } from './clock';
 
 /** What the watch-along screen needs to know about a film, club or logged. */
@@ -17,7 +20,12 @@ export interface WatchFilm {
     /** Wide stills for the backdrop. */
     stills: string[];
     isClub: boolean;
-    /** Where the film streams, for a club film: its own link, or a guessed Criterion Channel page. */
+    /**
+     * Where the film streams. The viewer's own link from their watch log comes
+     * first, if they logged the film and set one. Otherwise a club film's own
+     * link (or a guessed Criterion Channel page), or for a logged film the
+     * first service CI found (`streamOffers` on its summary, free first).
+     */
     watchUrl: string | null;
     /** False until a non-club film's summary has been looked for. */
     resolved: boolean;
@@ -31,6 +39,11 @@ export function useWatchFilm(imdbID: string): WatchFilm {
     const club = filmData.find((film) => film.imdbID === imdbID);
     const [summaryVersion, setSummaryVersion] = useState(0);
     const [stills, setStills] = useState<string[]>([]);
+    // The viewer's own log, for a streaming link of their own on this film.
+    const { member } = useClubAuth();
+    const { log } = useWatchedLog(member ? [member] : []);
+    const ownStreamUrl =
+        getWatchedEntryFor(member, imdbID, { watched: log ?? {} })?.streamUrl ?? null;
 
     useEffect(() => {
         if (club) return;
@@ -57,7 +70,7 @@ export function useWatchFilm(imdbID: string): WatchFilm {
             director: club.director && club.director !== 'N/A' ? club.director : null,
             stills: [...curated, ...(club.backdropImages ?? [])],
             isClub: true,
-            watchUrl: getFilmWatchUrl(club),
+            watchUrl: ownStreamUrl ?? getFilmWatchUrl(club),
             resolved: true,
         };
     }
@@ -72,7 +85,7 @@ export function useWatchFilm(imdbID: string): WatchFilm {
         director: summary?.director && summary.director !== 'N/A' ? summary.director : null,
         stills: stills.length > 0 ? stills : (summary?.backdropImages ?? []),
         isClub: false,
-        watchUrl: null,
+        watchUrl: ownStreamUrl ?? summary?.streamOffers?.[0]?.url ?? null,
         resolved: summaryVersion > 0,
     };
 }
