@@ -1,0 +1,59 @@
+{
+  "imdbID": "tt0050825",
+  "member": "Jacob",
+  "startMark": null,
+  "source": {
+    "kind": "streaming",
+    "label": null,
+    "edition": null
+  },
+  "note": null,
+  "cues": [
+    {
+      "id": "auu60898sa",
+      "t": 1319.9,
+      "parts": [
+        "🔥",
+        "🔥"
+      ],
+      "text": null,
+      "createdAt": "2026-12-19T22:30:14.734Z",
+      "editedAt": "2026-12-19T22:33:16.594Z"
+    },
+    {
+      "id": "3xo5itv003",
+      "t": 1330.5,
+      "parts": [
+        "😬"
+      ],
+      "text": null,
+      "createdAt": "2026-12-19T22:30:25.897Z",
+      "editedAt": null
+    },
+    {
+      "id": "yirpxbv39n",
+      "t": 2308.1,
+      "parts": [
+        "😂",
+        "😂",
+        "😂",
+        "😂"
+      ],
+      "text": null,
+      "createdAt": "2026-12-19T22:30:37.386Z",
+      "editedAt": null
+    },
+    {
+      "id": "po8tw3tg5g",
+      "t": 2322.5,
+      "parts": [
+        "😮"
+      ],
+      "text": null,
+      "createdAt": "2026-12-19T22:32:22.504Z",
+      "editedAt": null
+    }
+  ],
+  "publishedAt": "2026-12-19T22:33:50Z",
+  "updatedAt": "2026-12-19T22:33:50Z"
+}
