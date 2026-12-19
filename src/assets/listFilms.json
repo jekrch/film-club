@@ -111,7 +111,29 @@
         "tmdbId": 2005
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100067189?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://watch.plex.tv/movie/frankenstein-1931?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.00a9f72e-6433-6ca1-352c-d09da07b5aeb?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/frankenstein/umc.cmc.2lhlymoxsjrqr9phsp74z8op2?playableId=tvs.sbd.9001%3A332166136",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0023622": {
     "imdbID": "tt0023622",
@@ -215,7 +237,21 @@
         "tmdbId": 30258
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.39aa7d91-da3f-4b44-955c-6c203377b306?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/trouble-in-paradise/umc.cmc.5x47smo0u3sprmifiahuevrib?playableId=tvs.sbd.9001%3A1879869104",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0025878": {
     "imdbID": "tt0025878",
@@ -329,7 +365,25 @@
         "tmdbId": 14569
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.kanopy.com/product/justwatch-16110578",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.70a9f77d-bf18-b9f4-731c-9e43dc990f27?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-thin-man/umc.cmc.5tmaf7nthx8d4r1rn1vtco8nt?playableId=tvs.sbd.9001%3A318961952",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0026138": {
     "imdbID": "tt0026138",
@@ -449,7 +503,21 @@
         "tmdbId": 2940
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.60a9f715-0698-cfc4-98f5-42e34e75cb93?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-bride-of-frankenstein/umc.cmc.3rrl3ug8jpy5vtbqmnyi3ku35?playableId=tvs.sbd.9001%3A286094740",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0027260": {
     "imdbID": "tt0027260",
@@ -569,7 +637,21 @@
         "tmdbId": 127523
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.6ab0a298-62a5-c38e-b61e-7c64ecc444af?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/after-the-thin-man/umc.cmc.t97sv91cqln95m01imlwik4u?playableId=tvs.sbd.9001%3A285179501",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0032599": {
     "imdbID": "tt0032599",
@@ -683,7 +765,36 @@
         "tmdbId": 17761
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100024092?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://pluto.tv/on-demand/movies/his-girl-friday-questar-1-1-ptv2",
+        "kind": "free"
+      },
+      {
+        "url": "https://watch.plex.tv/movie/his-girl-friday-1940?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.kanopy.com/product/justwatch-1143867",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.hoopladigital.com/title/16804591",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.ef9f57d6-3cee-4edf-a648-1c0f1b760a69?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0033045": {
     "imdbID": "tt0033045",
@@ -787,7 +898,29 @@
         "tmdbId": 3637
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://play.hbomax.com/show/2081897c-fd42-452c-90b3-edddc5f18a1e",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.criterionchannel.com/films/heZPFVpH/the-shop-around-the-corner",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.d826ae3d-6c6d-4f52-ad56-85e8ed3dac0f?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-shop-around-the-corner/umc.cmc.3r7wtbdu61g5ip2a61g6c11v8?playableId=tvs.sbd.9001%3A320835352",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0034881": {
     "imdbID": "tt0034881",
@@ -909,7 +1042,29 @@
         "tmdbId": 4346
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://play.hbomax.com/show/4e3ece47-bfe9-48a4-b84c-43051540ba7e",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.criterionchannel.com/films/cATMtJJY/i-married-a-witch",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.8d05ab53-ab85-45b3-8cc7-4b914fd4a054?autoplay=0",
+        "kind": "rent",
+        "price": "$5.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/i-married-a-witch/umc.cmc.17pu4u4wpbe6khniisvv21yu9?playableId=tvs.sbd.9001%3A708691038",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0035258": {
     "imdbID": "tt0035258",
@@ -1021,7 +1176,15 @@
         "tmdbId": 190735
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.criterionchannel.com/films/MJNLG9I7/rings-on-her-fingers",
+        "kind": "subscription"
+      }
+    ]
   },
   "tt0035567": {
     "imdbID": "tt0035567",
@@ -1135,7 +1298,21 @@
         "tmdbId": 14678
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.86ba8085-fd33-3bba-cc73-62a1a4ac987e?autoplay=0",
+        "kind": "rent",
+        "price": "$2.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/woman-of-the-year/umc.cmc.3vx1wo3ikp76b6k1pljf8fd5t?playableId=tvs.sbd.9001%3A589502275",
+        "kind": "rent",
+        "price": "$2.99"
+      }
+    ]
   },
   "tt0037008": {
     "imdbID": "tt0037008",
@@ -1257,7 +1434,24 @@
         "tmdbId": 4101
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.40a9f7a6-4c52-6c71-01cf-fcf399e573b0?autoplay=0",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.criterionchannel.com/films/oZkRW7X1/laura",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/laura/umc.cmc.58w6q9btsg58180gmlrpe7m3j?playableId=tvs.sbd.9001%3A271549037",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0037059": {
     "imdbID": "tt0037059",
@@ -1371,7 +1565,37 @@
         "tmdbId": 12307
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100028499?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.kanopy.com/product/justwatch-15044638",
+        "kind": "library"
+      },
+      {
+        "url": "https://play.hbomax.com/show/3ff3dce4-dbfa-4289-9b62-220e5659c990",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.criterionchannel.com/films/HbH1wvvA/meet-me-in-st-louis",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.2aa9f6fa-b3ad-d5a3-56fa-a4e01cc5895a?autoplay=0",
+        "kind": "rent",
+        "price": "$4.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/meet-me-in-st-louis/umc.cmc.3hrcbgdu1wq4rpnvl34xm0dg8?playableId=tvs.sbd.9001%3A300240291",
+        "kind": "rent",
+        "price": "$4.99"
+      }
+    ]
   },
   "tt0037865": {
     "imdbID": "tt0037865",
@@ -1475,7 +1699,20 @@
         "tmdbId": 13270
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.criterionchannel.com/films/YlHvXfZq/leave-her-to-heaven",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.8ca9f688-33ad-9243-b6f9-164c2f436dd4?autoplay=0",
+        "kind": "rent",
+        "price": "$1.99"
+      }
+    ]
   },
   "tt0037913": {
     "imdbID": "tt0037913",
@@ -1583,7 +1820,21 @@
         "tmdbId": 2774
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.51b50d2f-53c3-4797-91c1-3bc377805ae6?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/mildred-pierce/umc.cmc.488zh4wuhd5cjweomrt4lyg7g?playableId=tvs.sbd.9001%3A426170840",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0038577": {
     "imdbID": "tt0038577",
@@ -1689,7 +1940,25 @@
         "tmdbId": 20397
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.criterionchannel.com/films/aUTIFAHu/green-for-danger",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.5aaaee74-6df4-4568-8d05-61b9a7c25d89?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/green-for-danger/umc.cmc.3igmanubcqzwycp43y8pxym2q?playableId=tvs.sbd.9001%3A494768030",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0038854": {
     "imdbID": "tt0038854",
@@ -1803,7 +2072,25 @@
         "tmdbId": 120313
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100012550?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.7aa9f77e-1ca9-63f6-3041-1395c75486b6?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-postman-always-rings-twice/umc.cmc.6lc4qwddz4gqod9ox52h2eia1?playableId=tvs.sbd.9001%3A272331464",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0040155": {
     "imdbID": "tt0040155",
@@ -1913,7 +2200,21 @@
         "tmdbId": 3351
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.218ee800-46a9-4863-bfa8-b9b02b4b136a?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/berlin-express/umc.cmc.3m9m9vib70c7whsooqvfeskli?playableId=tvs.sbd.9001%3A938167495",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0040870": {
     "imdbID": "tt0040870",
@@ -2025,7 +2326,15 @@
         "tmdbId": 70821
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.criterionchannel.com/films/saUl0Ryw/that-wonderful-urge",
+        "kind": "subscription"
+      }
+    ]
   },
   "tt0041509": {
     "imdbID": "tt0041509",
@@ -2132,7 +2441,27 @@
         "tmdbId": 103050
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://pluto.tv/on-demand/movies/the-inspector-general-1948-1-1",
+        "kind": "free"
+      },
+      {
+        "url": "https://watch.plex.tv/movie/the-inspector-general-1949?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.5ca3609f-77e3-42eb-9303-08f91a965029?autoplay=0",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.hoopladigital.com/title/14891841",
+        "kind": "library"
+      }
+    ]
   },
   "tt0043132": {
     "imdbID": "tt0043132",
@@ -2236,7 +2565,19 @@
         "tmdbId": 4101
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://watch.plex.tv/movie/where-the-sidewalk-ends-1950?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.criterionchannel.com/films/shhxXAtD/where-the-sidewalk-ends",
+        "kind": "subscription"
+      }
+    ]
   },
   "tt0045564": {
     "imdbID": "tt0045564",
@@ -2346,7 +2687,23 @@
         "tmdbId": 10150
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/575312?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.eabb6dd4-3083-d52d-9383-c53427a78cf3?autoplay=0",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.kanopy.com/product/justwatch-13422533",
+        "kind": "library"
+      }
+    ]
   },
   "tt0046126": {
     "imdbID": "tt0046126",
@@ -2466,7 +2823,29 @@
         "tmdbId": 30288
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://watch.plex.tv/movie/niagara-1953?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.hoopladigital.com/title/15460642",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.a2bb26e5-f90d-363f-02cf-59edd74d4762?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/niagara/umc.cmc.3vf78xgy9rs234ar3cvhg70fc?playableId=tvs.sbd.9001%3A321335172",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0046478": {
     "imdbID": "tt0046478",
@@ -2575,7 +2954,37 @@
         "tmdbId": 7461
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://watch.plex.tv/movie/ugetsu-1953?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.kanopy.com/product/justwatch-113269",
+        "kind": "library"
+      },
+      {
+        "url": "https://play.hbomax.com/show/d5db3183-b7b9-47ab-bc6a-2640aacd2fae",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.criterionchannel.com/films/Dw1jDcSt/ugetsu",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.eaff49e0-ed51-44cb-af8b-c9eadeb9d13b?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/ugetsu/umc.cmc.54dg23jbbjlkvsklomv8fmlad?playableId=tvs.sbd.9001%3A590945220",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0047811": {
     "imdbID": "tt0047811",
@@ -2691,7 +3100,21 @@
         "tmdbId": 13809
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.d6a30e7e-604c-4672-9317-f5b05b65763f?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/all-that-heaven-allows/umc.cmc.3hx9l98h3l0zhweegiznd5425?playableId=tvs.sbd.9001%3A1862933533",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0048119": {
     "imdbID": "tt0048119",
@@ -2797,7 +3220,21 @@
         "tmdbId": 1524826
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.5cbb0811-d270-291c-98ba-52f08b81ba5a?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-girl-in-the-red-velvet-swing/umc.cmc.47h5p2fglt8zyuspirrppc638?playableId=tvs.sbd.9001%3A307725306",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0048527": {
     "imdbID": "tt0048527",
@@ -2897,7 +3334,25 @@
         "tmdbId": 3148
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100005614?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.d8a9f798-1872-3dfd-7950-b6f69c323187?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/queen-bee/umc.cmc.4ob4v0sdwy6tanpv7zqtace7z?playableId=tvs.sbd.9001%3A299057131",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0048790": {
     "imdbID": "tt0048790",
@@ -3001,7 +3456,21 @@
         "tmdbId": 70821
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.baaac9e2-3bdd-0cfe-e5ae-c652d6a8d6cf?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/violent-saturday/umc.cmc.2b9whi0kj5xjl0rc1gsqudeps?playableId=tvs.sbd.9001%3A318764815",
+        "kind": "rent",
+        "price": "$4.99"
+      }
+    ]
   },
   "tt0049966": {
     "imdbID": "tt0049966",
@@ -3109,7 +3578,21 @@
         "tmdbId": 13809
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.efea9cf2-cdf0-4e3a-b3b2-8ab960270927?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/written-on-the-wind/umc.cmc.4mxdiidzczuuwqamthh5yjiak?playableId=tvs.sbd.9001%3A1878424691",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0050280": {
     "imdbID": "tt0050280",
@@ -3217,7 +3700,33 @@
         "tmdbId": 29667
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100045812?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://watch.plex.tv/movie/the-curse-of-frankenstein-1957?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.hoopladigital.com/title/13528670",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.f2bcd77a-7ce3-48b8-9a50-3a3a1f8acb2b?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-curse-of-frankenstein/umc.cmc.3kkuqg25ea11fomc3py6c3n65?playableId=tvs.sbd.9001%3A312559146",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0050894": {
     "imdbID": "tt0050894",
@@ -3325,7 +3834,29 @@
         "tmdbId": 29667
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/691853?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.youtube.com/watch?v=yIM4kB3Pg6E",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.0baab580-0838-4c9b-bf85-036ff41de421?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-revenge-of-frankenstein/umc.cmc.4jeybjz4wuhqs8pcuyfhh5nqh?playableId=tvs.sbd.9001%3A296691180",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0053925": {
     "imdbID": "tt0053925",
@@ -3433,7 +3964,32 @@
         "tmdbId": 4083
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100046789?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.youtube.com/watch?v=EgktFwcVXCY",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.kanopy.com/product/justwatch-11553308",
+        "kind": "library"
+      },
+      {
+        "url": "https://tv.apple.com/us",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.f134efce-e9fa-4ba1-b0f6-e68571c7d9bc?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0055256": {
     "imdbID": "tt0055256",
@@ -3547,7 +4103,10 @@
         "profileUrl": "https://image.tmdb.org/t/p/w185/Ra8pBcmMDwPOoJRB17zfccp5Gx.jpg",
         "tmdbId": 5806
       }
-    ]
+    ],
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": []
   },
   "tt0055505": {
     "imdbID": "tt0055505",
@@ -3655,7 +4214,15 @@
         "tmdbId": 666
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100009670?start=true",
+        "kind": "free"
+      }
+    ]
   },
   "tt0055614": {
     "imdbID": "tt0055614",
@@ -3765,7 +4332,36 @@
         "tmdbId": 5806
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/643081?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.youtube.com/watch?v=mbK_ywg6Lgc",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.54706e9d-5e99-4972-a7a7-20fdaa047b57?autoplay=0",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.kanopy.com/product/justwatch-11814790",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.hoopladigital.com/title/12840673",
+        "kind": "library"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/west-side-story/umc.cmc.4ukfo64h6ymq2xs2dhzv1fnwh?playableId=tvs.sbd.9001%3A253021356",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0057603": {
     "imdbID": "tt0057603",
@@ -3885,7 +4481,32 @@
         "tmdbId": 98483
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://watch.plex.tv/movie/black-sabbath-1963?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.youtube.com/watch?v=0ZSxH_WBXU0",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.kanopy.com/product/justwatch-113789",
+        "kind": "library"
+      },
+      {
+        "url": "https://tv.apple.com/us",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.f2d3c3fd-81ad-41fd-8403-572a4c44a402?autoplay=0",
+        "kind": "rent",
+        "price": "$1.99"
+      }
+    ]
   },
   "tt0058333": {
     "imdbID": "tt0058333",
@@ -3999,7 +4620,29 @@
         "tmdbId": 14132
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100046852?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.youtube.com/watch?v=chPcECU3M2s",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.b42834ef-3aa8-45e2-9204-4ebcb20fbae0?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-masque-of-the-red-death/umc.cmc.3xvusdydknjx1stgnzpgkoabd?playableId=tvs.sbd.9001%3A1435936771",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0061512": {
     "imdbID": "tt0061512",
@@ -4119,7 +4762,21 @@
         "tmdbId": 8217
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.68a9f6cc-8ac3-4264-cf22-f28f30873492?autoplay=0",
+        "kind": "rent",
+        "price": "$5.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/cool-hand-luke/umc.cmc.31ec45ekyz6w2ac9m4a6zdx6m?playableId=tvs.sbd.9001%3A282715645",
+        "kind": "rent",
+        "price": "$5.99"
+      }
+    ]
   },
   "tt0063522": {
     "imdbID": "tt0063522",
@@ -4227,6 +4884,28 @@
         "profileUrl": "https://image.tmdb.org/t/p/w185/3zKDy9IkeCmVmdyKI72a9TnRaOb.jpg",
         "tmdbId": 12846
       }
+    ],
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.kanopy.com/product/justwatch-13092579",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.paramountplus.com/movies/rosemarys-baby/w0ipNtmtE8LzdX2ichqDwHY2gF41h1PJ",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.827701ed-881d-46b6-83e1-4a65fe94f165?autoplay=0",
+        "kind": "rent",
+        "price": "$4.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/rosemarys-baby/umc.cmc.4pixcm0bg1euicffcuuetttaf?playableId=tvs.sbd.9001%3A574188979",
+        "kind": "rent",
+        "price": "$4.99"
+      }
     ]
   },
   "tt0066858": {
@@ -4331,7 +5010,21 @@
         "tmdbId": 10639
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.94a9f730-8d93-ee4c-92ec-4fdc21c1e299?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-boy-friend/umc.cmc.5l6j2kyngdqef0wmjcacywix2?playableId=tvs.sbd.9001%3A509307596",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0069427": {
     "imdbID": "tt0069427",
@@ -4439,7 +5132,23 @@
         "tmdbId": 58660
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100004532?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://watch.plex.tv/movie/twins-of-evil-1971?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.a6c06396-3643-478d-a3f8-9f61630416ed?autoplay=0",
+        "kind": "subscription"
+      }
+    ]
   },
   "tt0070047": {
     "imdbID": "tt0070047",
@@ -4553,7 +5262,21 @@
         "tmdbId": 16331
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.4ca9f7c6-7d6f-974e-c7c6-c644caab6ae0?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-exorcist/umc.cmc.4gtv6f0u6prw2hg0v988mof2q?playableId=tvs.sbd.9001%3A572533870",
+        "kind": "rent",
+        "price": "$5.99"
+      }
+    ]
   },
   "tt0073540": {
     "imdbID": "tt0073540",
@@ -4661,7 +5384,29 @@
         "tmdbId": 31027
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://play.hbomax.com/show/3b6fb2db-a7bd-4b57-8651-06084e5b2513",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.criterionchannel.com/films/u7XVzq5g/picnic-at-hanging-rock",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.22535aec-819e-4c31-8685-62d7e7be319f?autoplay=0",
+        "kind": "rent",
+        "price": "$2.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/picnic-at-hanging-rock/umc.cmc.6jn7uh12ith6d3hmfw80xczki?playableId=tvs.sbd.9001%3A880901565",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0074486": {
     "imdbID": "tt0074486",
@@ -4775,7 +5520,37 @@
         "tmdbId": 14793
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100046650?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://watch.plex.tv/movie/eraserhead-1977?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://play.hbomax.com/show/8aaa868f-34a4-4b00-aed1-ec6e3ce8bc66",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.criterionchannel.com/films/vG0E5crg/eraserhead",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.cf7700c4-a882-40f2-a953-16545901dc57?autoplay=0",
+        "kind": "rent",
+        "price": "$2.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/eraserhead/umc.cmc.1iiaiznzitwoa081epr27xn6l?playableId=tvs.sbd.9001%3A541707783",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0076162": {
     "imdbID": "tt0076162",
@@ -4883,7 +5658,32 @@
         "tmdbId": 1198491
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100052985?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://watch.plex.tv/movie/house-1977?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://play.hbomax.com/show/2e81bbea-1a87-410d-b89f-710583d6e60f",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.criterionchannel.com/films/WcjggSeB/house",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/house/umc.cmc.1mrd3afd49cl6u48d9750ad0o?playableId=tvs.sbd.9001%3A466874881",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0077405": {
     "imdbID": "tt0077405",
@@ -4991,7 +5791,29 @@
         "tmdbId": 3569
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.kanopy.com/product/justwatch-10960613",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.hoopladigital.com/title/15742143",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.4459ed33-b389-4730-bace-80f92e5840c7?autoplay=0",
+        "kind": "rent",
+        "price": "$4.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/days-of-heaven/umc.cmc.y3dcuwoo2e77gi3bsaxkjwdh?playableId=tvs.sbd.9001%3A291760532",
+        "kind": "rent",
+        "price": "$5.99"
+      }
+    ]
   },
   "tt0077745": {
     "imdbID": "tt0077745",
@@ -5098,6 +5920,35 @@
         "job": "Director of Photography",
         "profileUrl": "https://image.tmdb.org/t/p/w185/vFFWHlwwIgWoi2NPoVq3uzikCnM.jpg",
         "tmdbId": 1044
+      }
+    ],
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/310137?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.youtube.com/watch?v=6Uv4-iJqLxQ",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.bbb6fcc7-64d7-4393-8d15-606880b89534?autoplay=0",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.kanopy.com/product/justwatch-11553245",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.hoopladigital.com/title/11080239",
+        "kind": "library"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/invasion-of-the-body-snatchers/umc.cmc.45enxvq0yc7hu1ledf6eyaarw?playableId=tvs.sbd.9001%3A831713886",
+        "kind": "rent",
+        "price": "$3.99"
       }
     ]
   },
@@ -5213,7 +6064,10 @@
         "tmdbId": 15131
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": []
   },
   "tt0080360": {
     "imdbID": "tt0080360",
@@ -5321,7 +6175,28 @@
         "tmdbId": 594
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.hoopladigital.com/title/10764755",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.5aa9f706-a98a-4cca-dcaf-fb8a5a437369?autoplay=0",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.criterionchannel.com/films/jOyUBi4S/altered-states",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/altered-states/umc.cmc.7i6nihat9qsavn2lbai1zv6yu?playableId=tvs.sbd.9001%3A271781869",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0080749": {
     "imdbID": "tt0080749",
@@ -5435,7 +6310,28 @@
         "tmdbId": 1060
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.1b543b8c-4fd2-4731-b8cb-20b61c9af0b6?autoplay=0",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.kanopy.com/product/justwatch-11677938",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.peacocktv.com/watch/asset/movies/the-fog/a7035632-a4a6-3672-baa4-938cb5eb7b97",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-fog/umc.cmc.18q9hylwsx52dd6gbu3nf4nki?playableId=tvs.sbd.9001%3A707558494",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0081505": {
     "imdbID": "tt0081505",
@@ -5549,7 +6445,25 @@
         "tmdbId": 2286
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://watch.shudder.com/interstitial/1044224",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.c7f0ed7a-2486-4013-a07d-c614a3622632?autoplay=0",
+        "kind": "rent",
+        "price": "$5.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-shining/umc.cmc.be3gn94hs3l9fjvg34ex9sy1?playableId=tvs.sbd.9001%3A522395870",
+        "kind": "rent",
+        "price": "$5.99"
+      }
+    ]
   },
   "tt0082971": {
     "imdbID": "tt0082971",
@@ -5669,7 +6583,24 @@
         "tmdbId": 666
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.036b28e6-8fb2-44fc-838c-eee8881bcc07?autoplay=0",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.paramountplus.com/movies/indiana-jones-and-the-raiders-of-the-lost-ark/c2AHD3t22ykRDQgjMAoxNrcvYY2Pg_Q_",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/indiana-jones-and-the-raiders-of-the-lost-ark/umc.cmc.askk2uyh039pu6ik4h8kv4dn?playableId=tvs.sbd.9001%3A548593580",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0083907": {
     "imdbID": "tt0083907",
@@ -5777,7 +6708,25 @@
         "tmdbId": 11469
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://pluto.tv/us/movies/67d1e4f267a072c8ad19dde6/",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.a8a9f7aa-8f71-740b-26df-431fa53d51a3?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-evil-dead/umc.cmc.2zdhjrx2rwh7e0hu6a0iczqfq?playableId=tvs.sbd.9001%3A605702287",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0084649": {
     "imdbID": "tt0084649",
@@ -5897,7 +6846,24 @@
         "tmdbId": 39056
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/310149?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.3eb4bd63-4e83-41b7-a7a4-74687746102b?autoplay=0",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-secret-of-nimh/umc.cmc.2jddljekegwmjjlp73ewszqn1?playableId=tvs.sbd.9001%3A279334937",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0085334": {
     "imdbID": "tt0085334",
@@ -6017,7 +6983,29 @@
         "tmdbId": 12702
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://play.hbomax.com/show/9b260ac6-ea89-453d-ac06-9a7c688763ef",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.hulu.com/watch/201b6de7-50c8-46d9-9e2a-d732d9100778",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.6003e4b6-83d0-44e7-a9cd-4390896648c3?autoplay=0",
+        "kind": "rent",
+        "price": "$5.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/a-christmas-story/umc.cmc.7taqrdceohmnxmly00wtq42p?playableId=tvs.sbd.9001%3A713880066",
+        "kind": "rent",
+        "price": "$5.99"
+      }
+    ]
   },
   "tt0088128": {
     "imdbID": "tt0088128",
@@ -6125,7 +7113,25 @@
         "tmdbId": 4056
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.hulu.com/watch/153ae7f9-3419-4b23-b6c5-b93afbf47d44",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.14a9f65c-336e-ad44-825d-c5d005009c3c?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/sixteen-candles/umc.cmc.4jt5o6qld8cltp18i89tu66n3?playableId=tvs.sbd.9001%3A280497940",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0089218": {
     "imdbID": "tt0089218",
@@ -6239,7 +7245,29 @@
         "tmdbId": 14642
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://pluto.tv/us/on-demand/movies/6a0e31b69ee0ad741b012758/details",
+        "kind": "free"
+      },
+      {
+        "url": "https://play.hbomax.com/show/ac984c7c-76d5-482e-9d5f-ddc21c0f0c3c",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.f40ce267-4c2e-4155-a005-fb672ff81f74?autoplay=0",
+        "kind": "rent",
+        "price": "$4.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-goonies/umc.cmc.2qrqq24aa4jjhqmdl0kr3b6d0?playableId=tvs.sbd.9001%3A285883012",
+        "kind": "rent",
+        "price": "$4.99"
+      }
+    ]
   },
   "tt0089885": {
     "imdbID": "tt0089885",
@@ -6365,7 +7393,24 @@
         "tmdbId": 4614
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100041704?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.hoopladigital.com/title/18462039",
+        "kind": "library"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/re-animator/umc.cmc.332l8o3yts7vd0nnxqb04brb2?playableId=tvs.sbd.9001%3A1820187929",
+        "kind": "rent",
+        "price": "$5.99"
+      }
+    ]
   },
   "tt0090756": {
     "imdbID": "tt0090756",
@@ -6471,7 +7516,33 @@
         "tmdbId": 4434
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/356527?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.kanopy.com/product/justwatch-12092539",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.hoopladigital.com/title/11078079",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.c9c6e55f-1c10-497b-b72b-abdd5b3eac72?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/blue-velvet/umc.cmc.33lsrdtequl92bh2q4qufz09j?playableId=tvs.sbd.9001%3A364923162",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0098354": {
     "imdbID": "tt0098354",
@@ -6585,7 +7656,10 @@
         "profileUrl": null,
         "tmdbId": 1208332
       }
-    ]
+    ],
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": []
   },
   "tt0099329": {
     "imdbID": "tt0099329",
@@ -6693,7 +7767,21 @@
         "tmdbId": 59370
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.58a9f73b-5467-30dc-2080-1aa08053927f?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/cry-baby/umc.cmc.48hyb853atfggdb7pl7l5piy7?playableId=tvs.sbd.9001%3A283343429",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0100506": {
     "imdbID": "tt0100506",
@@ -6805,7 +7893,19 @@
         "tmdbId": 892
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/560193?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.4dcfa99d-04ed-4ca2-a860-52820cc0875f?autoplay=0",
+        "kind": "subscription"
+      }
+    ]
   },
   "tt0103247": {
     "imdbID": "tt0103247",
@@ -6921,7 +8021,25 @@
         "tmdbId": 3960
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.disneyplus.com/browse/entity-fe93aa7b-a841-4e32-8bd4-d1217d83d04d",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.a8b907f0-a347-2f3a-7560-8f48ab7daeaa?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/white-fang/umc.cmc.75zkl7ps9bj2pe2o1oveehyge?playableId=tvs.sbd.9001%3A297281912",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0104940": {
     "imdbID": "tt0104940",
@@ -7028,7 +8146,25 @@
         "tmdbId": 1385880
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.disneyplus.com/browse/entity-d005716a-a1c6-4126-b5a0-df5fcd37f186",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.24a9f78c-2700-4e09-f7bc-5e14e67abda5?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-muppet-christmas-carol/umc.cmc.43x9c8qf5dw65k5w4sszfi44u?playableId=tvs.sbd.9001%3A206329718",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0133751": {
     "imdbID": "tt0133751",
@@ -7148,7 +8284,25 @@
         "tmdbId": 17598
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.paramountplus.com/movies/faculty/vE_lqkWmIypqHSl1Tzmzxf65Lmuyoh7v",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.3149b06a-9c2e-43ad-bd2f-24219aa3f9fe?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-faculty/umc.cmc.6wspvqjciuqj80tbv84z54sty?playableId=tvs.sbd.9001%3A1520320993",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0154683": {
     "imdbID": "tt0154683",
@@ -7253,7 +8407,15 @@
         "tmdbId": 1180707
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.criterionchannel.com/films/1vOTcM54/jigoku",
+        "kind": "subscription"
+      }
+    ]
   },
   "tt0356680": {
     "imdbID": "tt0356680",
@@ -7361,7 +8523,24 @@
         "tmdbId": 56791
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.96a9f752-9036-512c-768a-0a9d66a3c771?autoplay=0",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.hulu.com/watch/8c10a451-623d-4290-9c0b-8ba42a406869",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-family-stone/umc.cmc.64zlvjywqds677sjlooqaxo7t?playableId=tvs.sbd.9001%3A294731984",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt0373450": {
     "imdbID": "tt0373450",
@@ -7464,7 +8643,36 @@
         "tmdbId": 55612
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100032591?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://watch.plex.tv/movie/where-the-truth-lies-2005?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.kanopy.com/product/justwatch-15041400",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.hoopladigital.com/title/17582602",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.98470576-876a-4598-b1d5-97153ccf1a90?autoplay=0",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/where-the-truth-lies/umc.cmc.6mpwl928mzoky3hsefx1r000g?playableId=tvs.sbd.9001%3A1793451322",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt1131734": {
     "imdbID": "tt1131734",
@@ -7572,7 +8780,29 @@
         "tmdbId": 22119
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/610894?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.criterionchannel.com/films/sqbF7lmY/jennifer-s-body",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.4cdf8935-75c3-4c19-a84f-ae2a47ee53a9?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/jennifers-body/umc.cmc.4bwv583gu0jr9g9wcot6klg0d?playableId=tvs.sbd.9001%3A329623164",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt12300742": {
     "imdbID": "tt12300742",
@@ -7676,7 +8906,25 @@
         "tmdbId": 71086
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.netflix.com/title/81967897",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.c145c54e-efd7-46c6-bad5-e793a8f1e1d2?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/bugonia/umc.cmc.405pbn0ajtqwj3ycjapyd0i9x?playableId=tvs.sbd.9001%3A1852280734",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt13521006": {
     "imdbID": "tt13521006",
@@ -7784,6 +9032,35 @@
         "profileUrl": "https://image.tmdb.org/t/p/w185/mCUSXTkDMmJaX4FoQ7adjIcJaOu.jpg",
         "tmdbId": 1650351
       }
+    ],
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100057744?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://watch.plex.tv/movie/beau-is-afraid-2023?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.kanopy.com/product/justwatch-14020994",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.hoopladigital.com/title/16497118",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.0eb62e19-e751-4957-8469-877460ccc34e?autoplay=0",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/beau-is-afraid/umc.cmc.ve4dsgwrfxacfhynrqho4koc?playableId=tvs.sbd.9001%3A1686286479",
+        "kind": "rent",
+        "price": "$4.99"
+      }
     ]
   },
   "tt14173636": {
@@ -7882,7 +9159,25 @@
         "tmdbId": 1388962
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://play.hbomax.com/show/fa938c47-f857-4c06-b425-7e5cb2d8bb0a",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.0207fdc3-2847-40d2-b1f2-75bfb3e59240?autoplay=0",
+        "kind": "rent",
+        "price": "$7.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-invite/umc.cmc.3sbug5lvmkkj1z2j3myx2g7wd?playableId=tvs.sbd.9001%3A6786801261",
+        "kind": "rent",
+        "price": "$7.99"
+      }
+    ]
   },
   "tt31170389": {
     "imdbID": "tt31170389",
@@ -7996,7 +9291,25 @@
         "tmdbId": 1607022
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://play.hbomax.com/show/632222f3-5968-4176-9266-6b68ec4eee79",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.f2161f29-c414-44a9-b86a-1c50c2e5193b?autoplay=0",
+        "kind": "rent",
+        "price": "$6.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/evil-dead-burn/umc.cmc.5jxgo2xoyac10ub0zhixx3y4k?playableId=tvs.sbd.9001%3A6785782991",
+        "kind": "rent",
+        "price": "$6.99"
+      }
+    ]
   },
   "tt32916440": {
     "imdbID": "tt32916440",
@@ -8110,7 +9423,25 @@
         "tmdbId": 2240
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://play.hbomax.com/show/a78d6bab-6dd2-433d-af6e-9069f7ee0e77",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.8ea607d1-d79f-45c1-a1b1-037ef9e865a4?autoplay=0",
+        "kind": "rent",
+        "price": "$7.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/marty-supreme/umc.cmc.2dzsje8605ufrvacjnxcr0gak?playableId=tvs.sbd.9001%3A1858074797",
+        "kind": "rent",
+        "price": "$7.99"
+      }
+    ]
   },
   "tt35519455": {
     "imdbID": "tt35519455",
@@ -8220,7 +9551,21 @@
         "tmdbId": 3443849
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.219b7484-ffcf-4290-b835-30a74dbed02c?autoplay=0",
+        "kind": "rent",
+        "price": "$5.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/it-ends/umc.cmc.65115jzgtbptl8bi0uhxjso6p?playableId=tvs.sbd.9001%3A6797683494",
+        "kind": "rent",
+        "price": "$5.99"
+      }
+    ]
   },
   "tt37287335": {
     "imdbID": "tt37287335",
@@ -8327,6 +9672,24 @@
         "job": "Director of Photography",
         "profileUrl": "https://image.tmdb.org/t/p/w185/xsYNnTC6YkuuAlTnkJrgfi6enxU.jpg",
         "tmdbId": 5650840
+      }
+    ],
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.netflix.com/title/82715242",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.744991dc-8b35-4ceb-b982-0bcdd8b133eb?autoplay=0",
+        "kind": "rent",
+        "price": "$5.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/obsession/umc.cmc.5n9tcj7azek0g9igds7ybcc0s?playableId=tvs.sbd.9001%3A1895945921",
+        "kind": "rent",
+        "price": "$5.99"
       }
     ]
   },
@@ -8440,7 +9803,10 @@
         "tmdbId": 1318201
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": []
   },
   "tt4178092": {
     "imdbID": "tt4178092",
@@ -8548,7 +9914,33 @@
         "tmdbId": 582924
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.kanopy.com/product/justwatch-15960142",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.hoopladigital.com/title/19282557",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.criterionchannel.com/films/oSjohtYk/the-gift",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.5cb91837-37f3-3005-7d3f-a9868a05185c?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-gift/umc.cmc.58xu8l3mpl4slcyf8qwvt90qn?playableId=tvs.sbd.9001%3A1701666248",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt5052448": {
     "imdbID": "tt5052448",
@@ -8662,6 +10054,20 @@
         "profileUrl": null,
         "tmdbId": 55905
       }
+    ],
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.34ad9d89-2a6b-11a1-c5c3-27569d5ee969?autoplay=0",
+        "kind": "rent",
+        "price": "$3.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/get-out/umc.cmc.2nh80sbq32nedy9rm09gtv8rb?playableId=tvs.sbd.9001%3A1202441786",
+        "kind": "rent",
+        "price": "$3.99"
+      }
     ]
   },
   "tt5606664": {
@@ -8770,7 +10176,21 @@
         "tmdbId": 63099
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.d0ba67c7-8453-86af-ec48-3e36ebb805d3?autoplay=0",
+        "kind": "rent",
+        "price": "$5.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/doctor-sleep/umc.cmc.6fd2cc9lb6s8ktn2smfh2tmp?playableId=tvs.sbd.9001%3A1483982171",
+        "kind": "rent",
+        "price": "$5.99"
+      }
+    ]
   },
   "tt6335734": {
     "imdbID": "tt6335734",
@@ -8878,7 +10298,25 @@
         "tmdbId": 1624730
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://play.hbomax.com/show/2f311ee8-df4d-43a7-aadc-1045a6036943",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.2eb8627e-4f2c-f262-a7ca-fe1a3504e983?autoplay=0",
+        "kind": "rent",
+        "price": "$4.99"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/the-night-is-short-walk-on-girl/umc.cmc.2wp41wj9lr1wacizl6qphyk4n?playableId=tvs.sbd.9001%3A1514728841",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ]
   },
   "tt7858616": {
     "imdbID": "tt7858616",
@@ -8969,6 +10407,35 @@
         "job": "Director of Photography",
         "profileUrl": null,
         "tmdbId": 1979849
+      }
+    ],
+    "streamCheckedAt": "2026-12-19",
+    "streamVersion": 2,
+    "streamOffers": [
+      {
+        "url": "https://tubitv.com/movies/100043005?start=true",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.kanopy.com/product/justwatch-15398474",
+        "kind": "library"
+      },
+      {
+        "url": "https://tv.apple.com/us",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://mubi.com/films/luz",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://watch.shudder.com/interstitial/877135",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.beb696fe-9dae-5915-fbd6-c9e2bec35136?autoplay=0",
+        "kind": "rent",
+        "price": "$2.99"
       }
     ]
   }
