@@ -31,10 +31,17 @@
     /** How long the React button stays after the mouse stops. */
     const BAR_IDLE_MS = 3200;
 
-    /** Kept clear of the edges, and of the player's own controls along the foot. */
+    /**
+     * Kept clear of the edges, and of the player's own controls: the row along
+     * the foot, and the one along the top (the Criterion Channel's Exit
+     * fullscreen and Picture in picture, Netflix's back and report buttons),
+     * which shows on the same mouse move as the React button.
+     */
     const INSET_SIDE = 12;
-    const INSET_TOP = 12;
+    const INSET_TOP = 72;
     const INSET_BOTTOM = 88;
+    /** The room the cards leave at the far edge as they grow away from the corner. */
+    const INSET_FAR = 12;
     /** The React button's slot, at medium size; the cards start past it. */
     const BAR_SLOT = 56;
 
@@ -368,7 +375,7 @@
                 cards.set(horizontal === 'left' ? 'right' : 'left', 'auto');
             };
             anchorCards(Math.max(0, fromEdge + slot - Math.round(12 * scale)));
-            cards.set('height', `${Math.max(160, height - fromEdge - slot - INSET_TOP + 12)}px`);
+            cards.set('height', `${Math.max(160, height - fromEdge - slot - INSET_FAR + 12)}px`);
         }
     }
 

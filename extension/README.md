@@ -36,14 +36,14 @@ player breaks if a page moves its video directly, so on Netflix the jump goes
 through Netflix's own player (`netflix-seek.js`, which runs in the page). That
 API is unofficial and could change.
 
-The current version is **0.4.0**.
+The current version is **0.4.1**.
 
 ## Install (Chrome, Edge, Brave, Arc)
 
 1. Open `chrome://extensions` (or `edge://extensions`).
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and choose this `extension` folder.
-4. Check that the extension's card shows version 0.4.0.
+4. Check that the extension's card shows version 0.4.1.
 
 To update, pull the repo and press the reload arrow on the extension's card.
 The card should then show the version above.
@@ -80,6 +80,7 @@ the second `content_scripts` entry and `web_accessible_resources` in
 | `background.js`   | the extension                  | Relays: lists films, links one to a watch-along, forwards time and reactions; opens the film at a time |
 | `overlay.*`       | a frame over the film          | Draws the reaction cards                                                                               |
 | `netflix-seek.js` | Netflix's page itself          | Jumps Netflix's player to a tapped time through its own API                                            |
+| `icons/`          | the browser's extension pages  | The club's pillar mark, made by `scripts/generate_brand_assets.py`: don't edit by hand                 |
 
 Opening the film at a time: the page sends `open` with the film's URL and
 the time. The background opens the tab and keeps the jump in

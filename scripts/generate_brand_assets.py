@@ -1,4 +1,5 @@
-"""Generate the site's brand assets — share card, favicon, and app icons.
+"""Generate the site's brand assets — share card, favicon, app icons, and the
+browser extension's icons.
 
 Everything here is drawn from one description of the pillar, ported from
 src/components/layout/CorinthianPillar.tsx, so the tab icon, the home-screen
@@ -25,6 +26,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "public"
+EXTENSION_ICONS = ROOT / "extension" / "icons"
 
 # The site's palette, read out of the @theme block in index.css so the card and
 # the icons can't drift from the page.
@@ -401,6 +403,15 @@ def build_card(path: Path) -> None:
     report(path)
 
 
+def build_extension_icons() -> None:
+    """The watch-along extension's icons (`extension/manifest.json`): the same
+    mark as the app icons, at the sizes a browser asks for (toolbar menu, the
+    card on its extensions page, Firefox's add-ons list, a store listing)."""
+    EXTENSION_ICONS.mkdir(parents=True, exist_ok=True)
+    for size in (16, 32, 48, 128):
+        build_icon(EXTENSION_ICONS / f"icon-{size}.png", size, ICON_WIDTH, ICON_TOP, ICON_RADIUS)
+
+
 def report(path: Path) -> None:
     print(f"wrote {path.relative_to(ROOT)} ({path.stat().st_size / 1024:.1f} KB)")
 
@@ -413,6 +424,7 @@ def main() -> None:
     build_icon(PUBLIC / "pillar-512x512.png", 512, ICON_WIDTH, ICON_TOP, ICON_RADIUS)
     # Maskable: square to the edges, since the launcher supplies the shape.
     build_icon(PUBLIC / "pillar-maskable-512x512.png", 512, MASKABLE_WIDTH, MASKABLE_TOP, 0)
+    build_extension_icons()
 
 
 if __name__ == "__main__":
