@@ -36,13 +36,17 @@ player breaks if a page moves its video directly, so on Netflix the jump goes
 through Netflix's own player (`netflix-seek.js`, which runs in the page). That
 API is unofficial and could change.
 
+The current version is **0.4.0**.
+
 ## Install (Chrome, Edge, Brave, Arc)
 
 1. Open `chrome://extensions` (or `edge://extensions`).
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and choose this `extension` folder.
+4. Check that the extension's card shows version 0.4.0.
 
 To update, pull the repo and press the reload arrow on the extension's card.
+The card should then show the version above.
 
 ## Install (Firefox)
 
