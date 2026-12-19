@@ -1,0 +1,2 @@
+import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{m as t}from"./vendor-CjGsvkRI.js";var n=e(t(),1);function r(e,t=200){let[r,i]=(0,n.useState)(e);return(0,n.useEffect)(()=>{if(e){i(!0);return}let n=window.setTimeout(()=>i(!1),t);return()=>window.clearTimeout(n)},[e,t]),{isRendered:r,isClosing:r&&!e}}export{r as t};
+//# sourceMappingURL=useModalPresence-BUhkKBjk.js.map
