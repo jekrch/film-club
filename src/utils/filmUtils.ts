@@ -160,6 +160,26 @@ export const parseWatchDate = (dateString: string | null | undefined): Date | nu
 export const isPodFilm = (film: Film): boolean => !!film.popcornPod || !!film.holidayPod;
 
 /** A pod (popcorn or holiday) the club hasn't met for yet: no watch date. */
+/** A guessed Criterion Channel page for a film, from its title. */
+export const getCriterionChannelUrl = (title: string): string => {
+    const slug = title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    return `https://www.criterionchannel.com/videos/${slug}`;
+};
+
+/**
+ * Where a film can be watched: its own `streamUrl`, or else a guessed Criterion
+ * Channel page. Null when it isn't streaming, or for a pod film with no URL of
+ * its own (it was never a Criterion pick, so the guess would be a dead link).
+ */
+export const getFilmWatchUrl = (film: Film): string | null => {
+    if (film.noStreaming || (isPodFilm(film) && !film.streamUrl?.length)) return null;
+    if (film.streamUrl?.length) return film.streamUrl;
+    return film.title ? getCriterionChannelUrl(film.title) : null;
+};
+
 export const isUpcomingPod = (film: Film): boolean =>
     isPodFilm(film) && !film.movieClubInfo?.watchDate;
 

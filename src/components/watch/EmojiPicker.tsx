@@ -14,6 +14,7 @@ import { PartGlyph, Reveal } from './primitives';
 import { FIELD, GHOST } from './ui';
 import type { EmojiData, EmojiEntry } from '../../types/emoji';
 import type { CustomReaction } from '../../types/watchAlong';
+import { loadEmojiData } from '../../watch/emojiCatalog';
 import { WATCH_LIMITS } from '../../types/watchAlong';
 import {
     REACTION_ACCEPT,
@@ -38,14 +39,6 @@ const GROUP_ICONS: Record<string, string> = {
 };
 
 const SKIN_SWATCHES = ['✋', '✋🏻', '✋🏼', '✋🏽', '✋🏾', '✋🏿'];
-
-let dataRequest: Promise<EmojiData> | null = null;
-
-/** The emoji list is its own chunk, fetched the first time a picker opens. */
-const loadEmojiData = (): Promise<EmojiData> => {
-    dataRequest ??= import('virtual:emoji-data').then((module) => module.default);
-    return dataRequest;
-};
 
 const withTone = (entry: EmojiEntry, tone: number): string =>
     tone > 0 && entry[3] ? entry[3][tone - 1] : entry[0];

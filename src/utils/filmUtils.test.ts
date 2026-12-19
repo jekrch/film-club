@@ -12,6 +12,7 @@ import {
     findUpNextFilm,
     isPodFilm,
     isUpcomingPod,
+    getFilmWatchUrl,
 } from './filmUtils';
 import { makeClubInfo, makeFilm, makeRating } from '../test-utils/factories';
 
@@ -320,6 +321,27 @@ describe('filmUtils', () => {
             expect(isPodFilm(upcomingPod)).toBe(true);
             expect(isPodFilm(makeFilm({ popcornPod: true }))).toBe(true);
             expect(isPodFilm(watched)).toBe(false);
+        });
+    });
+
+    describe('getFilmWatchUrl', () => {
+        it('uses the film’s own stream link first', () => {
+            const film = makeFilm({ streamUrl: 'https://www.netflix.com/watch/60011002' });
+            expect(getFilmWatchUrl(film)).toBe('https://www.netflix.com/watch/60011002');
+        });
+
+        it('guesses a Criterion Channel page from the title', () => {
+            expect(getFilmWatchUrl(makeFilm({ title: 'Paths of Glory' }))).toBe(
+                'https://www.criterionchannel.com/videos/paths-of-glory'
+            );
+        });
+
+        it('has none for a film off streaming, or a pod film without its own link', () => {
+            expect(getFilmWatchUrl(makeFilm({ noStreaming: true }))).toBeNull();
+            expect(getFilmWatchUrl(makeFilm({ popcornPod: true }))).toBeNull();
+            expect(
+                getFilmWatchUrl(makeFilm({ popcornPod: true, streamUrl: 'https://tubitv.com/x' }))
+            ).toBe('https://tubitv.com/x');
         });
     });
 });

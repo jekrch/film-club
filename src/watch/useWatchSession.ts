@@ -164,6 +164,38 @@ export function useWatchSession(imdbID: string, title: string) {
 
     const [jumpBack, setJumpBack] = useState<number | null>(null);
 
+    /**
+     * While a streaming tab drives the clock (see `streamLink.ts`) the film is
+     * the authority: moving the clock alone would only be undone by its next
+     * report. So a seek (a timecode tapped, the scrubber, Go to, a nudge)
+     * moves the film instead, through `filmSeek`, and the clock follows the
+     * film there. Play and pause stay with the player.
+     */
+    const followingRef = useRef(false);
+    const [following, setFollowingState] = useState(false);
+    const filmSeekRef = useRef<((t: number) => void) | null>(null);
+    /** Where a seek sent to the film is headed, until the film gets there. */
+    const pendingSeekRef = useRef<{ t: number; at: number } | null>(null);
+    const setFilmSeek = useCallback((seekFilm: ((t: number) => void) | null) => {
+        filmSeekRef.current = seekFilm;
+    }, []);
+    /**
+     * With no film linked, how to open it at a time in a new tab (through the
+     * extension), or null when that can't be done here. Only a tapped
+     * timecode uses it, never the scrubber, Go to or a nudge.
+     */
+    const filmOpenRef = useRef<((t: number) => void) | null>(null);
+    const setFilmOpener = useCallback((openFilm: ((t: number) => void) | null) => {
+        filmOpenRef.current = openFilm;
+    }, []);
+
+    /** The clock now, or where it's about to be if the film is on its way somewhere. */
+    const nowForSeeking = (): number => {
+        const pending = pendingSeekRef.current;
+        if (followingRef.current && pending && Date.now() - pending.at < 1500) return pending.t;
+        return clockTime(draftRef.current.clock, Date.now());
+    };
+
     const setClock = useCallback(
         (change: (clock: WatchDraft['clock'], wall: number) => WatchDraft['clock']) => {
             const at = Date.now();
@@ -175,27 +207,83 @@ export function useWatchSession(imdbID: string, title: string) {
 
     const seekTo = useCallback(
         (t: number) => {
-            const current = clockTime(draftRef.current.clock, Date.now());
+            const current = nowForSeeking();
             if (Math.abs(t - current) > JUMP_BACK_THRESHOLD) setJumpBack(current);
+            if (followingRef.current) {
+                const target = Math.max(0, t);
+                pendingSeekRef.current = { t: target, at: Date.now() };
+                filmSeekRef.current?.(target);
+                return;
+            }
             setClock((clock, at) => seek(clock, t, at));
         },
+        // `nowForSeeking` reads refs only.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         [setClock]
+    );
+
+    /**
+     * A reaction's timecode tapped: a jump, which with no film linked also
+     * opens the film there when it can.
+     */
+    const jumpTo = useCallback(
+        (t: number) => {
+            seekTo(t);
+            if (!followingRef.current) filmOpenRef.current?.(Math.max(0, t));
+        },
+        [seekTo]
     );
 
     /** Jumps to a time and starts the clock in the same instant: "sync on tap". */
     const syncTo = useCallback(
-        (t: number) => setClock((clock, at) => play(seek(clock, t, at), at)),
-        [setClock]
+        (t: number) => {
+            // A linked film is already running: this is just a jump.
+            if (followingRef.current) seekTo(t);
+            else setClock((clock, at) => play(seek(clock, t, at), at));
+        },
+        [setClock, seekTo]
     );
 
     const nudge = useCallback(
-        (seconds: number) => setClock((clock, at) => nudgeClock(clock, seconds, at)),
-        [setClock]
+        (seconds: number) => {
+            if (followingRef.current) seekTo(nowForSeeking() + seconds);
+            else setClock((clock, at) => nudgeClock(clock, seconds, at));
+        },
+        // `nowForSeeking` reads refs only.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [setClock, seekTo]
     );
 
-    const togglePlay = useCallback(
-        () => setClock((clock, at) => (isPlaying(clock) ? pause(clock, at) : play(clock, at))),
-        [setClock]
+    const togglePlay = useCallback(() => {
+        if (followingRef.current) return;
+        setClock((clock, at) => (isPlaying(clock) ? pause(clock, at) : play(clock, at)));
+    }, [setClock]);
+
+    /**
+     * Sets the clock from the film's own report: `t` seconds in at `wall`,
+     * running or not. Reports that agree with the clock already (the steady
+     * heartbeat of a film playing) change nothing, so the draft isn't
+     * rewritten every few seconds.
+     */
+    const followVideo = useCallback(
+        ({ t, playing: running, wall: at }: { t: number; playing: boolean; wall: number }) => {
+            // The film has arrived where it was sent.
+            const pending = pendingSeekRef.current;
+            if (pending && Math.abs(t - pending.t) < 2) pendingSeekRef.current = null;
+            const placed = seek(STOPPED, t, at);
+            const next = running ? play(placed, at) : placed;
+            const moment = Date.now();
+            const current = draftRef.current.clock;
+            if (
+                isPlaying(current) === running &&
+                Math.abs(clockTime(current, moment) - clockTime(next, moment)) < 0.3
+            ) {
+                return;
+            }
+            setWall(moment);
+            update((d) => ({ ...d, clock: next }));
+        },
+        [update]
     );
 
     const start = useCallback(
@@ -221,12 +309,30 @@ export function useWatchSession(imdbID: string, title: string) {
     const [away, setAway] = useState<AwayPrompt | null>(null);
     const hiddenRef = useRef<{ wall: number; t: number } | null>(null);
     const beaconRef = useRef<() => void>(() => undefined);
+    /**
+     * The floating window keeps the clock in sight while this tab is hidden,
+     * so time away from the tab isn't time away from the clock.
+     */
+    const floatingRef = useRef(false);
+    const setFloating = useCallback((on: boolean) => {
+        floatingRef.current = on;
+        if (on) hiddenRef.current = null;
+    }, []);
+    /** Hands the clock to a linked film, or takes it back. */
+    const setFollowing = useCallback((on: boolean) => {
+        followingRef.current = on;
+        setFollowingState(on);
+        if (on) hiddenRef.current = null;
+    }, []);
 
     useEffect(() => {
         const onVisibility = () => {
             const at = Date.now();
             if (document.visibilityState === 'hidden') {
-                hiddenRef.current = { wall: at, t: clockTime(draftRef.current.clock, at) };
+                hiddenRef.current =
+                    floatingRef.current || followingRef.current
+                        ? null
+                        : { wall: at, t: clockTime(draftRef.current.clock, at) };
                 beaconRef.current();
                 return;
             }
@@ -692,6 +798,11 @@ export function useWatchSession(imdbID: string, title: string) {
         backup,
         away,
         answerAway,
+        setFloating,
+        following,
+        setFollowing,
+        setFilmSeek,
+        followVideo,
         remoteOffer,
         acceptRemote,
         dismissRemote: () => setRemoteOffer(null),
@@ -702,6 +813,8 @@ export function useWatchSession(imdbID: string, title: string) {
         togglePlay,
         nudge,
         seekTo,
+        jumpTo,
+        setFilmOpener,
         syncTo,
         addCue,
         editCue,

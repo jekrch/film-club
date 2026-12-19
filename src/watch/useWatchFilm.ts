@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { ensureFilmSummaries, fetchFilmSummary, findFilmSummary } from '../api/filmSummaries';
 import { filmData } from '../types/film';
+import { getFilmWatchUrl } from '../utils/filmUtils';
 import { parseRuntime } from './clock';
 
 /** What the watch-along screen needs to know about a film, club or logged. */
@@ -16,6 +17,8 @@ export interface WatchFilm {
     /** Wide stills for the backdrop. */
     stills: string[];
     isClub: boolean;
+    /** Where the film streams, for a club film: its own link, or a guessed Criterion Channel page. */
+    watchUrl: string | null;
     /** False until a non-club film's summary has been looked for. */
     resolved: boolean;
 }
@@ -54,6 +57,7 @@ export function useWatchFilm(imdbID: string): WatchFilm {
             director: club.director && club.director !== 'N/A' ? club.director : null,
             stills: [...curated, ...(club.backdropImages ?? [])],
             isClub: true,
+            watchUrl: getFilmWatchUrl(club),
             resolved: true,
         };
     }
@@ -68,6 +72,7 @@ export function useWatchFilm(imdbID: string): WatchFilm {
         director: summary?.director && summary.director !== 'N/A' ? summary.director : null,
         stills: stills.length > 0 ? stills : (summary?.backdropImages ?? []),
         isClub: false,
+        watchUrl: null,
         resolved: summaryVersion > 0,
     };
 }

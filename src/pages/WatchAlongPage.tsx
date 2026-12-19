@@ -6,6 +6,8 @@ import {
     EllipsisHorizontalIcon,
     FlagIcon,
     QueueListIcon,
+    TvIcon,
+    WindowIcon,
 } from '@heroicons/react/24/outline';
 import { PauseIcon, PlayIcon } from '@heroicons/react/24/solid';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -13,9 +15,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import DensityScrubber from '../components/watch/DensityScrubber';
 import PublishSheet from '../components/watch/PublishSheet';
 import StartScreen from '../components/watch/StartScreen';
+import StreamLinkSheet from '../components/watch/StreamLinkSheet';
 import TimeEntry from '../components/watch/TimeEntry';
 import TimelineEditor from '../components/watch/TimelineEditor';
 import WatchFeed from '../components/watch/WatchFeed';
+import WatchFloating from '../components/watch/WatchFloating';
+import WatchSpotlight from '../components/watch/WatchSpotlight';
 import WatchMenu from '../components/watch/WatchMenu';
 import WatchTray from '../components/watch/WatchTray';
 import { CueParts, partLabel, useSheetHistory } from '../components/watch/primitives';
@@ -33,9 +38,12 @@ import { arrivedCount } from '../watch/cues';
 import { useTabLock } from '../watch/tabLock';
 import { useWatchFilm } from '../watch/useWatchFilm';
 import { useWatchSession } from '../watch/useWatchSession';
+import { useFloatingWindow } from '../watch/useFloatingWindow';
+import { minFilmDuration, overlayCuesFrom, overlayPart, useStreamLink } from '../watch/streamLink';
 import { draftKey } from '../watch/draftStore';
 import type { PreparedReaction } from '../watch/reactionUpload';
 import type { CustomReaction } from '../types/watchAlong';
+import { WATCH_LIMITS, isImagePart } from '../types/watchAlong';
 
 /** How long without a touch before the chrome dims, while the clock runs. */
 const IDLE_MS = 5000;
@@ -67,6 +75,102 @@ const WatchAlongPage = (): JSX.Element => {
     const library = useCustomReactions();
     const lock = useTabLock(draftKey(session.owner, imdbId));
 
+    // A window floating over the film, for a member watching on the same computer.
+    const floatingWindow = useFloatingWindow(
+        film.title ? `Watch along: ${film.title}` : 'Watch along'
+    );
+    const { setFloating } = session;
+    const isFloating = floatingWindow.floating !== null;
+    useEffect(() => setFloating(isFloating), [setFloating, isFloating]);
+
+    /** The 1–8 keys, and the react bar over a linked film: favourites first, then recents to fill. */
+    const quick = useMemo(
+        () => [...new Set([...prefs.favourites, ...prefs.recents])].slice(0, 8),
+        [prefs.favourites, prefs.recents]
+    );
+
+    // A film playing in another tab, through the browser extension: its time
+    // drives the clock, and the club's reactions go over its picture.
+    const overlay = useMemo(
+        () => ({
+            cues: overlayCuesFrom(feed, library),
+            quick: quick.map((part) => overlayPart(part, library)),
+            favourites: prefs.favourites.map((part) => overlayPart(part, library)),
+            recents: prefs.recents.map((part) => overlayPart(part, library)),
+            library: library.map((reaction) => overlayPart(reaction.image, library)),
+            skinTone: prefs.skinTone,
+            canReact: canRecord && lock.owned,
+            stampAt: prefs.stampAt,
+        }),
+        [
+            feed,
+            library,
+            quick,
+            prefs.favourites,
+            prefs.recents,
+            prefs.skinTone,
+            canRecord,
+            lock.owned,
+            prefs.stampAt,
+        ]
+    );
+    const { addCue } = session;
+    const streamLink = useStreamLink(imdbId, overlay, session.followVideo, (reaction) => {
+        // Only what the tray itself could send: emoji, or the club's own uploads.
+        const parts = reaction.parts
+            .filter((part) =>
+                isImagePart(part)
+                    ? library.some((custom) => custom.image === part)
+                    : part.length > 0 && part.length <= 32
+            )
+            .slice(0, WATCH_LIMITS.parts);
+        const text = reaction.text?.trim().slice(0, WATCH_LIMITS.text) || null;
+        if (parts.length === 0 && !text) return;
+        addCue({ t: reaction.t, parts, text });
+    });
+    const { setFollowing, setFilmSeek } = session;
+    useEffect(() => setFollowing(streamLink.following), [setFollowing, streamLink.following]);
+    // While linked, a jump anywhere on this page (a reaction's timecode, the
+    // scrubber, Go to, a nudge) moves the film, and the clock follows it.
+    useEffect(
+        () => setFilmSeek(streamLink.following ? streamLink.seek : null),
+        [setFilmSeek, streamLink.following, streamLink.seek]
+    );
+    // With no film linked, a tapped timecode (or a shared link to a moment)
+    // can open the film there: its page in a new tab, through the extension,
+    // moved to the time and linked once the film plays. Not for a member who
+    // said they're watching a disc or in a cinema.
+    const { setFilmOpener } = session;
+    const { open: openStream } = streamLink;
+    const watchUrl = film.watchUrl;
+    const watchHost = useMemo(() => {
+        try {
+            return watchUrl ? new URL(watchUrl).hostname.replace(/^www\./, '') : null;
+        } catch {
+            return null;
+        }
+    }, [watchUrl]);
+    const offPlayer = draft.source?.kind === 'disc' || draft.source?.kind === 'cinema';
+    const canOpenFilm =
+        streamLink.installed &&
+        !streamLink.following &&
+        watchUrl !== null &&
+        lock.owned &&
+        !offPlayer;
+    const openFilmAt = useCallback(
+        (t: number) => {
+            if (watchUrl) openStream(watchUrl, t, minFilmDuration(film.runtime));
+        },
+        [watchUrl, openStream, film.runtime]
+    );
+    useEffect(
+        () => setFilmOpener(canOpenFilm ? openFilmAt : null),
+        [setFilmOpener, canOpenFilm, openFilmAt]
+    );
+
+    /** Play and pause: not while another tab holds the draft, or while the film's player has them. */
+    const canMoveClock = lock.owned && !session.following;
+
     // --- Sheets --------------------------------------------------------------
 
     const [trayOpen, setTrayOpen] = useState(false);
@@ -76,8 +180,10 @@ const WatchAlongPage = (): JSX.Element => {
     const [timelineOpen, setTimelineOpen] = useState(false);
     const [timelineFocus, setTimelineFocus] = useState<string | null>(null);
     const [publishOpen, setPublishOpen] = useState(false);
-    const anySheet = trayOpen || menuOpen || timeOpen || timelineOpen || publishOpen;
+    const [streamOpen, setStreamOpen] = useState(false);
+    const anySheet = trayOpen || menuOpen || timeOpen || timelineOpen || publishOpen || streamOpen;
     useSheetHistory(anySheet, () => {
+        setStreamOpen(false);
         setTrayOpen(false);
         setMenuOpen(false);
         setTimeOpen(false);
@@ -91,14 +197,19 @@ const WatchAlongPage = (): JSX.Element => {
     }, [now]);
 
     // A shared link to a moment: `/watch/tt…?at=1:02:13` opens there, stopped.
+    // With the extension, it also offers to open the film there.
     const atParam = search.get('at');
     const handledAt = useRef(false);
+    const [atOffer, setAtOffer] = useState<number | null>(null);
+    // Done with once the film is on its way or linked.
+    if (atOffer !== null && (streamLink.opening || streamLink.following)) setAtOffer(null);
     useEffect(() => {
         if (handledAt.current || !atParam) return;
         handledAt.current = true;
         const parsed = parseTimeInput(atParam);
         if (!parsed) return;
         const t = resolveTimeInput(parsed, 0);
+        setAtOffer(t);
         if (draft.started) session.seekTo(t);
         else session.start(t, false);
         // Once, on arrival.
@@ -157,9 +268,13 @@ const WatchAlongPage = (): JSX.Element => {
         return () => window.clearTimeout(timer);
     }, [playing, anySheet, lastInput]);
 
-    // The screen stays on only if asked; the clock doesn't need it.
+    // The clock doesn't need the screen on, so it stays on only if asked, or
+    // while the club's reactions are playing to a phone set to one side: a
+    // locked screen would spotlight nothing.
+    const clubPlaying = prefs.spotlight && playing && feed.some((item) => !item.own);
+    const keepAwake = prefs.keepAwake || clubPlaying;
     useEffect(() => {
-        if (!prefs.keepAwake || !('wakeLock' in navigator)) return;
+        if (!keepAwake || !('wakeLock' in navigator)) return;
         let sentinel: { release: () => Promise<void> } | null = null;
         let cancelled = false;
         const acquire = () => {
@@ -185,7 +300,7 @@ const WatchAlongPage = (): JSX.Element => {
             document.removeEventListener('visibilitychange', acquire);
             void sentinel?.release();
         };
-    }, [prefs.keepAwake]);
+    }, [keepAwake]);
 
     // --- Feed and timeline ---------------------------------------------------
 
@@ -258,11 +373,6 @@ const WatchAlongPage = (): JSX.Element => {
 
     // --- Keyboard ------------------------------------------------------------
 
-    /** The 1–8 keys: favourites first, then recents to fill. */
-    const quick = useMemo(
-        () => [...new Set([...prefs.favourites, ...prefs.recents])].slice(0, 8),
-        [prefs.favourites, prefs.recents]
-    );
     // Registered once, reading the latest handler from a ref. Re-registering on
     // every render would lose key presses: the idle listener's state update
     // re-renders between two listeners of the same event, and a listener
@@ -402,6 +512,46 @@ const WatchAlongPage = (): JSX.Element => {
                             <p className="mt-0.5 text-[11px] text-white/35">{backupLabel}</p>
                         )}
                     </div>
+                    {streamLink.installed && draft.started && (
+                        <button
+                            type="button"
+                            onClick={() => setStreamOpen(true)}
+                            disabled={!lock.owned}
+                            aria-label={
+                                streamLink.following
+                                    ? 'Following a streaming tab'
+                                    : 'Follow a streaming tab'
+                            }
+                            aria-pressed={streamLink.following}
+                            title="Follow a film playing in another tab"
+                            className={`${GHOST} h-10 w-10 ${streamLink.following ? 'bg-white/[0.08] text-white' : ''}`}
+                        >
+                            <TvIcon className="h-5 w-5" />
+                        </button>
+                    )}
+                    {floatingWindow.supported && draft.started && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                isFloating ? floatingWindow.close() : void floatingWindow.open()
+                            }
+                            disabled={!lock.owned}
+                            aria-label={
+                                isFloating
+                                    ? 'Close the floating window'
+                                    : 'Open in a floating window over the film'
+                            }
+                            aria-pressed={isFloating}
+                            title={
+                                isFloating
+                                    ? 'Close the floating window'
+                                    : 'Float over the film: a small window that stays on top of your streaming tab'
+                            }
+                            className={`${GHOST} h-10 w-10 ${isFloating ? 'bg-white/[0.08] text-white' : ''}`}
+                        >
+                            <WindowIcon className="h-5 w-5" />
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={() => setMenuOpen(true)}
@@ -424,6 +574,126 @@ const WatchAlongPage = (): JSX.Element => {
                             }}
                         >
                             Use it here
+                        </button>
+                    </div>
+                )}
+                {streamLink.following && draft.started && (
+                    <div className={BANNER} role="status">
+                        <span>
+                            {streamLink.lost
+                                ? 'Lost the film’s tab. Reopen the film and it links again.'
+                                : `Following the film on ${streamLink.link?.host || 'another tab'}.`}
+                        </span>
+                        <span className="flex gap-2">
+                            {!streamLink.lost && (
+                                <button
+                                    type="button"
+                                    className={BANNER_BUTTON}
+                                    onClick={streamLink.focus}
+                                >
+                                    Show the film
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                className={BANNER_BUTTON}
+                                onClick={streamLink.unlink}
+                            >
+                                Unlink
+                            </button>
+                        </span>
+                    </div>
+                )}
+                {atOffer !== null && canOpenFilm && !streamLink.opening && draft.started && (
+                    <div className={BANNER} role="status">
+                        <span>
+                            Open the film at{' '}
+                            <span className="tabular-nums text-white">
+                                {formatTimecode(atOffer)}
+                            </span>{' '}
+                            on {watchHost}?
+                        </span>
+                        <span className="flex gap-2">
+                            <button
+                                type="button"
+                                className={BANNER_BUTTON}
+                                onClick={() => {
+                                    openFilmAt(atOffer);
+                                    setAtOffer(null);
+                                }}
+                            >
+                                Open the film
+                            </button>
+                            <button
+                                type="button"
+                                className={BANNER_BUTTON}
+                                onClick={() => setAtOffer(null)}
+                            >
+                                Not now
+                            </button>
+                        </span>
+                    </div>
+                )}
+                {streamLink.opening && !streamLink.following && draft.started && (
+                    <div className={BANNER} role="status">
+                        <span>
+                            Opening the film on {streamLink.opening.host}. Press play there and it
+                            skips to{' '}
+                            <span className="tabular-nums text-white">
+                                {formatTimecode(streamLink.opening.t)}
+                            </span>
+                            .
+                        </span>
+                        <span className="flex gap-2">
+                            <button
+                                type="button"
+                                className={BANNER_BUTTON}
+                                onClick={streamLink.focus}
+                            >
+                                Show the film
+                            </button>
+                            <button
+                                type="button"
+                                className={BANNER_BUTTON}
+                                onClick={streamLink.cancelOpen}
+                            >
+                                Cancel
+                            </button>
+                        </span>
+                    </div>
+                )}
+                {streamLink.openProblem && (
+                    <div className={BANNER} role="status">
+                        <span>
+                            {streamLink.openProblem === 'unsupported'
+                                ? `The extension doesn’t work on ${watchHost ?? 'this film’s site'}, so it can’t open the film there.`
+                                : 'The film’s tab couldn’t be opened.'}
+                        </span>
+                    </div>
+                )}
+                {streamLink.missedSeek && (
+                    <div className={BANNER} role="status">
+                        <span>
+                            This site didn’t let the watch-along move the film. Skip to{' '}
+                            <span className="tabular-nums text-white">
+                                {formatTimecode(streamLink.missedSeek.t)}
+                            </span>{' '}
+                            in its player.
+                        </span>
+                        <button type="button" className={BANNER_BUTTON} onClick={streamLink.focus}>
+                            Show the film
+                        </button>
+                    </div>
+                )}
+                {isFloating && (
+                    <div className={BANNER} role="status">
+                        <span>The watch-along is floating over your film.</span>
+                        <button
+                            type="button"
+                            className={BANNER_BUTTON}
+                            onClick={floatingWindow.close}
+                        >
+                            Bring it back
                         </button>
                     </div>
                 )}
@@ -560,7 +830,7 @@ const WatchAlongPage = (): JSX.Element => {
                             viewerStart={draft.startMark}
                             library={library}
                             me={session.owner}
-                            onSeek={session.seekTo}
+                            onSeek={session.jumpTo}
                             onEditOwn={
                                 canRecord
                                     ? (cue) => {
@@ -669,7 +939,7 @@ const WatchAlongPage = (): JSX.Element => {
                                     <button
                                         type="button"
                                         onClick={session.togglePlay}
-                                        disabled={!lock.owned}
+                                        disabled={!canMoveClock}
                                         aria-label={playing ? 'Pause the clock' : 'Start the clock'}
                                         className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/15 disabled:opacity-30"
                                     >
@@ -728,6 +998,30 @@ const WatchAlongPage = (): JSX.Element => {
                 )}
             </div>
 
+            {draft.started && (
+                <WatchSpotlight
+                    items={arrived}
+                    library={library}
+                    me={session.owner}
+                    enabled={prefs.spotlight}
+                    playing={playing}
+                    now={now}
+                    suppressed={anySheet}
+                />
+            )}
+
+            {floatingWindow.floating && draft.started && (
+                <WatchFloating
+                    win={floatingWindow.floating}
+                    session={session}
+                    title={film.title}
+                    library={library}
+                    quick={quick}
+                    owned={lock.owned}
+                    filmDrivesClock={session.following}
+                />
+            )}
+
             <WatchTray
                 session={session}
                 open={trayOpen}
@@ -767,12 +1061,25 @@ const WatchAlongPage = (): JSX.Element => {
                     setMenuOpen(false);
                     setPublishOpen(true);
                 }}
+                stream={streamLink}
+                onOpenStream={() => {
+                    setMenuOpen(false);
+                    setStreamOpen(true);
+                }}
                 onLeave={() => {
                     // Let the sheet's history entry come off first, or going
                     // back would only close the sheet.
                     setMenuOpen(false);
                     window.setTimeout(leave, 120);
                 }}
+            />
+            <StreamLinkSheet
+                open={streamOpen}
+                onClose={() => setStreamOpen(false)}
+                link={streamLink}
+                now={now}
+                filmHost={canOpenFilm ? watchHost : null}
+                onOpenFilm={() => openFilmAt(now)}
             />
             <PublishSheet
                 session={session}

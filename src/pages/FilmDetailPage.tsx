@@ -447,11 +447,11 @@ const FilmDetailPage = () => {
                                             Trailer
                                         </Button>
                                     )}
-                                    <WatchAlongLink
-                                        imdbID={film.imdbID}
-                                        always
-                                        className="rounded-none border-l border-slate-700/60 !pl-4"
-                                    />
+                                    {/* The divider sits on a wrapper so the link keeps
+                                        its own shape: a pill once someone has a track. */}
+                                    <span className="flex items-center border-l border-slate-700/60 pl-2.5">
+                                        <WatchAlongLink imdbID={film.imdbID} always />
+                                    </span>
                                 </div>
 
                                 {stillImages.length > 0 && (

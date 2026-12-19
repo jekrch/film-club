@@ -14,6 +14,7 @@ import {
 import { FIELD, GHOST, PRIMARY, SECONDARY } from './ui';
 import { formatOffset, formatTimecode, parseTimeInput, resolveTimeInput } from '../../watch/clock';
 import type { WatchSession } from '../../watch/useWatchSession';
+import type { StreamLink } from '../../watch/streamLink';
 import {
     SOURCE_LABELS,
     WATCH_LIMITS,
@@ -28,7 +29,123 @@ interface WatchMenuProps {
     onOpenTimeline: () => void;
     onOpenPublish: () => void;
     onLeave: () => void;
+    /** The browser extension's link to a streaming tab. */
+    stream: StreamLink;
+    onOpenStream: () => void;
 }
+
+/** Where members get the extension: its folder in the club's repository. */
+const EXTENSION_URL = 'https://github.com/jekrch/film-club/tree/main/extension';
+
+/** A mouse and a keyboard: somewhere the extension could run. Not a phone. */
+const onDesktop = (): boolean =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+/**
+ * Whether the browser extension is here, what it's following, and how to get
+ * it when it isn't. Only on a computer: there's nothing to install on a phone.
+ */
+const ExtensionStatus = ({
+    stream,
+    onOpenStream,
+    started,
+}: {
+    stream: StreamLink;
+    onOpenStream: () => void;
+    /** Following a tab waits for the session to start. */
+    started: boolean;
+}): JSX.Element | null => {
+    const [showHow, setShowHow] = useState(false);
+    if (!stream.installed && !onDesktop()) return null;
+
+    const status = !stream.installed
+        ? 'Not installed'
+        : stream.following
+          ? stream.lost
+              ? 'Lost the film’s tab'
+              : `Following ${stream.link?.host || 'a streaming tab'}`
+          : 'Connected';
+
+    return (
+        <SheetSection title="Watching on this computer">
+            <div className="flex items-center justify-between gap-3 py-2">
+                <div className="min-w-0">
+                    <p className="flex items-center gap-2 text-[15px] text-white/90">
+                        <span
+                            className={`h-2 w-2 flex-shrink-0 rounded-full ${
+                                !stream.installed
+                                    ? 'bg-white/25'
+                                    : stream.lost
+                                      ? 'bg-amber-300'
+                                      : 'bg-emerald-400'
+                            }`}
+                            aria-hidden="true"
+                        />
+                        Browser extension
+                        <span className="text-white/45">· {status}</span>
+                    </p>
+                    <p className="mt-0.5 text-[13px] text-white/40">
+                        {stream.installed && !started
+                            ? 'Start the session, then the clock can follow a film playing in another tab.'
+                            : stream.installed
+                              ? 'The clock can follow a film playing in another tab, with the club’s reactions over the picture.'
+                              : 'Install it, and the clock follows a film playing in another tab, with the club’s reactions over the picture.'}
+                    </p>
+                </div>
+                {stream.installed ? (
+                    started && (
+                        <button
+                            type="button"
+                            onClick={onOpenStream}
+                            className={`${SECONDARY} h-9 flex-shrink-0 px-4 text-[13px]`}
+                        >
+                            {stream.following ? 'Manage' : 'Follow a tab'}
+                        </button>
+                    )
+                ) : (
+                    <button
+                        type="button"
+                        onClick={() => setShowHow((shown) => !shown)}
+                        aria-expanded={showHow}
+                        className={`${SECONDARY} h-9 flex-shrink-0 px-4 text-[13px]`}
+                    >
+                        How to install
+                    </button>
+                )}
+            </div>
+            {!stream.installed && (
+                <Reveal show={showHow}>
+                    <ol className="mb-1 mt-1 list-decimal space-y-1.5 rounded-2xl bg-white/[0.04] py-3 pl-8 pr-4 text-[13px] leading-relaxed text-white/65">
+                        <li>
+                            Download the{' '}
+                            <a
+                                href={EXTENSION_URL}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-white underline decoration-white/30 underline-offset-2"
+                            >
+                                extension folder
+                            </a>{' '}
+                            and unzip it if it came zipped.
+                        </li>
+                        <li>
+                            In Chrome or Edge, open{' '}
+                            <code className="rounded bg-white/10 px-1">chrome://extensions</code>{' '}
+                            and turn on <span className="text-white/85">Developer mode</span>.
+                        </li>
+                        <li>
+                            Press <span className="text-white/85">Load unpacked</span> and choose
+                            the folder.
+                        </li>
+                        <li>Reload this page.</li>
+                    </ol>
+                </Reveal>
+            )}
+        </SheetSection>
+    );
+};
 
 const describeSource = (source: TrackSource | null): string =>
     source
@@ -153,6 +270,8 @@ const WatchMenu = ({
     onOpenTimeline,
     onOpenPublish,
     onLeave,
+    stream,
+    onOpenStream,
 }: WatchMenuProps): JSX.Element => {
     const { prefs, setPrefs, draft, tracks, canRecord, published } = session;
     const [confirm, setConfirm] = useState<'discard' | 'clear' | 'unpublish' | null>(null);
@@ -298,6 +417,12 @@ const WatchMenu = ({
                         checked={prefs.showClub}
                         onChange={(showClub) => setPrefs((p) => ({ ...p, showClub }))}
                     />
+                    <SwitchRow
+                        label="Spotlight"
+                        hint="Shows each one large, with a glow at the screen's edge, and keeps the screen on while they play. For a phone set beside you."
+                        checked={prefs.spotlight}
+                        onChange={(spotlight) => setPrefs((p) => ({ ...p, spotlight }))}
+                    />
                     {tracks.length === 0 ? (
                         <p className="pb-2 text-[13px] text-white/40">
                             Nobody else has watched along with this one yet.
@@ -387,6 +512,12 @@ const WatchMenu = ({
                         </div>
                     )}
                 </SheetSection>
+
+                <ExtensionStatus
+                    stream={stream}
+                    onOpenStream={onOpenStream}
+                    started={draft.started}
+                />
 
                 <SheetSection title="Settings">
                     {canRecord && (

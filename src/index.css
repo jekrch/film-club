@@ -886,6 +886,16 @@ body {
 .animate-watch-cue-in {
     animation: watch-cue-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+/* A new line in the floating watch-along window, lit in its member's colour
+   for a moment. `--tint` is an `r, g, b` triple. */
+@keyframes watch-float-glow {
+    from {
+        background-color: rgba(var(--tint), 0.2);
+    }
+    to {
+        background-color: rgba(var(--tint), 0);
+    }
+}
 @media (prefers-reduced-motion: reduce) {
     .animate-watch-cue-in {
         animation: watch-fade-in 300ms ease-out both;

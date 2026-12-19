@@ -267,7 +267,7 @@ const TimelineEditor = ({
                                     <div className="flex items-center gap-3 py-2.5">
                                         <button
                                             type="button"
-                                            onClick={() => session.seekTo(cue.t)}
+                                            onClick={() => session.jumpTo(cue.t)}
                                             title="Go to this moment"
                                             className="w-16 flex-shrink-0 text-left text-[13px] tabular-nums text-white/40 hover:text-white"
                                         >

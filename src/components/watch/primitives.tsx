@@ -165,10 +165,13 @@ export const memberTint = (member: string): string => {
 export const MemberFace = ({
     member,
     size = 'h-7 w-7',
+    ring = 'ring-[1.5px] ring-offset-2 ring-offset-black',
     className = '',
 }: {
     member: string;
     size?: string;
+    /** The hairline's width and offset; the offset assumes the watch screen's black. */
+    ring?: string;
     className?: string;
 }): JSX.Element => (
     <img
@@ -176,7 +179,7 @@ export const MemberFace = ({
         alt={member}
         title={member}
         draggable={false}
-        className={`${size} flex-shrink-0 rounded-full object-cover ring-[1.5px] ring-offset-2 ring-offset-black ${ringFor(member)} ${className}`}
+        className={`${size} flex-shrink-0 rounded-full object-cover ${ring} ${ringFor(member)} ${className}`}
     />
 );
 
@@ -185,10 +188,14 @@ export const FaceStack = ({
     members,
     max = 3,
     size = 'h-6 w-6',
+    ring,
+    overlap = '-ml-1.5',
 }: {
     members: string[];
     max?: number;
     size?: string;
+    ring?: string;
+    overlap?: string;
 }): JSX.Element => (
     <span className="flex items-center">
         {members.slice(0, max).map((member, i) => (
@@ -196,7 +203,8 @@ export const FaceStack = ({
                 key={member}
                 member={member}
                 size={size}
-                className={i > 0 ? '-ml-1.5' : ''}
+                ring={ring}
+                className={i > 0 ? overlap : ''}
             />
         ))}
         {members.length > max && (

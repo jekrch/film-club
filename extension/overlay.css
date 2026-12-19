@@ -1,0 +1,691 @@
+/*
+ * Drawn over the film: the reaction cards, and the react bar.
+ *
+ * Every size is in rem, and the root font size is the member's size setting
+ * (small, medium, large), so the whole overlay scales as one.
+ *
+ * The frame and this page must agree on a colour scheme, or Chrome paints an
+ * opaque backdrop behind the frame: white over the film. video.js sets the
+ * same explicit "light" on the frames, whatever the streaming site uses.
+ */
+
+:root {
+    color-scheme: light;
+    font-size: 16px;
+    --glass: rgba(18, 18, 20, 0.8);
+    --glass-strong: rgba(22, 22, 24, 0.92);
+    --hairline: rgba(255, 255, 255, 0.09);
+    --text: rgba(255, 255, 255, 0.94);
+    --muted: rgba(255, 255, 255, 0.52);
+    --faint: rgba(255, 255, 255, 0.32);
+    --hover: rgba(255, 255, 255, 0.08);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    font-family:
+        Inter,
+        -apple-system,
+        BlinkMacSystemFont,
+        'Segoe UI',
+        Roboto,
+        sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: var(--text);
+}
+
+/* Content sits in the frame's corner, the one it's pinned to on screen, so it
+   grows away from the corner without waiting for the frame to resize. */
+body {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-end;
+}
+body[data-corner^='bottom'] {
+    justify-content: flex-end;
+}
+body[data-corner$='left'] {
+    align-items: flex-start;
+}
+
+button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    border: 0;
+    background: none;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* --- Cards ----------------------------------------------------------------- */
+
+/* Room round the cards for their shadows and glow, so nothing is cut off at
+   the frame's edge. */
+#toasts {
+    list-style: none;
+    margin: 0;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: inherit;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.toast {
+    --tint: 255, 255, 255;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    max-width: 20rem;
+    padding: 0.55rem 0.95rem 0.55rem 0.55rem;
+    border-radius: 1.25rem;
+    background:
+        linear-gradient(135deg, rgba(var(--tint), 0.16), rgba(var(--tint), 0) 55%), var(--glass);
+    box-shadow:
+        0 0 0 1px var(--hairline) inset,
+        0 0.45rem 1.1rem rgba(0, 0, 0, 0.38),
+        0 0.1rem 0.3rem rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    transform-origin: var(--origin, right center);
+    will-change: transform, opacity, filter;
+}
+
+body[data-corner$='left'] .toast {
+    --origin: left center;
+}
+
+.toast.own {
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
+        rgba(40, 40, 44, 0.7);
+}
+
+/* A hairline along the foot that runs down while the card is up. */
+.toast .life {
+    position: absolute;
+    left: 0.9rem;
+    right: 0.9rem;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(var(--tint), 0.55);
+    transform-origin: left center;
+    opacity: 0.7;
+}
+.toast.own .life {
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.face {
+    width: 2.1rem;
+    height: 2.1rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow:
+        0 0 0 2px rgba(0, 0, 0, 0.85),
+        0 0 0 3.5px rgba(var(--tint), 0.95);
+}
+
+.body {
+    min-width: 0;
+}
+
+.name {
+    font-size: 0.7rem;
+    line-height: 1.2;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--muted);
+}
+
+.line {
+    margin-top: 0.2rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.4rem;
+}
+
+.parts {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem;
+}
+
+.part {
+    width: 1.6rem;
+    height: 1.6rem;
+    object-fit: contain;
+    display: block;
+}
+
+/* An emoji-only reaction reads big, as it does in a message thread. */
+.toast.jumbo .part {
+    width: 2.1rem;
+    height: 2.1rem;
+}
+
+.part.custom {
+    border-radius: 0.35rem;
+}
+
+.part.text {
+    width: auto;
+    font-size: 1.3rem;
+    line-height: 1.6rem;
+}
+
+.count {
+    margin-left: 0.2rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.85);
+    font-variant-numeric: tabular-nums;
+}
+
+.text {
+    font-family: Merriweather, Georgia, 'Times New Roman', serif;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.toast.status {
+    padding: 0.45rem 0.9rem;
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+/* --- The react bar ----------------------------------------------------------- */
+
+/* Room round the bar for its shadow, more below where the shadow falls. */
+#bar {
+    padding: 0.75rem 1.25rem 1.5rem;
+    flex-shrink: 0;
+}
+
+#bar:empty {
+    display: none;
+}
+
+.glass {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%),
+        var(--glass-strong);
+    box-shadow:
+        0 0 0 1px var(--hairline) inset,
+        0 1px 0 rgba(255, 255, 255, 0.07) inset,
+        0 0.5rem 1.1rem rgba(0, 0, 0, 0.45),
+        0 0.15rem 0.35rem rgba(0, 0, 0, 0.3);
+}
+
+.pill {
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.4rem;
+    padding: 0 0.95rem 0 0.75rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transition:
+        background-color 160ms ease,
+        transform 160ms ease;
+}
+.pill:hover {
+    background: rgba(36, 36, 40, 0.92);
+}
+.pill:active {
+    transform: scale(0.97);
+}
+.pill.dragging {
+    cursor: grabbing;
+    background: rgba(40, 40, 44, 0.94);
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.16) inset,
+        0 1px 0 rgba(255, 255, 255, 0.1) inset,
+        0 0.9rem 1.4rem rgba(0, 0, 0, 0.5);
+}
+.pill svg {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+.pill kbd {
+    font: inherit;
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--faint);
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.35rem;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.composer {
+    /* Fixed, not capped by the frame: the frame is sized to this. */
+    width: 22rem;
+    flex-shrink: 0;
+    padding: 0.6rem;
+    border-radius: 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.composer-head {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 0 0 0.35rem;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.composer-head .title {
+    flex: 1;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+.time-chip {
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    padding: 0.15rem 0.45rem;
+    margin-left: 0.25rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 0.72rem;
+}
+
+.icon-button {
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    transition:
+        background-color 140ms ease,
+        color 140ms ease;
+}
+.icon-button:hover,
+.icon-button[aria-pressed='true'] {
+    background: var(--hover);
+    color: #fff;
+}
+.icon-button svg {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
+/* The message being built: picked emoji as chips, then the words. */
+.field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.3rem 0.3rem 0.45rem;
+    border-radius: 1.1rem;
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: 0 0 0 1px transparent inset;
+    transition: box-shadow 160ms ease;
+}
+.field:focus-within {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22) inset;
+}
+.chip {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.6rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.chip:hover {
+    background: var(--hover);
+}
+.chip .glyph {
+    width: 1.6rem;
+    height: 1.6rem;
+}
+.field input {
+    flex: 1;
+    min-width: 7rem;
+    height: 2rem;
+    padding: 0 0.35rem;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-family: Merriweather, Georgia, 'Times New Roman', serif;
+    font-size: 0.875rem;
+    outline: none;
+}
+.field input::placeholder {
+    color: var(--faint);
+}
+.send {
+    width: 2.1rem;
+    height: 2.1rem;
+    margin-left: auto;
+    border-radius: 999px;
+    background: #fff;
+    color: #000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+        transform 140ms ease,
+        opacity 140ms ease;
+}
+.send svg {
+    width: 1rem;
+    height: 1rem;
+}
+.send:hover {
+    transform: scale(1.06);
+}
+.send:disabled {
+    opacity: 0.25;
+    cursor: default;
+    transform: none;
+}
+
+.quick {
+    display: flex;
+    align-items: center;
+    gap: 0.1rem;
+}
+.quick .spacer {
+    flex: 1;
+}
+
+.cell {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+    user-select: none;
+    transition:
+        background-color 120ms ease,
+        transform 120ms ease;
+}
+.cell:hover {
+    background: var(--hover);
+}
+.cell:hover .glyph {
+    transform: scale(1.12);
+}
+.cell:active {
+    transform: scale(0.86);
+}
+/* A picture with the system's own emoji under it until the picture is in. */
+.glyph {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    flex-shrink: 0;
+    transition: transform 140ms ease;
+}
+.glyph .native {
+    font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+    font-size: 1.3rem;
+    line-height: 1;
+    transition: opacity 160ms ease;
+}
+.glyph img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 160ms ease;
+}
+.glyph.loaded img {
+    opacity: 1;
+}
+.glyph.loaded .native {
+    opacity: 0;
+}
+.cell.holding {
+    background: rgba(255, 255, 255, 0.14);
+    transform: scale(0.92);
+}
+
+.hint {
+    font-size: 0.68rem;
+    color: var(--faint);
+    padding: 0 0.35rem;
+}
+
+/* What shows under the quick row; clipped while its height animates. */
+.panel {
+    overflow: hidden;
+}
+
+/* The full picker. */
+.picker {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    overflow: hidden;
+}
+.search {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.1rem;
+    padding: 0 0.7rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--faint);
+}
+.search svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex-shrink: 0;
+}
+.search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 0.8rem;
+}
+.search input::placeholder {
+    color: var(--faint);
+}
+.tabs {
+    display: flex;
+    gap: 0.1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.tab {
+    flex-shrink: 0;
+    width: 2rem;
+    height: 1.9rem;
+    border-radius: 0.6rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    color: var(--muted);
+    filter: grayscale(1);
+    opacity: 0.6;
+    transition:
+        opacity 140ms ease,
+        filter 140ms ease,
+        background-color 140ms ease;
+}
+.tab img,
+.tab svg {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+.tab:hover,
+.tab.active {
+    opacity: 1;
+    filter: none;
+    background: var(--hover);
+}
+.scroller {
+    height: 15rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    margin: 0 -0.2rem;
+    padding: 0 0.2rem;
+    mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 0.6rem,
+        #000 calc(100% - 0.6rem),
+        transparent
+    );
+}
+.section-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.55rem 0.25rem 0.3rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--faint);
+    background: linear-gradient(var(--glass-strong) 70%, transparent);
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    justify-items: center;
+}
+.empty {
+    padding: 1.5rem 0.5rem;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--faint);
+}
+
+/* Settings: where the overlay sits, and how big. */
+.settings {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.25rem 0.35rem 0.35rem;
+}
+.setting-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+}
+.screen {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 21 / 8;
+    border-radius: 0.6rem;
+    background:
+        radial-gradient(ellipse at 50% 60%, rgba(255, 255, 255, 0.08), transparent 70%),
+        rgba(255, 255, 255, 0.04);
+    box-shadow: 0 0 0 1px var(--hairline) inset;
+}
+.corner {
+    position: absolute;
+    width: 3.4rem;
+    height: 1.8rem;
+    border-radius: 0.4rem;
+    background: rgba(255, 255, 255, 0.1);
+    transition:
+        background-color 160ms ease,
+        transform 160ms ease;
+}
+.corner:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+.corner.on {
+    background: #fff;
+    box-shadow: 0 0 0.75rem rgba(255, 255, 255, 0.35);
+}
+.corner[data-corner='top-left'] {
+    top: 0.4rem;
+    left: 0.4rem;
+}
+.corner[data-corner='top-right'] {
+    top: 0.4rem;
+    right: 0.4rem;
+}
+.corner[data-corner='bottom-left'] {
+    bottom: 0.4rem;
+    left: 0.4rem;
+}
+.corner[data-corner='bottom-right'] {
+    bottom: 0.4rem;
+    right: 0.4rem;
+}
+.segmented {
+    display: flex;
+    padding: 0.2rem;
+    gap: 0.15rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+}
+.segmented button {
+    flex: 1;
+    min-width: 2.6rem;
+    height: 1.75rem;
+    padding: 0 0.7rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    transition:
+        background-color 160ms ease,
+        color 160ms ease;
+}
+.segmented button:hover {
+    color: #fff;
+}
+.segmented button.on {
+    background: #fff;
+    color: #000;
+    font-weight: 500;
+}
+.settings-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}

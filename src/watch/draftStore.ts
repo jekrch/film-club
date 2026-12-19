@@ -225,6 +225,12 @@ export interface WatchPrefs {
     pureBlack: boolean;
     /** Show the club's tracks. */
     showClub: boolean;
+    /**
+     * Stage each arriving club reaction large, with a glow at the screen's
+     * edge, and keep the screen on while the club's reactions play: for a
+     * phone set down beside the viewer.
+     */
+    spotlight: boolean;
     /** Ask the browser to keep the screen on. */
     keepAwake: boolean;
     /** Announce arriving reactions to a screen reader. */
@@ -258,6 +264,7 @@ export const DEFAULT_PREFS: WatchPrefs = {
     stampAt: 'open',
     pureBlack: false,
     showClub: true,
+    spotlight: true,
     keepAwake: false,
     announce: false,
     favourites: DEFAULT_FAVOURITES,

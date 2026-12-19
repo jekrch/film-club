@@ -1,0 +1,119 @@
+{
+    "manifest_version": 3,
+    "name": "Criterion Club Watch-along",
+    "description": "Links a watch-along on criterionclub.org to the film playing in a streaming tab: the clock follows the film, and the club's reactions appear over it.",
+    "version": "0.4.0",
+    "minimum_chrome_version": "116",
+    "permissions": ["storage"],
+    "background": {
+        "service_worker": "background.js",
+        "scripts": ["background.js"]
+    },
+    "browser_specific_settings": {
+        "gecko": {
+            "id": "watch-along@criterionclub.org",
+            "strict_min_version": "121.0"
+        }
+    },
+    "host_permissions": [
+        "https://www.criterionclub.org/*",
+        "https://criterionclub.org/*",
+        "http://localhost:5173/*",
+        "http://localhost:4173/*",
+        "*://*.netflix.com/*",
+        "*://*.max.com/*",
+        "*://*.hbomax.com/*",
+        "*://*.hulu.com/*",
+        "*://*.disneyplus.com/*",
+        "*://*.primevideo.com/*",
+        "*://*.amazon.com/*",
+        "*://*.criterionchannel.com/*",
+        "*://*.vhx.tv/*",
+        "*://*.vimeo.com/*",
+        "*://*.mubi.com/*",
+        "*://*.kanopy.com/*",
+        "*://*.youtube.com/*",
+        "*://tv.apple.com/*",
+        "*://*.peacocktv.com/*",
+        "*://*.paramountplus.com/*",
+        "*://*.tubitv.com/*",
+        "*://*.plex.tv/*",
+        "*://*.hoopladigital.com/*",
+        "*://*.shudder.com/*",
+        "*://*.pluto.tv/*"
+    ],
+    "content_scripts": [
+        {
+            "matches": [
+                "https://www.criterionclub.org/*",
+                "https://criterionclub.org/*",
+                "http://localhost:5173/*",
+                "http://localhost:4173/*"
+            ],
+            "js": ["bridge.js"],
+            "run_at": "document_start"
+        },
+        {
+            "matches": [
+                "*://*.netflix.com/*",
+                "*://*.max.com/*",
+                "*://*.hbomax.com/*",
+                "*://*.hulu.com/*",
+                "*://*.disneyplus.com/*",
+                "*://*.primevideo.com/*",
+                "*://*.amazon.com/*",
+                "*://*.criterionchannel.com/*",
+                "*://*.vhx.tv/*",
+                "*://*.vimeo.com/*",
+                "*://*.mubi.com/*",
+                "*://*.kanopy.com/*",
+                "*://*.youtube.com/*",
+                "*://tv.apple.com/*",
+                "*://*.peacocktv.com/*",
+                "*://*.paramountplus.com/*",
+                "*://*.tubitv.com/*",
+                "*://*.plex.tv/*",
+                "*://*.hoopladigital.com/*",
+                "*://*.shudder.com/*",
+                "*://*.pluto.tv/*"
+            ],
+            "js": ["video.js"],
+            "all_frames": true,
+            "run_at": "document_idle"
+        },
+        {
+            "matches": ["*://*.netflix.com/*"],
+            "js": ["netflix-seek.js"],
+            "run_at": "document_idle",
+            "world": "MAIN"
+        }
+    ],
+    "web_accessible_resources": [
+        {
+            "resources": ["overlay.html", "overlay.css", "overlay.js"],
+            "matches": [
+                "*://*.netflix.com/*",
+                "*://*.max.com/*",
+                "*://*.hbomax.com/*",
+                "*://*.hulu.com/*",
+                "*://*.disneyplus.com/*",
+                "*://*.primevideo.com/*",
+                "*://*.amazon.com/*",
+                "*://*.criterionchannel.com/*",
+                "*://*.vhx.tv/*",
+                "*://*.vimeo.com/*",
+                "*://*.mubi.com/*",
+                "*://*.kanopy.com/*",
+                "*://*.youtube.com/*",
+                "*://tv.apple.com/*",
+                "*://*.peacocktv.com/*",
+                "*://*.paramountplus.com/*",
+                "*://*.tubitv.com/*",
+                "*://*.plex.tv/*",
+                "*://*.hoopladigital.com/*",
+                "*://*.shudder.com/*",
+                "*://*.pluto.tv/*"
+            ]
+        }
+    ]
+}

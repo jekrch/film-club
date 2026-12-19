@@ -3,6 +3,7 @@ import { Film, filmData as allFilmsData } from '../types/film'; // Ensure filmDa
 import { teamMembers } from '../types/team';
 import {
     getAllFilmCreditsForPerson,
+    getFilmWatchUrl,
     isPodFilm,
     isUpcomingPod,
     parseWatchDate,
@@ -43,15 +44,6 @@ export interface UseFilmDetailsReturn {
     closeCreditsModal: () => void;
     personAllFilmographies: Record<string, PersonCredit[]>;
 }
-
-const getCriterionChannelUrl = (title: string): string => {
-    const baseUrl = 'https://www.criterionchannel.com/videos/';
-    const slug = title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-    return `${baseUrl}${slug}`;
-};
 
 export const useFilmDetails = (imdbId?: string): UseFilmDetailsReturn => {
     const [film, setFilm] = useState<Film | null>(null);
@@ -102,19 +94,13 @@ export const useFilmDetails = (imdbId?: string): UseFilmDetailsReturn => {
 
         setFilm(foundFilm);
 
-        // Watch URL logic (simplified, no async check in this basic hook version)
-        // A popcorn- or holiday-pod film was never a Criterion selection, so
-        // guessing a criterionchannel.com slug for it would only produce a dead link.
-        const isPod = foundFilm.popcornPod || foundFilm.holidayPod;
-        if (foundFilm.noStreaming || (isPod && !foundFilm.streamUrl?.length)) {
+        const url = getFilmWatchUrl(foundFilm);
+        if (url) {
+            setWatchUrl(url);
+            setLinkCheckStatus('valid');
+        } else if (foundFilm.noStreaming || isPodFilm(foundFilm)) {
             setWatchUrl(null);
             setLinkCheckStatus('not_found');
-        } else if (foundFilm.streamUrl?.length) {
-            setWatchUrl(foundFilm.streamUrl);
-            setLinkCheckStatus('valid');
-        } else if (foundFilm.title) {
-            setWatchUrl(getCriterionChannelUrl(foundFilm.title));
-            setLinkCheckStatus('valid');
         } else {
             setLinkCheckStatus('idle');
         }
