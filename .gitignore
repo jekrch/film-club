@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+# zips made by scripts/package_extension.py
+dist-extension/
 # wrangler's local state for the editing worker
 .wrangler/
 # The worker's secrets for `wrangler dev` — the same four values that are

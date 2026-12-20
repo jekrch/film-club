@@ -57,6 +57,16 @@ Add-on**, and choose `manifest.json`. A temporary add-on is removed when
 Firefox restarts. To keep it installed, it has to be signed through
 addons.mozilla.org as an unlisted add-on.
 
+## Releasing
+
+Bump `version` in `manifest.json` and the version above, commit, then:
+
+    bun run package:extension -- --tag
+
+That writes `dist-extension/criterion-club-watch-along-<version>.zip` for the
+stores and tags the commit `extension-v<version>` (push the tag yourself).
+The zip's manifest leaves out the `localhost` entries; `--dev` keeps them.
+
 ## Use
 
 1. Start the film in a tab on a supported site.
