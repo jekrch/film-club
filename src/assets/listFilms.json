@@ -2084,7 +2084,36 @@
         "tmdbId": 17761
       }
     ],
-    "tmdbVersion": 4
+    "tmdbVersion": 4,
+    "streamOffers": [
+      {
+        "url": "https://watch.plex.tv/movie/its-a-wonderful-life-1946?catalog=1&autoplay=1",
+        "kind": "free"
+      },
+      {
+        "url": "https://www.hoopladigital.com/title/15280997",
+        "kind": "library"
+      },
+      {
+        "url": "https://www.amazon.com/gp/video/detail/amzn1.dv.gti.53869d95-56d0-49ff-87eb-73f5ea25488e?autoplay=0",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.peacocktv.com/watch/asset/movies/its-a-wonderful-life/e42835e4-2706-315a-9e5f-7ed82a64fee1",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://www.paramountplus.com/movies/its-a-wonderful-life/ALVE01M4RCBX0EE61VP6RT7WD3789M",
+        "kind": "subscription"
+      },
+      {
+        "url": "https://tv.apple.com/us/movie/its-a-wonderful-life/umc.cmc.uxp25jw31biuga9xrrskxqrr?playableId=tvs.sbd.9001%3A297250466",
+        "kind": "rent",
+        "price": "$3.99"
+      }
+    ],
+    "streamCheckedAt": "2026-12-21",
+    "streamVersion": 2
   },
   "tt0038854": {
     "imdbID": "tt0038854",

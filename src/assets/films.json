@@ -8672,8 +8672,10 @@
         },
         {
           "user": "gabe",
-          "score": null,
-          "blurb": null
+          "score": 7,
+          "blurb": "That was so embarrassing, thank you for including me.",
+          "scoreAddedAt": "2026-12-21T02:53:43Z",
+          "blurbAddedAt": "2026-12-21T02:53:43Z"
         },
         {
           "user": "jacob",
