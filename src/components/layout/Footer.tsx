@@ -76,7 +76,7 @@ const Footer = () => {
                             rel="noopener noreferrer"
                             className="hover:text-slate-400 transition-colors duration-200"
                         >
-                            v1.1
+                            v1.2
                         </a>
                     </p>
                 </div>

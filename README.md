@@ -3,7 +3,7 @@
 [![criterionclub.org](https://img.shields.io/website?url=https%3A%2F%2Fcriterionclub.org&label=criterionclub.org)](https://criterionclub.org)
 [![Deploy](https://github.com/jekrch/film-club/actions/workflows/deploy.yml/badge.svg)](https://github.com/jekrch/film-club/actions/workflows/deploy.yml)
 [![Tests](https://github.com/jekrch/film-club/actions/workflows/run-tests-on-commit.yml/badge.svg)](https://github.com/jekrch/film-club/actions/workflows/run-tests-on-commit.yml)
-[![Version](https://img.shields.io/badge/version-1.1-blue)](https://github.com/jekrch/film-club/releases)
+[![Version](https://img.shields.io/badge/version-1.2-blue)](https://github.com/jekrch/film-club/releases)
 
 The website of the Criterion Club, a group of friends who watch films from the Criterion Channel and discuss them over Zoom. It catalogs every film the club has watched, with each member's ratings and reviews, member profiles, personal lists and watch logs, and club statistics.
 

@@ -14,7 +14,9 @@ import classNames from 'classnames';
 import { Cross as Hamburger } from 'hamburger-react';
 import NavAuthControl from '../../auth/NavAuthControl';
 import { PillarMark } from './CorinthianPillar';
+import { StringLights } from './ChristmasDecor';
 import SearchPalette from '../search/SearchPalette';
+import { isChristmasSeason } from '../../utils/season';
 import { isApplePlatform, useSearchHotkey } from '../../hooks/useSearchHotkey';
 
 const links = [
@@ -189,6 +191,8 @@ const Navbar = () => {
     const { pathname } = useLocation();
     useEffect(() => setIsSearchOpen(false), [pathname]);
 
+    const isChristmas = isChristmasSeason();
+
     const desktopRow = useRef<HTMLDivElement>(null);
 
     return (
@@ -204,7 +208,10 @@ const Navbar = () => {
                             className="group flex items-center text-slate-300 hover:text-slate-100 transition-colors duration-200"
                         >
                             <span className="text-xl font-bold tracking-tight">Criterion Club</span>
-                            <PillarMark className="ml-3 h-[1.22em] w-auto opacity-60 transition-opacity duration-200 group-hover:opacity-100" />
+                            <PillarMark
+                                snowy={isChristmas}
+                                className="ml-3 h-[1.22em] w-auto opacity-60 transition-opacity duration-200 group-hover:opacity-100"
+                            />
                         </Link>
                     </div>
                     {/* Desktop menu. The sign-in control sits past the links with more
@@ -296,6 +303,8 @@ const Navbar = () => {
                     </div>
                 </div>
             </motion.div>
+
+            {isChristmas && <StringLights />}
 
             <SearchPalette isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
         </nav>

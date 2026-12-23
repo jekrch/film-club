@@ -155,10 +155,21 @@ const MARK_SHAFT_BARS = ((): Array<[number, number]> => {
     ]);
 })();
 
-export const PillarMark: React.FC<{ className?: string }> = ({ className = '' }) => (
+// Snow settled along the cornice, drooping over its front edge. It rises above
+// the mark's viewBox, which is why a snowy mark lets its overflow show.
+const SNOW_CAP =
+    'M 1.5 2 C 1 -1 5 -2.5 9 -2.6 C 14 -5.4 20 -5 25 -4.4 C 31 -5.6 37 -4.4 41 -2.8 ' +
+    'C 46 -2.6 49 -0.8 48.5 2 C 48 4.2 45 4.2 44 2.8 C 42 5.6 38 5.4 37 2.8 ' +
+    'C 34 4 31 3.6 29.5 2.6 C 28 6 23.5 6 22 2.8 C 19 4 16 3.6 14.5 2.6 ' +
+    'C 13 5 9 5 8 2.8 C 6 4.2 2 4.4 1.5 2 Z';
+
+export const PillarMark: React.FC<{ className?: string; snowy?: boolean }> = ({
+    className = '',
+    snowy = false,
+}) => (
     <svg
         viewBox={`${MARK_INK.x} ${MARK_INK.y} ${MARK_INK.w} ${MARK_INK.h}`}
-        className={className}
+        className={`${className} ${snowy ? 'overflow-visible' : ''}`}
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
@@ -175,6 +186,7 @@ export const PillarMark: React.FC<{ className?: string }> = ({ className = '' })
                 />
             ))}
         </g>
+        {snowy && <path d={SNOW_CAP} fill="white" />}
     </svg>
 );
 
