@@ -5,6 +5,7 @@ Store or addons.mozilla.org.
     python3 scripts/package_extension.py          # dist-extension/criterion-club-watch-along-<version>.zip
     python3 scripts/package_extension.py --dev    # keep the localhost entries
     python3 scripts/package_extension.py --tag    # also tag the commit extension-v<version>
+    python3 scripts/package_extension.py --tag --release   # and publish it on GitHub
 
 The zip holds the extension's files with `manifest.json` at its root, leaving
 out the README and dotfiles. Unless `--dev`, the packaged manifest drops the
@@ -16,6 +17,13 @@ and that the README's "current version" matches the manifest's.
 
 `--tag` makes a local annotated tag and refuses if `extension/` has
 uncommitted changes or the tag already exists. It doesn't push.
+
+`--release` pushes the tag and makes a GitHub release for it with the zip
+attached: the site's install link (`EXTENSION_URL` in
+`src/components/watch/WatchMenu.tsx`) downloads that zip. The release is
+never marked latest, so it doesn't displace the site's own releases. Run it
+before pushing the version bump to `main`, which deploys the site with a link
+to the new version's zip.
 
 The zip is the same bytes for the same files: entries are sorted and carry a
 fixed timestamp.
@@ -111,11 +119,48 @@ def tag(version: str) -> str:
     return name
 
 
+def release(version: str, zip_path: Path) -> str:
+    name = f"extension-v{version}"
+    if not git("tag", "--list", name):
+        fail(f"tag {name} doesn't exist: run with --tag")
+    repo = git("remote", "get-url", "origin")
+    repo = re.sub(r"^(https://github\.com/|git@github\.com:)|\.git$", "", repo)
+
+    def gh(*args: str) -> str:
+        result = subprocess.run(["gh", *args], cwd=ROOT, capture_output=True, text=True)
+        if result.returncode:
+            fail(f"gh {args[0]} failed: {result.stderr.strip() or result.stdout.strip()}")
+        return result.stdout.strip()
+
+    existing = subprocess.run(
+        ["gh", "api", f"repos/{repo}/releases/tags/{name}"], cwd=ROOT, capture_output=True
+    )
+    if existing.returncode == 0:
+        fail(f"{name} already has a release: bump the version in manifest.json")
+    git("push", "origin", name)
+    gh(
+        "api", f"repos/{repo}/releases", "-X", "POST",
+        "-f", f"tag_name={name}",
+        "-f", f"name=Watch-along extension {version}",
+        "-f", "make_latest=false",
+        "-f", "body=The watch-along browser extension. Unzip it, then in "
+        "chrome://extensions turn on Developer mode, press Load unpacked and "
+        "choose the unzipped folder.",
+    )
+    gh("release", "upload", name, str(zip_path))
+    return f"https://github.com/{repo}/releases/tag/{name}"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Zip the browser extension for the stores.")
     parser.add_argument("--dev", action="store_true", help="keep the localhost entries")
     parser.add_argument("--tag", action="store_true", help="tag the commit extension-v<version>")
+    parser.add_argument(
+        "--release", action="store_true", help="push the tag and attach the zip to a GitHub release"
+    )
     args = parser.parse_args()
+    if args.release and args.dev:
+        fail("--release publishes the store zip: leave out --dev")
 
     manifest = json.loads((EXT / "manifest.json").read_text())
     version = manifest.get("version")
@@ -153,7 +198,11 @@ def main() -> None:
 
     if args.tag:
         name = tag(version)
-        print(f"tagged {name}: push it with  git push origin {name}")
+        if not args.release:
+            print(f"tagged {name}: push it with  git push origin {name}")
+
+    if args.release:
+        print(f"released {release(version, zip_path)}")
 
 
 if __name__ == "__main__":

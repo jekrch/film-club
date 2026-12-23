@@ -59,13 +59,16 @@ addons.mozilla.org as an unlisted add-on.
 
 ## Releasing
 
-Bump `version` in `manifest.json` and the version above, commit, then:
+Bump `version` in `manifest.json` and the version above, commit, then before
+pushing `main`:
 
-    bun run package:extension -- --tag
+    bun run package:extension -- --tag --release
 
-That writes `dist-extension/criterion-club-watch-along-<version>.zip` for the
-stores and tags the commit `extension-v<version>` (push the tag yourself).
-The zip's manifest leaves out the `localhost` entries; `--dev` keeps them.
+That writes `dist-extension/criterion-club-watch-along-<version>.zip`, tags
+the commit `extension-v<version>`, pushes the tag and attaches the zip to a
+GitHub release (never marked latest). The site's install link downloads that
+zip, and it follows the manifest's version, so push `main` only once the
+release is up. The zip's manifest leaves out the `localhost` entries.
 
 ## Use
 

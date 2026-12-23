@@ -21,6 +21,7 @@ import {
     type SourceKind,
     type TrackSource,
 } from '../../types/watchAlong';
+import { version as EXTENSION_VERSION } from '../../../extension/manifest.json';
 
 interface WatchMenuProps {
     session: WatchSession;
@@ -34,8 +35,12 @@ interface WatchMenuProps {
     onOpenStream: () => void;
 }
 
-/** Where members get the extension: its folder in the club's repository. */
-const EXTENSION_URL = 'https://github.com/jekrch/film-club/tree/main/extension';
+/**
+ * Where members get the extension: the zip on its GitHub release, made by
+ * `scripts/package_extension.py`. Follows the manifest's version, so a bump
+ * needs its release up before the site deploys (see the extension's README).
+ */
+const EXTENSION_URL = `https://github.com/jekrch/film-club/releases/download/extension-v${EXTENSION_VERSION}/criterion-club-watch-along-${EXTENSION_VERSION}.zip`;
 
 /** A mouse and a keyboard: somewhere the extension could run. Not a phone. */
 const onDesktop = (): boolean =>
@@ -126,9 +131,9 @@ const ExtensionStatus = ({
                                 rel="noreferrer"
                                 className="text-white underline decoration-white/30 underline-offset-2"
                             >
-                                extension folder
+                                extension
                             </a>{' '}
-                            and unzip it if it came zipped.
+                            and unzip it.
                         </li>
                         <li>
                             In Chrome or Edge, open{' '}
@@ -137,7 +142,7 @@ const ExtensionStatus = ({
                         </li>
                         <li>
                             Press <span className="text-white/85">Load unpacked</span> and choose
-                            the folder.
+                            the unzipped folder.
                         </li>
                         <li>Reload this page.</li>
                     </ol>
