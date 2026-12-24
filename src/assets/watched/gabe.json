@@ -1,18 +1,5 @@
 [
   {
-    "imdbID": "tt0060345",
-    "watchDate": "2026-12-24",
-    "score": null,
-    "scoreQualifier": null,
-    "blurb": null,
-    "image": null,
-    "posterImage": null,
-    "trailerKey": null,
-    "hideTrailer": false,
-    "streamUrl": null,
-    "updatedAt": "2026-12-24T12:52:16Z"
-  },
-  {
     "imdbID": "tt0058536",
     "watchDate": "2026-12-23",
     "score": 7,
@@ -24,6 +11,19 @@
     "hideTrailer": false,
     "streamUrl": null,
     "updatedAt": "2026-12-24T12:51:59Z"
+  },
+  {
+    "imdbID": "tt0060345",
+    "watchDate": "2026-12-23",
+    "score": 8.5,
+    "scoreQualifier": null,
+    "blurb": "These mid '60s TV specials were so simple and so well composed (even with the recycled shots)!",
+    "image": null,
+    "posterImage": null,
+    "trailerKey": null,
+    "hideTrailer": false,
+    "streamUrl": null,
+    "updatedAt": "2026-12-24T12:54:44Z"
   },
   {
     "imdbID": "tt0038650",
