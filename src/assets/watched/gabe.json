@@ -1,5 +1,18 @@
 [
   {
+    "imdbID": "tt0058536",
+    "watchDate": "2026-12-24",
+    "score": null,
+    "scoreQualifier": null,
+    "blurb": null,
+    "image": null,
+    "posterImage": null,
+    "trailerKey": null,
+    "hideTrailer": false,
+    "streamUrl": null,
+    "updatedAt": "2026-12-24T12:51:12Z"
+  },
+  {
     "imdbID": "tt0038650",
     "watchDate": "2026-12-20",
     "score": 9,
