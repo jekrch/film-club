@@ -1940,6 +1940,10 @@ export default {
             if (err instanceof HttpError) {
                 return json({ error: err.message }, err.status, cors);
             }
+            // A path segment that isn't valid percent-encoding
+            if (err instanceof URIError) {
+                return json({ error: 'Malformed URL.' }, 400, cors);
+            }
             // Anything else is a bug. Log it for `wrangler tail` and tell the
             // browser nothing that could leak repo, token, or path detail.
             console.error('Unhandled worker error:', err);

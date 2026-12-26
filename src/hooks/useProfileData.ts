@@ -114,7 +114,12 @@ export const useProfileData = (memberNameParam?: string): UseProfileDataReturn =
             return;
         }
 
-        const decodedMemberName = decodeURIComponent(memberNameParam);
+        let decodedMemberName = memberNameParam;
+        try {
+            decodedMemberName = decodeURIComponent(memberNameParam);
+        } catch {
+            // Not valid encoding, so look it up as written
+        }
         const foundMember = allTeamMembersData.find((m) => m.name === decodedMemberName);
 
         if (!foundMember) {

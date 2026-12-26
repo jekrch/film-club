@@ -2,13 +2,13 @@
 
 The Cloudflare Worker behind on-site editing. Members sign in with Google, edit
 their scores, reviews, lists, and the club's films themselves in the app, and
-this worker commits the result to `jekrch/film-club`. Design and rationale live in §8 of
-`docs/film-lists-plan.md`; this file is the operational half.
+this worker commits the result to `jekrch/film-club`.
 
 The site stays fully static. Nothing on a normal page load talks to the worker —
 it is involved only while someone is editing.
 
-It handles the writes, and the two reads that need a secret behind them. The
+It handles the writes, and the few reads that need a secret or private storage
+behind them. The
 editors read the files themselves from the copies each deploy publishes under
 `/data/` on the site, which needs no worker and no token; see
 [The four reads that used to be here](#the-four-reads-that-used-to-be-here).
@@ -18,7 +18,7 @@ editors read the files themselves from the copies each deploy publishes under
 ```
 browser  ──ID token──▶  worker  ──verify (Google JWKS)
                                ──resolve email → club member
-                               ──validate payload (§8.3)
+                               ──validate payload
                                ──▶ GitHub Contents API: commit to main
                                      ├─ overrides.json  (scores, reviews)
                                      ├─ lists.json      (member lists)
@@ -39,9 +39,9 @@ browser  ──ID token──▶  worker  ──verify (Google JWKS)
 
 **One writer per file.** CI owns `films.json` and `listFilms.json`; the worker
 owns `overrides.json`, `lists.json`, the watch logs under `watched/`, `club.json`,
-`trophies.json`, `responses.json`, and the uploaded pictures under
-`public/images/members/`, and
-never writes the other two. (CI _reads_ `club.json` — the banner films a member names are cached like
+`trophies.json`, `responses.json`, the tracks under `watchalongs/`,
+`customReactions.json`, and the uploaded pictures under `public/images/members/`
+and `public/images/reactions/`, and never writes the other two. (CI _reads_ `club.json` — the banner films a member names are cached like
 list films — but has never written it.) That is what removes merging from the problem — only a
 precedence rule remains, applied once, at build time.
 
@@ -60,7 +60,7 @@ the sign-in redirect below.
 | `PUT`    | `/api/films/:imdbId`                    | Set a film's club record — or add the film (see below) |
 | `DELETE` | `/api/films/:imdbId`                    | Revert those fields, or withdraw a film not yet built  |
 | `PUT`    | `/api/films/:imdbId/rating`             | Field-level merge of score / qualifier / blurb         |
-| `DELETE` | `/api/films/:imdbId/rating`             | Drop the override, hand the row back to the sheet      |
+| `DELETE` | `/api/films/:imdbId/rating`             | Drop the override (merged values stay in `films.json`) |
 | `PUT`    | `/api/films/:imdbId/trophies/:id`       | Award a trophy to a member, or edit one                |
 | `DELETE` | `/api/films/:imdbId/trophies/:id`       | Withdraw it (the member who gave it, or an admin)      |
 | `PUT`    | `/api/lists/:id`                        | Create or replace one list (see below)                 |
@@ -157,9 +157,10 @@ overlay onto whatever the site hands back. Each entry clears itself the moment
 a fetch agrees with it, so a read is never worse than the last deploy and never
 stale for longer than the round trip it is covering.
 
-The two `GET`s that remain are the two that cannot move: `/api/session` checks a
-token against `MEMBER_EMAILS`, and `/api/films/search` exists precisely to keep
-the OMDB key off the client.
+The `GET`s the site still uses are the ones that cannot move: `/api/session`
+checks a token against `MEMBER_EMAILS`, `/api/films/search` exists precisely to
+keep the OMDB key off the client, and `/api/watch-drafts` and `/api/watch-prefs`
+read a member's private data from KV.
 
 **`PUT /api/lists/:id`** treats the path id as a lookup key. If no list has it,
 one is created and the worker assigns the permanent id itself —
@@ -182,9 +183,8 @@ list's: unmatched ids create, the worker assigns the permanent one
 never changes afterwards, so an award can be renamed in place. Use
 `/api/films/:imdbId/trophies/new` when awarding.
 
-The sheet's `trophyNotes` column is a different field and stays the sheet's:
-this worker never writes it, the sync never writes `trophies.json`, and the site
-reads both into one shelf (`src/utils/trophyUtils.ts`). Nothing migrates the old
+`trophyNotes` in `films.json` is a different field, imported from the club's old
+Google Sheet: this worker never writes it, and the site reads both into one shelf (`src/utils/trophyUtils.ts`). Nothing migrates the old
 prose — it is the club's own record of what it wrote.
 
 **`PUT /api/watched/:imdbId`** is the personal counterpart to a club rating,
@@ -209,7 +209,8 @@ separate `hideTrailer` flag means "play none", so hiding a trailer doesn't
 discard the link the member found.
 
 **`PUT /api/profile`** edits the caller's own `club.json` record — `title`,
-`bio`, `url`, `image`, and `interview` — and nothing else. A merge like the
+`bio`, `url`, `image`, `interview`, `teamName`, `backdropMode`, and
+`backdropFilms` — and nothing else. A merge like the
 others, so saving a bio leaves the interview alone; `interview` is the exception
 _within_ a field, arriving as the whole array or not at all.
 
@@ -221,8 +222,8 @@ per member. The worker also cannot _create_ a member: an owner with no record is
 a 404, the same way a rating for an unknown film is.
 
 `image` is the one field on the site that accepts a repo path
-(`/images/andy.jpg`) as well as an `https` URL, because that is how all six
-profiles are already stored. `//host/x` and anything containing `..` are
+(`/images/andy.jpg`) as well as an `https` URL, because that is how every
+profile is already stored. `//host/x` and anything containing `..` are
 refused — the first is another origin wearing a path's clothes.
 
 `backdropMode` and `backdropFilms` decide what the collage behind a profile's
@@ -275,8 +276,8 @@ review on the member's row in `films.json`, or the list in `lists.json`. Taking 
 or a list, its owner has since removed. The site simply stops drawing that
 thread.
 
-`:key` is one of `like`, `love`, `laugh`, `wow`, `sad`, `clap`, `fire`,
-`mind-blown`, `hmm`, `yikes`, `on-my-list`, `snooze`, and nothing else. The site
+`:key` is one of `REACTION_KEYS` in `src/validate.ts` (`like`, `love`, `laugh`,
+`mind-blown` and so on), and nothing else. The site
 maps each to an emoji (`src/components/responses/reactions.ts`), and a key
 it had no emoji for would render as nothing. Who reacted, and who wrote a comment, come from the
 token. Neither route takes an `owner`, admin or not. Reacting twice, and taking
@@ -303,7 +304,7 @@ fails), and `writeCache.ts` keeps it in place across a reload until the deploy
 lands.
 
 **Watch-alongs** are a member's timecoded reactions to a film, recorded while
-they watch it (`docs/watch-along-plan.md`). Three stores, in the order a session
+they watch it. Three stores, in the order a session
 uses them:
 
 - **The browser** keeps the draft on every tap. Nothing here is involved.
@@ -337,7 +338,7 @@ is sent as is so its animation survives. 60 per member. Removing one takes it
 out of the library and leaves the file, so tracks that used it still draw it.
 
 **`PUT /api/films/:imdbId/rating`** is a merge, not a replace: a body carrying
-only `blurb` leaves the score alone. An absent field means "whatever the sheet
+only `blurb` leaves the score alone. An absent field means "whatever `films.json`
 says stands"; an explicit `null` means "deliberately blank". Both saves that
 change nothing and deletes of nothing skip the commit, so no-op edits don't cost
 a Pages build.
@@ -365,8 +366,8 @@ whether this added the film or edited one.
 **`DELETE /api/films/:imdbId`** is two things, because a member sees one action.
 Before CI builds the film, the submission _is_ the film and this removes it —
 restricted to whoever added it, or an admin. After CI builds it the entry is in
-`films.json`, which no worker may write, so the revert hands the four fields back
-to the sheet and leaves the film. `withdrawn` in the response says which
+`films.json`, which no worker may write, so the revert drops the four overrides
+and leaves the film, along with any values already merged into its entry. `withdrawn` in the response says which
 happened.
 
 ## Configuration
@@ -388,7 +389,7 @@ entire authorization model: an email that isn't in it gets a 403.
 ### One-time setup outside the codebase
 
 1. **Google Cloud console** → OAuth consent screen (External; Testing is fine for
-   six users) → Credentials → OAuth client ID → _Web application_. Add
+   the club's few members) → Credentials → OAuth client ID → _Web application_. Add
    authorized **JavaScript origins**:
     - `https://www.criterionclub.org`
     - `https://criterionclub.org`
@@ -415,7 +416,7 @@ entire authorization model: an email that isn't in it gets a 403.
 
 ## Proving it end to end
 
-The step-7 milestone is one real rating write, before any editor UI exists.
+The simplest full check is one real rating write, made without the editor UI.
 
 ```sh
 # 1. Sign in on the site (or https://developers.google.com/oauthplayground with
@@ -450,7 +451,6 @@ Worth testing the boundary too — these should all fail:
   film added on the site counts, from the moment the submission commits)
 - `PUT /api/films/tt9999999` with a body OMDb can't resolve → 404
 - `PUT /api/films/:imdbId` with `{"selector":"Werner"}` → 400 (not a member)
-  (the worker cannot create films; that stays the sheet's job)
 - `PUT /api/watched/tt0078748` with `{"watchDate":"2099-01-01"}` → 400, and with
   `{"watchDate":"2026-02-31"}` → 400 (the log is ordered by that field)
 - `PUT /api/watched/tt0078748` with `{}` → 400 (nothing the worker understands)

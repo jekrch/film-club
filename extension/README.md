@@ -100,12 +100,12 @@ the second `content_scripts` entry and `web_accessible_resources` in
 Opening the film at a time: the page sends `open` with the film's URL and
 the time. The background opens the tab and keeps the jump in
 `chrome.storage.session` (so it survives the worker being stopped while the
-member signs in), keyed by the tab. When a video at least most of the film's
-runtime long (at most 20 minutes) plays in that tab, it's moved to the time,
+member signs in), keyed by the tab. When a video long enough to be the film
+(70% of its runtime, or 20 minutes, whichever is shorter) plays in that tab, it's moved to the time,
 then linked, and the page hears `opened`. Only sites listed under
 `content_scripts` can be opened.
 
 The page side is `src/watch/streamLink.ts`. The overlay is the extension's own
 page in a frame, so a streaming site's content policy can't block the club's
-pictures. The background keeps no state: if the browser stops it, every end
+pictures. Apart from those pending jumps, the background keeps no state: if the browser stops it, every end
 reconnects and the watch-along page links again.

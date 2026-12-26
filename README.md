@@ -98,6 +98,9 @@ All club data is stored as JSON under `src/assets/`. Each file has a single writ
 | `lists.json`            | Worker     | Member film lists                                                      |
 | `watched/<member>.json` | Worker     | Personal watch logs                                                    |
 | `responses.json`        | Worker     | Reactions and comments                                                 |
+| `watchalongs/<member>/` | Worker     | Published watch-along tracks, one file per film                        |
+| `customReactions.json`  | Worker     | The club's uploaded reaction pictures                                  |
+| `persons.json`          | CI         | Cast and crew biographies and dates from TMDb                          |
 
 Profile pictures live in `public/images/`. Members without one get `default-avatar.png`.
 
@@ -109,12 +112,12 @@ Films, ratings, reviews, trophies, profiles, lists, and watch logs are all edite
 
 ## CI/CD
 
-| Workflow                    | File                      | Trigger                                 |
-| --------------------------- | ------------------------- | --------------------------------------- |
-| Deploy to GitHub Pages      | `deploy.yml`              | Push to `main` (except watch-log-only)  |
-| Publish watch logs          | `data-deploy.yml`         | Push to `main` changing only watch logs |
-| Sync Criterion Closet picks | `sync-closet-picks.yml`   | Mondays, or manually                    |
-| Run Frontend Tests          | `run-tests-on-commit.yml` | Push to `main`, pull requests           |
+| Workflow                    | File                      | Trigger                                |
+| --------------------------- | ------------------------- | -------------------------------------- |
+| Deploy to GitHub Pages      | `deploy.yml`              | Push to `main`, except watch logs only |
+| Publish watch logs          | `data-deploy.yml`         | Push to `main` changing watch logs     |
+| Sync Criterion Closet picks | `sync-closet-picks.yml`   | Mondays, or manually                   |
+| Run Frontend Tests          | `run-tests-on-commit.yml` | Push to `main`, pull requests          |
 
 Before building, **Deploy to GitHub Pages** runs the scripts in `.github/scripts/`:
 
@@ -123,7 +126,7 @@ Before building, **Deploy to GitHub Pages** runs the scripts in `.github/scripts
 3. `enrich_list_films.py` caches posters and titles for films the club hasn't watched.
 4. `fetch_closet_picks.py` looks up Criterion Closet picks for new films, and for every film when a new Closet visit is posted.
 
-Each step does nothing if nothing has changed.
+Each step does nothing if nothing has changed. In this table, watch logs include published watch-alongs.
 
 **Publish watch logs** publishes the generated data files without a full build, in about 30 seconds. If a newly logged film has Closet picks, it starts a full deploy.
 

@@ -37,6 +37,12 @@ describe('useProfileData', () => {
         expect(result.current.rankings).not.toBeNull();
     });
 
+    it('reports a malformed name as not found', () => {
+        const { result } = renderHook(() => useProfileData('100%'));
+        expect(result.current.member).toBeNull();
+        expect(result.current.error).toContain('not found');
+    });
+
     it('decodes URL-encoded member names', () => {
         const { result } = renderHook(() => useProfileData(encodeURIComponent(activeMemberName)));
         expect(result.current.member?.name).toBe(activeMemberName);
