@@ -743,8 +743,10 @@
         },
         {
           "user": "gabe",
-          "score": null,
-          "blurb": null
+          "score": 6.5,
+          "blurb": "This is a pretty horny movie.",
+          "scoreAddedAt": "2026-12-26T04:53:29Z",
+          "blurbAddedAt": "2026-12-26T04:53:29Z"
         },
         {
           "user": "jacob",
