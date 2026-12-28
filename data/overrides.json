@@ -445,6 +445,18 @@
           "updatedAt": "2026-12-26T04:53:34Z"
         }
       }
+    },
+    "tt0046345": {
+      "ratings": {
+        "gabe": {
+          "score": 7,
+          "blurb": "Listen up kids - if you need to pay the rent but you also want a new coat, then you've got to buckle down!\n\nCoastline of Sweden looks lovely.",
+          "scoreAddedAt": "2026-12-28T02:54:47Z",
+          "blurbAddedAt": "2026-12-28T02:54:47Z",
+          "updatedBy": "Gabe",
+          "updatedAt": "2026-12-28T02:54:47Z"
+        }
+      }
     }
   }
 }
