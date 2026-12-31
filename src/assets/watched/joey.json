@@ -13,19 +13,6 @@
     "updatedAt": "2026-12-31T07:01:42Z"
   },
   {
-    "imdbID": "tt31378509",
-    "watchDate": "2026-12-31",
-    "score": 7.5,
-    "scoreQualifier": null,
-    "blurb": "What Dune does well, it does flawlessly. I enjoyed leaning into that a lot.",
-    "image": null,
-    "posterImage": null,
-    "trailerKey": null,
-    "hideTrailer": false,
-    "streamUrl": null,
-    "updatedAt": "2026-12-31T06:59:59Z"
-  },
-  {
     "imdbID": "tt35514120",
     "watchDate": "2026-12-31",
     "score": 9,
@@ -37,5 +24,18 @@
     "hideTrailer": false,
     "streamUrl": null,
     "updatedAt": "2026-12-31T06:51:22Z"
+  },
+  {
+    "imdbID": "tt31378509",
+    "watchDate": "2026-12-29",
+    "score": 7.5,
+    "scoreQualifier": null,
+    "blurb": "What Dune does well, it does flawlessly. I enjoyed leaning into that a lot.",
+    "image": null,
+    "posterImage": null,
+    "trailerKey": null,
+    "hideTrailer": false,
+    "streamUrl": null,
+    "updatedAt": "2026-12-31T07:02:13Z"
   }
 ]
