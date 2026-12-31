@@ -14,9 +14,9 @@ import classNames from 'classnames';
 import { Cross as Hamburger } from 'hamburger-react';
 import NavAuthControl from '../../auth/NavAuthControl';
 import { PillarMark } from './CorinthianPillar';
-import { StringLights } from './ChristmasDecor';
+import { StringLights } from './SeasonalDecor';
 import SearchPalette from '../search/SearchPalette';
-import { isChristmasSeason } from '../../utils/season';
+import { currentSeason } from '../../utils/season';
 import { isApplePlatform, useSearchHotkey } from '../../hooks/useSearchHotkey';
 
 const links = [
@@ -191,7 +191,7 @@ const Navbar = () => {
     const { pathname } = useLocation();
     useEffect(() => setIsSearchOpen(false), [pathname]);
 
-    const isChristmas = isChristmasSeason();
+    const season = currentSeason();
 
     const desktopRow = useRef<HTMLDivElement>(null);
 
@@ -209,7 +209,8 @@ const Navbar = () => {
                         >
                             <span className="text-xl font-bold tracking-tight">Criterion Club</span>
                             <PillarMark
-                                snowy={isChristmas}
+                                snowy={season !== null}
+                                confetti={season === 'newyear'}
                                 className="ml-3 h-[1.22em] w-auto opacity-60 transition-opacity duration-200 group-hover:opacity-100"
                             />
                         </Link>
@@ -304,7 +305,7 @@ const Navbar = () => {
                 </div>
             </motion.div>
 
-            {isChristmas && <StringLights />}
+            {season && <StringLights season={season} />}
 
             <SearchPalette isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
         </nav>

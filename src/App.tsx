@@ -3,13 +3,13 @@ import { HashRouter as Router, Routes, Route, Navigate, useLocation } from 'reac
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import CorinthianPillar from './components/layout/CorinthianPillar';
-import { Snowfall } from './components/layout/ChristmasDecor';
+import { Snowfall } from './components/layout/SeasonalDecor';
 import HomePage from './pages/HomePage';
 import FilmsPage from './pages/FilmsPage';
 import FilmDetailPage from './pages/FilmDetailPage';
 import NotFoundPage from './pages/NotFoundPage';
 import { lazyPage, preloadOnIntent, preloadWhenIdle, type LazyPage } from './utils/lazyPage';
-import { isChristmasSeason } from './utils/season';
+import { currentSeason } from './utils/season';
 import { ViewSettingsProvider } from './contexts/ViewSettingsContext';
 import { OverridesProvider } from './contexts/OverridesContext';
 import { TrophiesProvider } from './contexts/TrophiesContext';
@@ -76,6 +76,8 @@ function AppContent() {
     // architecture.
     const drawsOwnPillars = location.pathname === '/' || location.pathname === '/log';
 
+    const season = currentSeason();
+
     return (
         // `isolate` gives the shell its own stacking context, so the backdrop's
         // z-index of -1 lands just above this background and below everything
@@ -88,7 +90,7 @@ function AppContent() {
         // is 0 everywhere else.
         <div className="relative isolate flex flex-col min-h-screen bg-page font-se overflow-x-clip pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
             <div className="site-backdrop" aria-hidden="true" />
-            {isChristmasSeason() && <Snowfall />}
+            {season && <Snowfall season={season} />}
 
             {/* Background pillar wrapper - stretches to full document height */}
             {!drawsOwnPillars && (

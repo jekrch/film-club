@@ -163,10 +163,21 @@ const SNOW_CAP =
     'C 34 4 31 3.6 29.5 2.6 C 28 6 23.5 6 22 2.8 C 19 4 16 3.6 14.5 2.6 ' +
     'C 13 5 9 5 8 2.8 C 6 4.2 2 4.4 1.5 2 Z';
 
-export const PillarMark: React.FC<{ className?: string; snowy?: boolean }> = ({
-    className = '',
-    snowy = false,
-}) => (
+// New Year's confetti caught in the snow cap, as [x, y, rotation, colour]. Sized
+// to survive the nav, where the whole mark is about 25px tall.
+const CONFETTI: Array<[number, number, number, string]> = [
+    [8, -0.4, 25, '#d99a2b'],
+    [17.5, -2.6, -35, '#f2bd5c'],
+    [26, 1, 15, '#d99a2b'],
+    [34, -2.4, 50, '#94a3b8'],
+    [43, 0.2, -20, '#d99a2b'],
+];
+
+export const PillarMark: React.FC<{
+    className?: string;
+    snowy?: boolean;
+    confetti?: boolean;
+}> = ({ className = '', snowy = false, confetti = false }) => (
     <svg
         viewBox={`${MARK_INK.x} ${MARK_INK.y} ${MARK_INK.w} ${MARK_INK.h}`}
         className={`${className} ${snowy ? 'overflow-visible' : ''}`}
@@ -187,6 +198,18 @@ export const PillarMark: React.FC<{ className?: string; snowy?: boolean }> = ({
             ))}
         </g>
         {snowy && <path d={SNOW_CAP} fill="white" />}
+        {confetti &&
+            CONFETTI.map(([x, y, angle, fill]) => (
+                <rect
+                    key={x}
+                    x={x - 1.7}
+                    y={y - 0.8}
+                    width={3.4}
+                    height={1.6}
+                    fill={fill}
+                    transform={`rotate(${angle} ${x} ${y})`}
+                />
+            ))}
     </svg>
 );
 
