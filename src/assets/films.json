@@ -3774,6 +3774,13 @@
           "user": "joey",
           "score": 7,
           "blurb": null
+        },
+        {
+          "user": "greg",
+          "score": 7.7,
+          "blurb": "Score was fantastic and also I realized I knew little about the story despite being somebody I imagine everyone is familiar with by name.",
+          "scoreAddedAt": "2027-01-02T04:46:53Z",
+          "blurbAddedAt": "2027-01-02T04:46:53Z"
         }
       ],
       "trophyInfo": null,
