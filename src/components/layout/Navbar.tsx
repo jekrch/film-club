@@ -25,6 +25,7 @@ const links = [
     // Next to Films rather than at the end: the two are the same history read
     // two ways, one by film and one by date.
     { to: '/log', label: 'Log' },
+    { to: '/screenings', label: 'Screenings' },
     { to: '/about', label: 'About' },
     { to: '/almanac', label: 'Almanac' },
 ];
@@ -207,7 +208,9 @@ const Navbar = () => {
                             to="/"
                             className="group flex items-center text-slate-300 hover:text-slate-100 transition-colors duration-200"
                         >
-                            <span className="text-xl font-bold tracking-tight">Criterion Club</span>
+                            <span className="whitespace-nowrap text-xl font-bold tracking-tight">
+                                Criterion Club
+                            </span>
                             <PillarMark
                                 snowy={season !== null}
                                 confetti={season === 'newyear'}
@@ -218,7 +221,7 @@ const Navbar = () => {
                     {/* Desktop menu. The sign-in control sits past the links with more
               air than the links give each other, so it reads as a separate
               thing rather than a fifth destination. */}
-                    <div className="hidden md:flex ml-10 items-center gap-8">
+                    <div className="hidden lg:flex ml-10 items-center gap-8">
                         <div ref={desktopRow} className="relative flex items-baseline space-x-7">
                             {links.map((link) => (
                                 <NavLink
@@ -240,7 +243,7 @@ const Navbar = () => {
 
                     {/* Mobile menu button. hamburger-react supplies aria-expanded itself;
               `label` gives it its accessible name. */}
-                    <div className="md:hidden text-slate-300">
+                    <div className="lg:hidden text-slate-300">
                         <Hamburger
                             size={20}
                             toggled={isMenuOpen}
@@ -254,7 +257,7 @@ const Navbar = () => {
             {/* Mobile menu. A collapsed height doesn't take its links out of the tab
           order, so `inert` does that explicitly while closed. */}
             <motion.div
-                className="md:hidden overflow-hidden"
+                className="lg:hidden overflow-hidden"
                 inert={!isMenuOpen}
                 initial={false}
                 animate={{

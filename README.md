@@ -85,22 +85,24 @@ Without any configuration the site runs read-only, with sign-in and the editors 
 
 ## Data
 
-All club data is stored as JSON under `src/assets/`. Each file has a single writer, CI or the Worker, so edits never need merging.
+All club data is stored as JSON under `src/assets/`. Each file has a single writer, so edits never need merging.
 
-| File                    | Written by | Contents                                                               |
-| ----------------------- | ---------- | ---------------------------------------------------------------------- |
-| `films.json`            | CI         | Club films: OMDb and TMDb details plus watch dates, selectors, reviews |
-| `listFilms.json`        | CI         | Poster and title cache for films outside the club                      |
-| `closetPicks.json`      | CI         | Which Criterion Closet visits picked each film                         |
-| `overrides.json`        | Worker     | Member edits to ratings, reviews, and film details, merged at build    |
-| `club.json`             | Worker     | Member profiles                                                        |
-| `trophies.json`         | Worker     | Club awards                                                            |
-| `lists.json`            | Worker     | Member film lists                                                      |
-| `watched/<member>.json` | Worker     | Personal watch logs                                                    |
-| `responses.json`        | Worker     | Reactions and comments                                                 |
-| `watchalongs/<member>/` | Worker     | Published watch-along tracks, one file per film                        |
-| `customReactions.json`  | Worker     | The club's uploaded reaction pictures                                  |
-| `persons.json`          | CI         | Cast and crew biographies and dates from TMDb                          |
+| File                     | Written by | Contents                                                               |
+| ------------------------ | ---------- | ---------------------------------------------------------------------- |
+| `films.json`             | CI         | Club films: OMDb and TMDb details plus watch dates, selectors, reviews |
+| `listFilms.json`         | CI         | Poster and title cache for films outside the club                      |
+| `closetPicks.json`       | CI         | Which Criterion Closet visits picked each film                         |
+| `screenings.json`        | CI         | Upcoming screenings of our films at nearby theaters                    |
+| `screenings-manual.json` | By hand    | Screenings at theaters whose calendars can't be read                   |
+| `overrides.json`         | Worker     | Member edits to ratings, reviews, and film details, merged at build    |
+| `club.json`              | Worker     | Member profiles                                                        |
+| `trophies.json`          | Worker     | Club awards                                                            |
+| `lists.json`             | Worker     | Member film lists                                                      |
+| `watched/<member>.json`  | Worker     | Personal watch logs                                                    |
+| `responses.json`         | Worker     | Reactions and comments                                                 |
+| `watchalongs/<member>/`  | Worker     | Published watch-along tracks, one file per film                        |
+| `customReactions.json`   | Worker     | The club's uploaded reaction pictures                                  |
+| `persons.json`           | CI         | Cast and crew biographies and dates from TMDb                          |
 
 Profile pictures live in `public/images/`. Members without one get `default-avatar.png`.
 
@@ -112,12 +114,13 @@ Films, ratings, reviews, trophies, profiles, lists, and watch logs are all edite
 
 ## CI/CD
 
-| Workflow                    | File                      | Trigger                                |
-| --------------------------- | ------------------------- | -------------------------------------- |
-| Deploy to GitHub Pages      | `deploy.yml`              | Push to `main`, except watch logs only |
-| Publish watch logs          | `data-deploy.yml`         | Push to `main` changing watch logs     |
-| Sync Criterion Closet picks | `sync-closet-picks.yml`   | Mondays, or manually                   |
-| Run Frontend Tests          | `run-tests-on-commit.yml` | Push to `main`, pull requests          |
+| Workflow                    | File                      | Trigger                                                              |
+| --------------------------- | ------------------------- | -------------------------------------------------------------------- |
+| Deploy to GitHub Pages      | `deploy.yml`              | Push to `main`, except watch logs only                               |
+| Publish watch logs          | `data-deploy.yml`         | Push to `main` changing watch logs                                   |
+| Sync Criterion Closet picks | `sync-closet-picks.yml`   | Mondays, or manually                                                 |
+| Sync screenings             | `sync-screenings.yml`     | Daily, manually, or push to `main` changing `screenings-manual.json` |
+| Run Frontend Tests          | `run-tests-on-commit.yml` | Push to `main`, pull requests                                        |
 
 Before building, **Deploy to GitHub Pages** runs the scripts in `.github/scripts/`:
 
@@ -129,6 +132,24 @@ Before building, **Deploy to GitHub Pages** runs the scripts in `.github/scripts
 Each step does nothing if nothing has changed. In this table, watch logs include published watch-alongs.
 
 **Publish watch logs** publishes the generated data files without a full build, in about 30 seconds. If a newly logged film has Closet picks, it starts a full deploy.
+
+**Sync screenings** reads theater calendars in the Twin Cities, Los Angeles, and the Durham area, and publishes matches the same way. It fails, after publishing the rest, when a theater can't be read. The Trylon and the Carolina Theatre refuse automated requests, so add theirs to `src/assets/screenings-manual.json` (times are the theater's own; `url` and `note` are optional):
+
+```json
+{
+    "screenings": [
+        {
+            "imdbID": "tt0084787",
+            "venue": "trylon",
+            "start": "2027-02-05T19:00",
+            "url": "https://www.trylon.org/",
+            "note": "35mm"
+        }
+    ]
+}
+```
+
+Venue names are the keys of `VENUES` in `fetch_screenings.py`, which also lists every theater it reads. To add one on a ticketing system it already knows, such as Filmbot or Alamo Drafthouse, add entries to `VENUES` and `SOURCES`, and a photo in `public/images/venues/`.
 
 The deploy needs two repository secrets: `OMDB_API_KEY` and `TMDB_KEY` (a TMDb bearer token).
 

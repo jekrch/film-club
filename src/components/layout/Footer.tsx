@@ -5,6 +5,7 @@ const QUICK_LINKS = [
     { to: '/', label: 'Home' },
     { to: '/films', label: 'Films' },
     { to: '/log', label: 'Log' },
+    { to: '/screenings', label: 'Screenings' },
     { to: '/about', label: 'About' },
     { to: '/almanac', label: 'Almanac' },
 ];

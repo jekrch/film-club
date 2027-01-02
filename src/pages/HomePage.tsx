@@ -4,6 +4,7 @@ import { Film, filmData } from '../types/film';
 import { TeamMember, teamMembers as teamMembersData } from '../types/team';
 import { calculateClubAverage } from '../utils/ratingUtils';
 import SelectionCommitteeHero from '../components/home/SelectionCommitteeHero';
+import ScreeningsStrip from '../components/screenings/ScreeningsStrip';
 import OffDocketStrip from '../components/home/OffDocketStrip';
 import { findUpNextFilm, isUpcomingPod, parseWatchDate } from '../utils/filmUtils';
 import { identifyCurrentSelector } from '../utils/teamUtils';
@@ -250,6 +251,8 @@ const HomePage = () => {
                             headingSize="sm"
                         />
                     )}
+                    {/* Below the picks, so arriving late it moves nothing on screen. */}
+                    <ScreeningsStrip />
                     {topClubRatedFilms.length > 0 && (
                         <FilmList
                             films={topClubRatedFilms}

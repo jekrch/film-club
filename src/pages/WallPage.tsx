@@ -1,5 +1,5 @@
-import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { EyeIcon, FilmIcon, PlusIcon, QueueListIcon } from '@heroicons/react/24/outline';
 
 import PageLayout from '../components/layout/PageLayout';
@@ -121,10 +121,10 @@ const COLLAGE_SIZE = 12;
  * Trophies get no chip of their own: they are handed out at a screening and
  * fold into its row, so narrowing to them would ask for a slice of the wall
  * that mostly isn't drawn on its own. Late reviews have none either: they are
- * about a screening, so the Screenings chip brings them along (see `narrowWall`).
+ * about a screening, so the Selections chip brings them along (see `narrowWall`).
  */
 const FILTERS: { kind: WallEventKind; label: string; Icon: IconComponent }[] = [
-    { kind: 'club-watch', label: 'Screenings', Icon: FilmIcon as IconComponent },
+    { kind: 'club-watch', label: 'Selections', Icon: FilmIcon as IconComponent },
     { kind: 'log', label: 'Logs', Icon: EyeIcon as IconComponent },
     { kind: 'list', label: 'Lists', Icon: QueueListIcon as IconComponent },
 ];
@@ -210,7 +210,7 @@ const WallPage: React.FC = () => {
     const { width: pillarWidth, left: pillarLeft } = usePillarPlacement();
 
     const [kinds, setKinds] = useState<Set<WallEventKind>>(new Set());
-    const [visible, setVisible] = useState(PAGE_SIZE);
+    const [paged, setVisible] = useState(PAGE_SIZE);
 
     /** The kinds this club has actually recorded — no chip for an empty filter. */
     const present = useMemo(() => wallKinds(events), [events]);
@@ -276,6 +276,16 @@ const WallPage: React.FC = () => {
         [filtered, order]
     );
     const total = ranked ? ranked.length : filtered.length;
+
+    /**
+     * The row a link asked for by id (`/log#log-Joey-tt0110912`), as the
+     * screenings page links. Paged in if it's past the cut, by date only: a
+     * ranking is a different view from the one the link meant.
+     */
+    const requestedRow = useLocation().hash.slice(1);
+    const requestedIndex =
+        requestedRow && !ranked ? filtered.findIndex((event) => event.id === requestedRow) : -1;
+    const visible = Math.max(paged, Math.ceil((requestedIndex + 1) / PAGE_SIZE) * PAGE_SIZE);
     const sections = useMemo<WallSection[]>(() => {
         if (ranked) {
             if (ranked.length === 0) return [];
@@ -328,6 +338,17 @@ const WallPage: React.FC = () => {
         },
         sections
     );
+
+    // A passive effect, so it runs after ScrollToTop's layout effect rather than
+    // being undone by it. Once per link: later loads and saves don't re-scroll.
+    const scrolledTo = useRef<string | null>(null);
+    useEffect(() => {
+        if (requestedIndex < 0 || scrolledTo.current === requestedRow) return;
+        const row = document.getElementById(requestedRow);
+        if (!row) return;
+        scrolledTo.current = requestedRow;
+        row.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    }, [requestedRow, requestedIndex, reduceMotion]);
 
     // `/` opens the search from anywhere on the page, as it does on most sites
     // that have one, and pulls focus back into it if it's already open.
@@ -647,6 +668,7 @@ const WallPage: React.FC = () => {
                                                                 index < month.rows.length - 1
                                                             }
                                                             onEdit={editHandler(row.lead)}
+                                                            highlighted={row.id === requestedRow}
                                                         />
                                                     ))}
                                                 </ol>
@@ -663,7 +685,7 @@ const WallPage: React.FC = () => {
                                         <Button
                                             variant="solid"
                                             size="sm"
-                                            onClick={() => setVisible((count) => count + PAGE_SIZE)}
+                                            onClick={() => setVisible(visible + PAGE_SIZE)}
                                         >
                                             Show more
                                         </Button>

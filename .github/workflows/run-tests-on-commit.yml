@@ -9,6 +9,7 @@ on:
         paths-ignore:
             - src/assets/responses.json
             - 'src/assets/watched/**'
+            - 'src/assets/screenings-manual.json'
     pull_request:
         branches:
             - main
@@ -45,6 +46,12 @@ jobs:
 
             - name: Run tests
               run: bun run test
+
+            # Parsing and matching only, no network.
+            - name: Test the screenings script
+              run: |
+                  python3 -m pip install --quiet --break-system-packages requests
+                  python3 -m unittest discover -s .github/scripts
 
             # The editing worker deploys on its own and isn't in the site's tsconfig
             # project references, so the typecheck above doesn't see it. Its trust

@@ -81,6 +81,8 @@ interface WallEventRowProps {
      * for an admin. Absent everywhere else, and then the row draws no pencil.
      */
     onEdit?: () => void;
+    /** Lights the row once as it appears, when a link named it. */
+    highlighted?: boolean;
 }
 
 /** The icon in the timeline node, per kind. A trophy gets its own award's icon. */
@@ -527,7 +529,12 @@ const Detail: React.FC<{ text: string; markdown?: boolean }> = ({ text, markdown
     </div>
 );
 
-const WallEventRow: React.FC<WallEventRowProps> = ({ row, connected, onEdit }) => {
+const WallEventRow: React.FC<WallEventRowProps> = ({
+    row,
+    connected,
+    onEdit,
+    highlighted = false,
+}) => {
     const { lead, trophies } = row;
     const accent = KIND_ACCENT[lead.kind];
     /** A list has no single film, so its poster slot and its expander are both absent. */
@@ -573,7 +580,11 @@ const WallEventRow: React.FC<WallEventRowProps> = ({ row, connected, onEdit }) =
         // now stand outside the box, and a row that lit only the part the cursor
         // happened to be over would read as three things stacked rather than as
         // one event.
-        <li data-entrance={row.id} className="group relative sm:pl-14">
+        <li
+            id={row.id}
+            data-entrance={row.id}
+            className={`group relative sm:pl-14${highlighted ? ' row-arrival' : ''}`}
+        >
             {/* The rail runs from under this node to the next one rather than
                 behind them all, so a node needs no fill of its own to punch
                 through it — which matters on a page whose background is a

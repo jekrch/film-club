@@ -157,6 +157,36 @@ describe('WallPage', () => {
         expect(rows()[2]).toHaveTextContent(/Jacob\s*started a list\s*Even Your Therapist/);
     });
 
+    it('scrolls to the row a link names, past the first page, and lights it', async () => {
+        const scrollIntoView = jest
+            .spyOn(Element.prototype, 'scrollIntoView')
+            .mockImplementation(() => {});
+        afterTestCleanup = () => scrollIntoView.mockRestore();
+        // Sixty newer logs put Gabe's second page down.
+        const newer = Array.from({ length: 60 }, (_, index) => ({
+            ...LOGS.Gabe[0],
+            imdbID: `tt2${String(index).padStart(6, '0')}`,
+            watchDate: '2026-10-01',
+        }));
+        serveWatchedLogs({ ...LOGS, Andy: newer });
+        render(
+            <MemoryRouter initialEntries={['/log#log-Gabe-tt1000009']}>
+                <ClubAuthProvider>
+                    <ResponsesProvider>
+                        <WallPage />
+                    </ResponsesProvider>
+                </ClubAuthProvider>
+            </MemoryRouter>
+        );
+        await logsLoaded();
+
+        const row = document.getElementById('log-Gabe-tt1000009');
+        expect(row).toHaveTextContent('A Cached Film');
+        expect(row).toHaveClass('row-arrival');
+        expect(scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(scrollIntoView.mock.instances[0]).toBe(row);
+    });
+
     it('names the films at the top of a list rather than only counting them', async () => {
         await renderWall();
 

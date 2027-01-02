@@ -1,0 +1,129 @@
+name: Sync screenings
+
+# Reads nearby theaters' calendars for films the site shows, and publishes the
+# matches to `data/screenings.json` on gh-pages without a build, the way
+# data-deploy.yml publishes watch logs. See fetch_screenings.py.
+#
+# A run fails when a venue couldn't be read or a manual entry is wrong, after
+# publishing everything else. That venue keeps its last known screenings.
+on:
+    schedule:
+        # Daily, 11:20 UTC: early morning in all three cities.
+        - cron: '20 11 * * *'
+    # A screening added by hand.
+    push:
+        branches:
+            - main
+        paths:
+            - 'src/assets/screenings-manual.json'
+    workflow_dispatch:
+
+concurrency:
+    group: sync-screenings
+    cancel-in-progress: true
+
+# `actions: read` is for the wait step, which lists runs of deploy.yml.
+permissions:
+    contents: write
+    actions: read
+
+jobs:
+    sync:
+        runs-on: ubuntu-latest
+        steps:
+            # A full deploy publishes the whole site from the commit it started
+            # on, so one finishing after this would put the old file back.
+            - name: Wait for any full deploy
+              run: |
+                  for _ in $(seq 1 45); do
+                    busy=$(gh api "repos/$GH_REPO/actions/workflows/deploy.yml/runs?per_page=20" \
+                      --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+                    if [ "$busy" -eq 0 ]; then break; fi
+                    echo "A full deploy is running; waiting for it to finish."
+                    sleep 20
+                  done
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+
+            - name: Checkout main
+              uses: actions/checkout@v4
+              with:
+                  ref: main
+
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                  python-version: '3.10'
+
+            - name: Install dependencies
+              run: python -m pip install --quiet requests tzdata
+
+            # Allowed to fail here so what it did find is published; the last
+            # step fails the run.
+            - name: Find screenings
+              id: fetch
+              continue-on-error: true
+              run: python .github/scripts/fetch_screenings.py
+
+            - name: Commit changes
+              run: |
+                  git add src/assets/screenings.json
+                  if git diff --staged --quiet; then
+                    echo "No screening changes to commit."
+                    exit 0
+                  fi
+                  git config --local user.email "github-actions[bot]@users.noreply.github.com"
+                  git config --local user.name "github-actions[bot]"
+                  git commit -m "Update screenings"
+                  # The worker commits member edits to main at any time.
+                  git pull --rebase --autostash
+                  git push
+
+            - name: Set up Bun
+              uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+              with:
+                  bun-version: latest
+
+            - name: Generate the data files
+              run: bun scripts/writeLiveData.ts src/assets "$RUNNER_TEMP/data"
+
+            - name: Check out gh-pages
+              uses: actions/checkout@v4
+              with:
+                  ref: gh-pages
+                  path: site
+
+            # Rebuilt on the latest gh-pages and retried if the push loses a race.
+            - name: Publish
+              working-directory: site
+              run: |
+                  git config --local user.email "github-actions[bot]@users.noreply.github.com"
+                  git config --local user.name "github-actions[bot]"
+
+                  publish() {
+                    git fetch origin gh-pages
+                    git reset --hard origin/gh-pages
+                    mkdir -p data
+                    cp "$RUNNER_TEMP/data/screenings.json" data/screenings.json
+                    git add data/screenings.json
+                    if git diff --staged --quiet; then
+                      echo "The site already has this file."
+                      return 0
+                    fi
+                    git commit -m "Publish screenings"
+                    git push origin HEAD:gh-pages
+                  }
+
+                  for attempt in 1 2 3; do
+                    if publish; then exit 0; fi
+                    echo "Push rejected (attempt $attempt); retrying on the latest gh-pages."
+                    sleep 5
+                  done
+                  exit 1
+
+            - name: Report a venue that couldn't be read
+              if: steps.fetch.outcome == 'failure'
+              run: |
+                  echo "See the errors from the Find screenings step."
+                  exit 1

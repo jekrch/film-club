@@ -28,6 +28,7 @@ import WatchResumePill from './components/watch/WatchResumePill';
 const WallPage = lazyPage(() => import('./pages/WallPage'));
 const AlmanacPage = lazyPage(() => import('./pages/AlmanacPage'));
 const ProfilePage = lazyPage(() => import('./pages/ProfilePage'));
+const ScreeningsPage = lazyPage(() => import('./pages/ScreeningsPage'));
 const AboutPage = lazyPage(() => import('./pages/AboutPage'));
 const ListPage = lazyPage(() => import('./pages/ListPage'));
 const WatchedPage = lazyPage(() => import('./pages/WatchedPage'));
@@ -41,6 +42,7 @@ const lazyPageFor = (path: string): LazyPage | undefined => {
     if (path.startsWith('/log') || path.startsWith('/wall')) return WallPage;
     if (path.startsWith('/almanac')) return AlmanacPage;
     if (path.startsWith('/profile/')) return ProfilePage;
+    if (path.startsWith('/screenings')) return ScreeningsPage;
     if (path.startsWith('/about')) return AboutPage;
     if (/^\/lists\/(new|[^/?]+\/edit)/.test(path)) return ListEditorPage;
     if (path.startsWith('/lists/')) return ListPage;
@@ -56,6 +58,7 @@ const IDLE_PRELOADS = [
     WallPage.preload,
     AlmanacPage.preload,
     ProfilePage.preload,
+    ScreeningsPage.preload,
     AboutPage.preload,
     ListPage.preload,
     WatchedPage.preload,
@@ -126,6 +129,7 @@ function AppContent() {
                             <Route path="/watch/:imdbId" element={<WatchAlongPage />} />
                             {/* Every member's reactions to read through, without the clock. */}
                             <Route path="/watch/:imdbId/reactions" element={<WatchBrowsePage />} />
+                            <Route path="/screenings" element={<ScreeningsPage />} />
                             <Route path="/about" element={<AboutPage />} />
                             <Route path="/almanac" element={<AlmanacPage />} />
                             <Route path="/profile/:memberName" element={<ProfilePage />} />

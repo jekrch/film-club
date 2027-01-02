@@ -132,6 +132,15 @@ describe('liveDataFiles', () => {
         expect(liveDataFiles(assets()).get('watched/mary-ann.json')).toBe('[]');
     });
 
+    it('publishes the screenings, or an empty file before the first sync', () => {
+        const dir = assets();
+        const empty = { venues: {}, screenings: [] };
+        expect(JSON.parse(liveDataFiles(dir).get('screenings.json')!)).toEqual(empty);
+        const file = { venues: {}, screenings: [{ imdbID: 'tt0000001' }] };
+        writeFileSync(join(dir, 'screenings.json'), JSON.stringify(file));
+        expect(JSON.parse(liveDataFiles(dir).get('screenings.json')!)).toEqual(file);
+    });
+
     it('publishes each watch-along track, and an index without the cues', () => {
         const dir = assets();
         mkdirSync(join(dir, 'watchalongs', 'jacob'), { recursive: true });

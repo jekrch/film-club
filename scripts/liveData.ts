@@ -162,6 +162,8 @@ const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'
  * - `watchalongs/<imdbID>/<member>.json`: one published watch-along track each,
  *   and `watchalongs/index.json`, which says who has a track for which film
  *   without the cues, so a film page or a wall row can show it cheaply.
+ * - `screenings.json`: upcoming screenings near the club, which
+ *   `sync-screenings.yml` also publishes daily on its own.
  * - `reactions/custom.json`: the club's uploaded reaction library. Its images
  *   need a full build to be served, so like `persons/` this only changes with
  *   one.
@@ -241,6 +243,12 @@ export function liveDataFiles(assetsDir: string): Map<string, string> {
     const customPath = join(assetsDir, 'customReactions.json');
     const custom = existsSync(customPath) ? readJson(customPath) : { reactions: [] };
     files.set('reactions/custom.json', JSON.stringify(custom));
+
+    const screeningsPath = join(assetsDir, 'screenings.json');
+    const screenings = existsSync(screeningsPath)
+        ? readJson(screeningsPath)
+        : { venues: {}, screenings: [] };
+    files.set('screenings.json', JSON.stringify(screenings));
 
     return files;
 }

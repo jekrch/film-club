@@ -628,6 +628,10 @@ const eventFilmId = (event: WallEvent): string | null => {
     }
 };
 
+/** Where a member's log of a film sits on the club's log, which scrolls to it. */
+export const logPathFor = (member: string, imdbID: string): string =>
+    `/log#${logThreadId(member, imdbID)}`;
+
 /**
  * Folds each run of adjacent same-film screening-and-trophy events into one row.
  *

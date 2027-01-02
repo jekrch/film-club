@@ -55,6 +55,7 @@ import LogResponses from '../components/responses/LogResponses';
 import { clubThreadId } from '../types/responses';
 import SelectionCommitteeBackground from '../components/common/SelectionCommitteeBackground';
 import ClosetPicksStrip from '../components/films/ClosetPicksStrip';
+import FilmScreeningsNote from '../components/screenings/FilmScreeningsNote';
 import WatchAlongLink from '../components/watch/WatchAlongLink';
 import { CalendarDaysIcon, ChevronLeftIcon } from '@heroicons/react/24/outline';
 
@@ -530,6 +531,8 @@ const FilmDetailPage = () => {
                                         />
                                     </CollapsibleContent>
                                 </div>
+
+                                <FilmScreeningsNote imdbID={film.imdbID} />
 
                                 {/* Crew & cast (director, writer, stars, ...) are shown as
                                 headshot cards in the Crew/Cast strips below. */}
