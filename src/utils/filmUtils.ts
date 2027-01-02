@@ -31,6 +31,15 @@ export const formatRuntime = (runtimeString: string | undefined | null): string 
     return result.trim();
 };
 
+/**
+ * A film's length in plain minutes (`112 min`), for a row's title line. Null
+ * when the source has none, which OMDB also writes as `N/A`.
+ */
+export const formatRuntimeMinutes = (runtime: string | undefined | null): string | null => {
+    const minutes = parseInt(runtime ?? '', 10);
+    return minutes > 0 ? `${minutes} min` : null;
+};
+
 export const getImdbRatingDisplay = (rating: string | undefined | null): string | null => {
     if (!rating || rating === 'N/A') return null;
     const parsed = parseFloat(rating);

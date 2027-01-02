@@ -21,8 +21,9 @@ import EntryDetailsPanel, { EntryDetailsToggle } from '../films/EntryDetailsPane
 import MemberScoreTiles from '../films/MemberScoreTiles';
 import LogResponses from '../responses/LogResponses';
 import { resolveTrophyIcon, type IconComponent } from '../common/trophyIcons';
-import { clubFilmDetails, type EntryDetails } from '../../utils/entryDetails';
+import { clubFilmDetails, withMemberArt, type EntryDetails } from '../../utils/entryDetails';
 import { useEntryDetails } from '../../hooks/useEntryDetails';
+import { formatRuntimeMinutes } from '../../utils/filmUtils';
 import { MAX_SCORE } from '../../utils/ratingEditUtils';
 import { formatWatchDate, watchedRowId } from '../../utils/watchedUtils';
 import { loadStreamOptions } from '../../utils/streamUrl';
@@ -349,21 +350,25 @@ const FilmTitle: React.FC<{
     imdbID: string;
     title: string | null;
     year: string | null;
+    /** Its length as `112 min`, drawn after the year. */
+    runtime?: string | null;
     onSite: boolean;
     /** A club pick's title, set a step above the sentence it sits in. */
     emphasis?: boolean;
-}> = ({ imdbID, title, year, onSite, emphasis = false }) => {
+}> = ({ imdbID, title, year, runtime = null, onSite, emphasis = false }) => {
     const displayTitle = title ?? 'Unknown film';
     const body = (
         <>
-            {displayTitle}
-            {year && <span className="ml-1.5 font-normal text-slate-500">{year}</span>}
-            {!onSite && (
-                <ArrowTopRightOnSquareIcon
-                    className="ml-1 inline h-3 w-3 align-baseline text-slate-600"
-                    aria-hidden="true"
-                />
-            )}
+            {displayTitle}{' '}
+            <span className="ml-0.5 whitespace-nowrap font-normal text-slate-500">
+                {[year, runtime].filter(Boolean).join(' · ')}
+                {!onSite && (
+                    <ArrowTopRightOnSquareIcon
+                        className="ml-1 inline h-3 w-3 align-baseline text-slate-600"
+                        aria-hidden="true"
+                    />
+                )}
+            </span>
         </>
     );
     const className = `transition-colors hover:text-white hover:underline decoration-slate-600 underline-offset-4 ${
@@ -543,6 +548,8 @@ const WallEventRow: React.FC<WallEventRowProps> = ({ row, connected, onEdit }) =
         toggle: toggleDetails,
         prefetch: prefetchDetails,
     } = useEntryDetails(film?.imdbID, leadDetails, lead.kind === 'log' && !lead.entry.clubFilm);
+    const memberArt = lead.kind === 'log' ? lead.entry : null;
+    const panelDetails = useMemo(() => withMemberArt(details, memberArt), [details, memberArt]);
     // Keyed by the row rather than by the film: a screening and a member's log
     // of the same film can sit on one page, and two panels sharing an `id` would
     // point every one of their toggles at whichever came first.
@@ -848,7 +855,7 @@ const WallEventRow: React.FC<WallEventRowProps> = ({ row, connected, onEdit }) =
                     {details && film && (
                         <div className="relative cursor-auto" {...{ [ROW_CLICK_IGNORE]: '' }}>
                             <EntryDetailsPanel
-                                details={details}
+                                details={panelDetails ?? details}
                                 panelId={panelId}
                                 open={detailsOpen}
                                 title={film.title}
@@ -986,6 +993,7 @@ const WallSubject: React.FC<{ event: WallEvent }> = ({ event }) => {
                         imdbID={event.film.imdbID}
                         title={event.film.title}
                         year={event.film.year}
+                        runtime={formatRuntimeMinutes(event.film.runtime)}
                         onSite
                         emphasis
                     />
@@ -1005,6 +1013,7 @@ const WallSubject: React.FC<{ event: WallEvent }> = ({ event }) => {
                         imdbID={event.entry.imdbID}
                         title={event.entry.title}
                         year={event.entry.year}
+                        runtime={event.entry.runtime}
                         onSite={event.entry.clubFilm !== undefined}
                     />
                     {/* Marks the overlap explicitly, exactly as the watch log
@@ -1025,6 +1034,7 @@ const WallSubject: React.FC<{ event: WallEvent }> = ({ event }) => {
                         imdbID={event.film.imdbID}
                         title={event.film.title}
                         year={event.film.year}
+                        runtime={formatRuntimeMinutes(event.film.runtime)}
                         onSite
                     />
                     <span className="rounded-md bg-amber-400/[0.07] px-2 py-0.5 text-[10px] uppercase tracking-wider text-amber-400/70 ring-1 ring-inset ring-amber-400/20">

@@ -288,7 +288,7 @@ const EntryRow: React.FC<EntryRowProps> = ({
                     value={entry.trailer}
                     onChange={(e) => onTrailerChange(e.target.value)}
                     disabled={entry.hideTrailer}
-                    placeholder="https://youtube.com/watch?v=… trailer (optional)"
+                    placeholder="YouTube or Vimeo trailer link (optional)"
                     aria-label={`Trailer for ${label}`}
                     className={`${ROW_FIELD_CLASS} disabled:opacity-50`}
                 />

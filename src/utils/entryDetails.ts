@@ -218,6 +218,19 @@ export const summaryDetails = (summary: ListFilmSummary): EntryDetails | null =>
 };
 
 /**
+ * A log row's details with the background and poster its member set added after
+ * the film's own stills, so the gallery holds every picture the row is using.
+ */
+export const withMemberArt = (
+    details: EntryDetails | null,
+    art: { image?: string | null; posterImage?: string | null } | null
+): EntryDetails | null => {
+    const added = [art?.image, art?.posterImage].filter((url): url is string => Boolean(url));
+    if (!details || added.length === 0) return details;
+    return { ...details, stills: [...new Set([...details.stills, ...added])] };
+};
+
+/**
  * The details a row shows, from whichever record it resolved against. Null when
  * neither knows anything worth expanding — a film added minutes ago, or one CI
  * asked TMDb about and got nothing for.

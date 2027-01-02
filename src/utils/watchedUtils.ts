@@ -4,7 +4,7 @@ import type { WatchedEntry, WatchedLog } from '../types/watched';
 import { findFilmSummary } from '../api/filmSummaries';
 import { resolveEntryDetails, type EntryDetails } from './entryDetails';
 import { resolveTrailerKey } from './youtube';
-import { getFilmWatchUrl } from './filmUtils';
+import { formatRuntimeMinutes, getFilmWatchUrl } from './filmUtils';
 import {
     matchesStream,
     resolveStreamOptions,
@@ -28,6 +28,8 @@ export interface ResolvedWatchedEntry extends WatchedEntry {
     /** Null when neither films.json nor the summary cache knows this id. */
     title: string | null;
     year: string | null;
+    /** The film's length as `112 min`, or null when nothing knows it. */
+    runtime: string | null;
     /**
      * The poster to draw: the member's own {@link WatchedEntry.posterImage} if
      * they set one, otherwise the film's. Resolved here so every surface
@@ -189,6 +191,7 @@ const resolveDisplay = (
             ...entry,
             title: clubFilm.title,
             year: clubFilm.year ?? null,
+            runtime: formatRuntimeMinutes(clubFilm.runtime),
             poster: posterOverride ?? clubFilm.poster ?? null,
             resolvedTrailerKey: resolveTrailerKey(entry, clubFilm),
             streamOptions: resolveStreamOptions(entry.streamUrl, null, getFilmWatchUrl(clubFilm)),
@@ -208,6 +211,7 @@ const resolveDisplay = (
             ...entry,
             title: summary.title,
             year: summary.year ?? null,
+            runtime: formatRuntimeMinutes(summary.runtime),
             poster: posterOverride ?? summary.poster ?? null,
             resolvedTrailerKey: resolveTrailerKey(entry, summary),
             streamOptions: resolveStreamOptions(entry.streamUrl, summary.streamOffers),
@@ -220,6 +224,7 @@ const resolveDisplay = (
         ...entry,
         title: null,
         year: null,
+        runtime: null,
         poster: posterOverride,
         resolvedTrailerKey: resolveTrailerKey(entry, null),
         streamOptions: resolveStreamOptions(entry.streamUrl, null),

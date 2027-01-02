@@ -248,7 +248,7 @@ const WatchedEntryEditor: React.FC<WatchedEntryEditorProps> = ({
                         value={form.trailer}
                         onChange={(e) => setForm({ ...form, trailer: e.target.value })}
                         disabled={busy || form.hideTrailer}
-                        placeholder="https://youtube.com/watch?v=… a trailer you'd rather play"
+                        placeholder="YouTube or Vimeo link to a trailer you'd rather play"
                         className={`${FIELD_CLASS} disabled:opacity-50`}
                     />
                 </label>

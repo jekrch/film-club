@@ -180,7 +180,28 @@ export function validateImageUrl(value: unknown, field = 'image'): string | null
     return text;
 }
 
-/** The hosts a trailer link may come from, `www.`/`m.` prefixes stripped. */
+/**
+ * A Vimeo video, stored as `vimeo:ID`, or `vimeo:ID/HASH` for an unlisted one,
+ * whose page needs the hash. A row links out to these rather than embedding
+ * them: a Vimeo owner can block playback on other sites, and many do.
+ */
+const VIMEO_KEY_PATTERN = /^vimeo:\d{6,12}(?:\/[0-9a-f]{6,20})?$/;
+
+const VIMEO_HOSTS = new Set(['vimeo.com', 'player.vimeo.com']);
+
+/** `/ID`, `/ID/HASH`, `/channels/NAME/ID` and the player's `/video/ID`. */
+const VIMEO_PATH = /^\/(?:video\/|channels\/[^/]+\/)?(\d{6,12})(?:\/([0-9a-f]{6,20}))?\/?$/;
+
+/** The stored form of a Vimeo address, or null when it names no video. */
+const vimeoKey = (url: URL): string | null => {
+    const match = VIMEO_PATH.exec(url.pathname);
+    if (!match) return null;
+    const hash = match[2] ?? url.searchParams.get('h');
+    const key = `vimeo:${match[1]}${hash ? `/${hash}` : ''}`;
+    return VIMEO_KEY_PATTERN.test(key) ? key : null;
+};
+
+/** The YouTube hosts a trailer link may come from, `www.`/`m.` prefixes stripped. */
 const YOUTUBE_HOSTS = new Set(['youtube.com', 'youtube-nocookie.com', 'youtu.be']);
 
 /** Path forms that carry the key as the last segment, e.g. `/embed/KEY`. */
@@ -190,7 +211,8 @@ const KEY_IN_PATH = /^\/(?:embed|v|shorts|live)\/([^/?#]+)/;
 const YOUTUBE_KEY_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 
 /**
- * A member-supplied trailer, stored as a YouTube video key, or `null` to fall
+ * A member-supplied trailer, stored as a YouTube video key or a `vimeo:ID` the
+ * row links out to ({@link VIMEO_KEY_PATTERN}), or `null` to fall
  * back to whatever trailer the film itself has.
  *
  * **What comes out of here goes into an iframe `src`.** That is why the URL a
@@ -210,17 +232,24 @@ export function validateTrailerKey(value: unknown, field = 'trailerKey'): string
 
     // A bare key first: it parses as a relative URL, so the host check below
     // would reject it with a message about YouTube links.
-    if (YOUTUBE_KEY_PATTERN.test(text)) return text;
+    if (YOUTUBE_KEY_PATTERN.test(text) || VIMEO_KEY_PATTERN.test(text)) return text;
 
     let parsed: URL;
     try {
         parsed = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
     } catch {
-        throw badRequest(`${field}: expected a YouTube link or video id`);
+        throw badRequest(`${field}: expected a YouTube or Vimeo link, or a video id`);
     }
 
     const host = parsed.hostname.toLowerCase().replace(/^(?:www\.|m\.)/, '');
-    if (!YOUTUBE_HOSTS.has(host)) throw badRequest(`${field}: must be a YouTube link`);
+    if (VIMEO_HOSTS.has(host)) {
+        const key = vimeoKey(parsed);
+        if (key === null) throw badRequest(`${field}: that link carries no video id`);
+        return key;
+    }
+    if (!YOUTUBE_HOSTS.has(host)) {
+        throw badRequest(`${field}: must be a YouTube or Vimeo link`);
+    }
 
     const candidate =
         host === 'youtu.be'

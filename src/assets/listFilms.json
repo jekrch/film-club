@@ -9227,7 +9227,7 @@
     "imdbID": "tt0177742",
     "title": "Eggs",
     "year": "1971",
-    "poster": null,
+    "poster": "https://image.tmdb.org/t/p/w780/aARzmPQUPqn7CJfld8WHXqyTCEP.jpg",
     "runtime": "9 min",
     "genre": "Animation, Short",
     "director": "Faith Hubley, John Hubley",
@@ -9262,6 +9262,14 @@
         "tmdbId": 1242431
       }
     ],
+    "backdropImages": [
+      "https://cdn.jwplayer.com/v2/media/4g7glXtR/images/hero_wide.webp?fallback=default_16x9&width=2048",
+      "https://i.ytimg.com/vi/JP4mmind0io/maxres1.jpg",
+      "https://i.ytimg.com/vi/JP4mmind0io/maxres2.jpg",
+      "https://i.ytimg.com/vi/Kb7Bbbbi4Lc/maxresdefault.jpg",
+      "https://i.ytimg.com/vi/Kb7Bbbbi4Lc/maxres1.jpg",
+      "https://i.ytimg.com/vi/Kb7Bbbbi4Lc/maxres2.jpg"
+    ],
     "crew": [
       {
         "name": "Faith Hubley",
@@ -9277,7 +9285,18 @@
       }
     ],
     "tmdbVersion": 4,
-    "streamOffers": [],
+    "streamOffers": [
+      {
+        "url": "https://www.youtube.com/watch?v=JP4mmind0io",
+        "kind": "free",
+        "manual": true
+      },
+      {
+        "url": "https://www.criterionchannel.com/films/4g7glXtR/eggs",
+        "kind": "subscription",
+        "manual": true
+      }
+    ],
     "streamCheckedAt": "2027-01-02",
     "streamVersion": 2
   },
@@ -11003,13 +11022,19 @@
     "title": "Remote Views",
     "year": "2025",
     "poster": null,
-    "runtime": null,
+    "runtime": "15 min",
     "genre": "Documentary, Short",
     "director": "Alexis McCrimmon",
     "writer": null,
     "imdbRating": null,
     "omdbVersion": 2,
     "trailerKey": null,
+    "plot": "A televisual stream of consciousness assembled from archival footage of the Black-media explosion of the 1980s: a frenetic remix of public-access television, video diaries, commercial mass media, and citizen journalism sequenced as short vignettes featuring musical and poetic performance, documentation of state violence, political theater, and expressions of Black love.",
+    "backdropImages": [
+      "https://cdn.jwplayer.com/v2/media/ilSV6GE8/images/hero_wide.webp?fallback=default_16x9&width=2048",
+      "https://i.vimeocdn.com/video/2003030774-2b6fe4bc7b19c2ff079098a1e5db3a722d3ce41ce9246e51e2b88949995e6e00-d?f=webp",
+      "https://format.creatorcdn.com/e8a93836-4dbc-4801-afc6-22be4260f86e/0/0/0/0,0,4320,1080,1140,285/0-0-0/88594295-1763-458b-b2a1-2548ef9a5712/1/2/TRYP+copy.png?fjkss=exp=2114494165~hmac=677d22d2c0767af88ada1b8df780e5c640be5efcda1c1a405a25007e284d4dd8"
+    ],
     "tmdbVersion": 4,
     "streamOffers": [],
     "streamCheckedAt": "2027-01-02",
@@ -11795,6 +11820,9 @@
       }
     ],
     "backdropImages": [
+      "https://zombie.nyc3.digitaloceanspaces.com/wp-content/uploads/2026/05/Deep_Tissue_Still_1-scaled-1-1536x1024.jpg",
+      "https://images.mubicdn.net/images/film/229382/cache-413478-1745495803/image-w1280.jpg",
+      "https://images.squarespace-cdn.com/content/v1/5505d766e4b04bf62ae511fe/1557847173367-KD4T40DPERZS7WIXAF3B/ke17ZwdGBToddI8pDm48kMFHTBx_zctN_27EJxJq1bV7gQa3H78H3Y0txjaiv_0fDoOvxcdMmMKkDsyUqMSsMWxHk725yiiHCCLfrh8O1z5QHyNOqBUUEtDDsRWrJLTmnm4Ek6c6YJYE3gl9iwgPJDJccVOJ3tbTTRxqeEAYwyrRyanepG6vdO_7Gx0GPJYw/180372_MeredithAlloway_DeepTissue_IH-F_V01-HD-ProRes4444-20.00_04_19_20.Still006.jpg",
       "https://image.tmdb.org/t/p/w1280/zyUNi9rK7GAyLCWCtbtSbJIMbD5.jpg"
     ],
     "crew": [

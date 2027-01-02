@@ -30,10 +30,10 @@
     "watchDate": "2027-01-01",
     "score": 8.5,
     "scoreQualifier": null,
-    "blurb": "There are some really cool experiments in lo-fi media distortion here, and the civil rights content is quite powerful.\n\nIt's not the most widely distributed trailer, but I found a trailer here: [https://vimeo.com/1073807199](https://vimeo.com/1073807199)",
+    "blurb": "There are some really cool experiments in lo-fi media distortion here, and the civil rights content is quite powerful.",
     "image": "https://images.mubicdn.net/images/film/452331/cache-1075724-1754230910/image-w1280.jpg?size=1280x",
     "posterImage": "https://a.ltrbxd.com/resized/film-poster/1/3/9/8/1/0/2/1398102-remote-views-0-230-0-345-crop.jpg?v=a6dcd6cdb6",
-    "trailerKey": null,
+    "trailerKey": "vimeo:1073807199",
     "hideTrailer": false,
     "streamUrl": "https://www.criterionchannel.com/films/ilSV6GE8/remote-views",
     "updatedAt": "2027-01-02T07:14:25Z"

@@ -14,6 +14,9 @@
  * member-supplied text into an iframe address, which is the one place on this
  * site where being liberal about input would actually cost something.
  *
+ * A Vimeo link is accepted too, stored as `vimeo:ID`, and opens in a new tab
+ * instead of the modal.
+ *
  * The worker validates again on save with the same rules —
  * `validateTrailerKey` in `worker/src/validate.ts`, duplicated rather than
  * imported for the reason given at the top of `worker/src/types.ts`. This copy
@@ -26,7 +29,32 @@ export const TRAILER_URL_LIMIT = 300;
 /** A YouTube video id: exactly eleven URL-safe characters. */
 export const YOUTUBE_KEY_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 
-/** The hosts a trailer link may come from, `www.`/`m.` prefixes stripped. */
+/**
+ * A Vimeo video, stored as `vimeo:ID`, or `vimeo:ID/HASH` for an unlisted one,
+ * whose page needs the hash. A row links out to these rather than embedding
+ * them: a Vimeo owner can block playback on other sites, and many do.
+ */
+const VIMEO_KEY_PATTERN = /^vimeo:\d{6,12}(?:\/[0-9a-f]{6,20})?$/;
+
+const VIMEO_HOSTS = new Set(['vimeo.com', 'player.vimeo.com']);
+
+/** `/ID`, `/ID/HASH`, `/channels/NAME/ID` and the player's `/video/ID`. */
+const VIMEO_PATH = /^\/(?:video\/|channels\/[^/]+\/)?(\d{6,12})(?:\/([0-9a-f]{6,20}))?\/?$/;
+
+/** The stored form of a Vimeo address, or null when it names no video. */
+const vimeoKey = (url: URL): string | null => {
+    const match = VIMEO_PATH.exec(url.pathname);
+    if (!match) return null;
+    const hash = match[2] ?? url.searchParams.get('h');
+    const key = `vimeo:${match[1]}${hash ? `/${hash}` : ''}`;
+    return VIMEO_KEY_PATTERN.test(key) ? key : null;
+};
+
+/** The Vimeo page a stored key links to, or null when the key is a YouTube one. */
+export const vimeoTrailerUrl = (key: string): string | null =>
+    VIMEO_KEY_PATTERN.test(key) ? `https://vimeo.com/${key.slice('vimeo:'.length)}` : null;
+
+/** The YouTube hosts a trailer link may come from, `www.`/`m.` prefixes stripped. */
 const YOUTUBE_HOSTS = new Set(['youtube.com', 'youtube-nocookie.com', 'youtu.be']);
 
 /** Path forms that carry the key as the last segment, e.g. `/embed/KEY`. */
@@ -35,7 +63,7 @@ const KEY_IN_PATH = /^\/(?:embed|v|shorts|live)\/([^/?#]+)/;
 export type TrailerKeyResult = { value: string | null } | { error: string };
 
 const BAD_LINK =
-    "That doesn't look like a YouTube link — paste the address from the video's page, or its id.";
+    "That doesn't look like a YouTube or Vimeo link — paste the address from the video's page, or its id.";
 
 /**
  * Normalizes what a member typed to the video key that gets stored, or explains
@@ -58,7 +86,9 @@ export function parseTrailerLink(raw: string | null | undefined): TrailerKeyResu
 
     // A bare id first: it is a valid relative URL, so parsing it as one would
     // succeed and then fail the host check with a misleading message.
-    if (YOUTUBE_KEY_PATTERN.test(trimmed)) return { value: trimmed };
+    if (YOUTUBE_KEY_PATTERN.test(trimmed) || VIMEO_KEY_PATTERN.test(trimmed)) {
+        return { value: trimmed };
+    }
 
     let parsed: URL;
     try {
@@ -70,8 +100,12 @@ export function parseTrailerLink(raw: string | null | undefined): TrailerKeyResu
     }
 
     const host = parsed.hostname.toLowerCase().replace(/^(?:www\.|m\.)/, '');
+    if (VIMEO_HOSTS.has(host)) {
+        const key = vimeoKey(parsed);
+        return key ? { value: key } : { error: BAD_LINK };
+    }
     if (!YOUTUBE_HOSTS.has(host)) {
-        return { error: 'Trailers play from YouTube, so the link has to be a YouTube one.' };
+        return { error: 'A trailer link has to be a YouTube or Vimeo one.' };
     }
 
     // `youtu.be/KEY` puts the key in the path; `youtube.com` uses `?v=` for a

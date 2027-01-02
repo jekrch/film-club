@@ -204,6 +204,28 @@ describe('formatWatchedScore', () => {
     });
 });
 
+describe('resolveWatchedEntry runtime', () => {
+    it('reads it from the club film or the summary cache, and is null without one', () => {
+        const withRuntimes: WatchedDataSources = {
+            films: [makeFilm({ imdbID: 'tt0107653', runtime: '131 min' })],
+            summaries: {
+                tt2000000: {
+                    imdbID: 'tt2000000',
+                    title: 'A Cached Film',
+                    year: '1985',
+                    poster: null,
+                    runtime: '90 min',
+                },
+            },
+        };
+        const runtimeOf = (imdbID: string) =>
+            resolveWatchedEntry(entry({ imdbID }), withRuntimes).runtime;
+        expect(runtimeOf('tt0107653')).toBe('131 min');
+        expect(runtimeOf('tt2000000')).toBe('90 min');
+        expect(runtimeOf('tt9999999')).toBeNull();
+    });
+});
+
 describe('resolveWatchedEntry trailers', () => {
     const trailerSources = (): WatchedDataSources => ({
         watched: {},

@@ -70,7 +70,7 @@ export interface FilmListEntry {
     image: string | null;
     /** An `https` image the member picked as the film's poster, or null. */
     posterImage: string | null;
-    /** A YouTube video key the member picked as this film's trailer, or null. */
+    /** A YouTube video key (or `vimeo:ID`) the member picked as the trailer, or null. */
     trailerKey: string | null;
     /** True when the row should offer no trailer at all; wins over `trailerKey`. */
     hideTrailer: boolean;
@@ -123,7 +123,7 @@ export interface WatchedEntry {
     image: string | null;
     /** An `https` image the member picked as the film's poster, or null. */
     posterImage: string | null;
-    /** A YouTube video key the member picked as this film's trailer, or null. */
+    /** A YouTube video key (or `vimeo:ID`) the member picked as the trailer, or null. */
     trailerKey: string | null;
     /** True when the row should offer no trailer at all; wins over `trailerKey`. */
     hideTrailer: boolean;

@@ -1,6 +1,7 @@
 import {
     parseWatchDate,
     formatRuntime,
+    formatRuntimeMinutes,
     getImdbRatingDisplay,
     parseGenres,
     getFilmBackdrops,
@@ -38,6 +39,16 @@ describe('filmUtils', () => {
             expect(parseWatchDate('')).toBeNull();
             expect(parseWatchDate(null)).toBeNull();
             expect(parseWatchDate(undefined)).toBeNull();
+        });
+    });
+
+    describe('formatRuntimeMinutes', () => {
+        it('gives plain minutes, and null when the length is unknown', () => {
+            expect(formatRuntimeMinutes('123 min')).toBe('123 min');
+            expect(formatRuntimeMinutes('N/A')).toBeNull();
+            expect(formatRuntimeMinutes('0 min')).toBeNull();
+            expect(formatRuntimeMinutes(null)).toBeNull();
+            expect(formatRuntimeMinutes(undefined)).toBeNull();
         });
     });
 

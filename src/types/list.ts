@@ -65,7 +65,7 @@ export interface FilmListEntry {
      */
     posterImage?: string | null;
     /**
-     * A YouTube video key the member picked as this film's trailer, or null to
+     * A YouTube video key (or `vimeo:ID`) the member picked as the trailer, or null to
      * play whatever trailer the film itself has. Absent on entries written
      * before the field existed, like the two image fields above.
      *
@@ -182,6 +182,8 @@ export interface StreamOffer {
     kind: StreamKind;
     /** The lowest price listed, e.g. `"$3.99"`, on a rental or a purchase. */
     price?: string;
+    /** Added by hand, so CI's recheck keeps it (`_keep_manual_offers`). */
+    manual?: boolean;
 }
 
 export interface ListFilmSummary {

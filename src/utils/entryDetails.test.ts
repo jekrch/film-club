@@ -1,4 +1,9 @@
-import { clubFilmDetails, resolveEntryDetails, summaryDetails } from './entryDetails';
+import {
+    clubFilmDetails,
+    resolveEntryDetails,
+    summaryDetails,
+    withMemberArt,
+} from './entryDetails';
 import type { ListFilmSummary } from '../types/list';
 import { makeFilm } from '../test-utils/factories';
 
@@ -166,5 +171,27 @@ describe('resolveEntryDetails', () => {
     it('falls back to the cache, and to nothing at all', () => {
         expect(resolveEntryDetails(undefined, summary({ plot: 'Cached.' }))?.plot).toBe('Cached.');
         expect(resolveEntryDetails(undefined, undefined)).toBeNull();
+    });
+});
+
+describe('withMemberArt', () => {
+    const details = summaryDetails({
+        imdbID: 'tt0000001',
+        title: 'A Film',
+        year: '1985',
+        poster: null,
+        backdropImages: ['still.jpg'],
+    });
+
+    it("adds the member's background and poster after the film's stills, once each", () => {
+        expect(
+            withMemberArt(details, { image: 'bg.jpg', posterImage: 'cover.jpg' })?.stills
+        ).toEqual(['still.jpg', 'bg.jpg', 'cover.jpg']);
+        expect(withMemberArt(details, { image: 'still.jpg' })?.stills).toEqual(['still.jpg']);
+    });
+
+    it('leaves the details alone when the member set no art', () => {
+        expect(withMemberArt(details, { image: null, posterImage: null })).toBe(details);
+        expect(withMemberArt(null, { image: 'bg.jpg' })).toBeNull();
     });
 });

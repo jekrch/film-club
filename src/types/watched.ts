@@ -48,7 +48,7 @@ export interface WatchedEntry {
      */
     posterImage?: string | null;
     /**
-     * A YouTube video key the member picked as this film's trailer, or null to
+     * A YouTube video key (or `vimeo:ID`) the member picked as the trailer, or null to
      * play whatever trailer the film itself has. Absent on entries written
      * before the field existed, like the two image fields above. See the note on
      * the list-entry field of the same name for why a key is stored rather than

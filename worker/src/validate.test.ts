@@ -206,6 +206,17 @@ describe('validateTrailerKey', () => {
         expect(validateTrailerKey(KEY)).toBe(KEY);
     });
 
+    it('stores a Vimeo link as its id, with the hash an unlisted one needs', () => {
+        expect(validateTrailerKey('https://vimeo.com/76979871')).toBe('vimeo:76979871');
+        expect(validateTrailerKey('vimeo:76979871')).toBe('vimeo:76979871');
+        expect(validateTrailerKey('https://vimeo.com/76979871/abcdef1234')).toBe(
+            'vimeo:76979871/abcdef1234'
+        );
+        expectStatus(() => validateTrailerKey('https://vimeo.com/watch'), 400);
+        expectStatus(() => validateTrailerKey('https://vimeo.com/76979871?h="><b>'), 400);
+        expectStatus(() => validateTrailerKey('vimeo:76979871/../x'), 400);
+    });
+
     it('reads blank and null alike as "use the film\'s own trailer"', () => {
         expect(validateTrailerKey(null)).toBeNull();
         expect(validateTrailerKey(undefined)).toBeNull();
@@ -245,7 +256,7 @@ describe('validateWatchedPatch', () => {
         expect(validateWatchedPatch({ hideTrailer: true })).toEqual({ hideTrailer: true });
         expect(validateWatchedPatch({ hideTrailer: null })).toEqual({ hideTrailer: false });
         expectStatus(() => validateWatchedPatch({ hideTrailer: 'yes' }), 400);
-        expectStatus(() => validateWatchedPatch({ trailerKey: 'https://vimeo.com/76979871' }), 400);
+        expectStatus(() => validateWatchedPatch({ trailerKey: 'https://evil.example/1' }), 400);
     });
 
     it('applies the same score and qualifier rules as a club rating', () => {
@@ -399,7 +410,7 @@ describe('validateListInput', () => {
             () =>
                 validateListInput({
                     ...base,
-                    entries: [{ imdbID: 'tt0091251', trailerKey: 'https://vimeo.com/76979871' }],
+                    entries: [{ imdbID: 'tt0091251', trailerKey: 'https://evil.example/1' }],
                 }),
             400
         );

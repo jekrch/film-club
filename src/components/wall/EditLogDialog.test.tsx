@@ -41,6 +41,7 @@ const logEvent = (member: string): LogEvent => ({
         updatedAt: '2026-10-03T21:14:02Z',
         title: 'The Shining',
         year: '1980',
+        runtime: null,
         poster: null,
         resolvedTrailerKey: null,
         streamOptions: [],

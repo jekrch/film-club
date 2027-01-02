@@ -604,6 +604,25 @@ def get_stream_offers(imdb_id, title):
     return []
 
 
+# The order kinds are listed in, matching STREAM_TIERS.
+STREAM_KINDS = ("free", "library", "subscription", "rent", "buy")
+
+
+def _keep_manual_offers(stored, found):
+    """JustWatch's offers, plus the ones added by hand (`"manual": true`).
+
+    A hand-added offer is there because JustWatch doesn't list it, so a recheck
+    must not drop it. It replaces a found offer on the same service, and takes
+    its place in the free-first order, which the bundled index relies on.
+    """
+    manual = [offer for offer in stored or [] if offer.get("manual")]
+    if not manual:
+        return found
+    hosts = {_host(offer["url"]) for offer in manual}
+    offers = manual + [offer for offer in found if _host(offer["url"]) not in hosts]
+    return sorted(offers, key=lambda offer: STREAM_KINDS.index(offer["kind"]))
+
+
 def _stream_due(summary, today):
     if summary.get(STREAM_VERSION_FIELD) != STREAM_VERSION:
         return True
@@ -636,6 +655,7 @@ def add_stream_links(summaries, today=None, lookup=None, pause=0.25):
         if offers is STREAM_FAILED:
             print(f"Leaving {imdb_id}'s stream offers as they were; JustWatch did not answer.")
             continue
+        offers = _keep_manual_offers(summary.get(STREAM_OFFERS_FIELD), offers)
         summary[STREAM_OFFERS_FIELD] = offers
         for field in STREAM_RETIRED_FIELDS:
             summary.pop(field, None)

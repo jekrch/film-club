@@ -1,4 +1,4 @@
-import { parseTrailerLink, resolveTrailerKey, TRAILER_URL_LIMIT } from './youtube';
+import { parseTrailerLink, resolveTrailerKey, TRAILER_URL_LIMIT, vimeoTrailerUrl } from './youtube';
 
 const KEY = 'dQw4w9WgXcQ';
 
@@ -31,11 +31,41 @@ describe('parseTrailerLink', () => {
         expect(parseTrailerLink(undefined)).toEqual({ value: null });
     });
 
-    it('refuses anything that is not a YouTube video', () => {
+    it('takes a Vimeo link, and its own stored form back from the editor', () => {
+        for (const link of [
+            'https://vimeo.com/76979871',
+            'vimeo.com/76979871?share=copy',
+            'https://vimeo.com/channels/staffpicks/76979871',
+            'https://player.vimeo.com/video/76979871',
+            'vimeo:76979871',
+        ]) {
+            expect(parseTrailerLink(link)).toEqual({ value: 'vimeo:76979871' });
+        }
+        // An unlisted video's page needs its hash.
+        for (const link of [
+            'https://vimeo.com/76979871/abcdef1234',
+            'https://player.vimeo.com/video/76979871?h=abcdef1234',
+        ]) {
+            expect(parseTrailerLink(link)).toEqual({ value: 'vimeo:76979871/abcdef1234' });
+        }
+    });
+
+    it('links a Vimeo key to its page, and leaves a YouTube key to the modal', () => {
+        expect(vimeoTrailerUrl('vimeo:76979871')).toBe('https://vimeo.com/76979871');
+        expect(vimeoTrailerUrl('vimeo:76979871/abcdef1234')).toBe(
+            'https://vimeo.com/76979871/abcdef1234'
+        );
+        expect(vimeoTrailerUrl(KEY)).toBeNull();
+    });
+
+    it('refuses anything that is not a YouTube or Vimeo video', () => {
         // A different site, a YouTube page with no video on it, and an id of the
         // wrong length — all of which would otherwise reach an iframe src.
         for (const bad of [
-            'https://vimeo.com/76979871',
+            'https://dailymotion.com/video/x8abcde',
+            'https://vimeo.com/watch',
+            'https://vimeo.com/76979871?h="><script>',
+            'vimeo:76979871/../evil',
             'https://www.youtube.com/results?search_query=trailer',
             'https://www.youtube.com/watch?v=short',
             'not a link at all',

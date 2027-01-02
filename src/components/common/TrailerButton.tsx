@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { PlayCircleIcon } from '@heroicons/react/20/solid';
+import { ArrowTopRightOnSquareIcon, PlayCircleIcon } from '@heroicons/react/20/solid';
 
 import TrailerModal from './TrailerModal';
+import { vimeoTrailerUrl } from '../../utils/youtube';
 
 interface TrailerButtonProps {
-    /** The YouTube key to play. Callers render nothing when they have none. */
+    /** The YouTube key to play, or the `vimeo:ID` to link to. Callers render nothing when they have none. */
     trailerKey: string;
     /** The film's title, for the modal heading and the button's label. */
     title: string;
@@ -15,6 +16,8 @@ interface TrailerButtonProps {
 /**
  * A row's trailer affordance: a badge-sized play button and the modal it opens.
  *
+ * A Vimeo trailer is the same badge as a link out, marked as leaving.
+ *
  * Used by list rows and watch log rows. Kept together so a row only decides
  * *where* the button goes.
  *
@@ -24,6 +27,24 @@ interface TrailerButtonProps {
  */
 const TrailerButton: React.FC<TrailerButtonProps> = ({ trailerKey, title, className = '' }) => {
     const [isOpen, setIsOpen] = useState(false);
+    const chipClass = `flex flex-shrink-0 items-center gap-1 rounded-md bg-white/[0.04] px-2 py-0.5 text-xs text-slate-400 ring-1 ring-inset ring-white/[0.06] transition-colors hover:bg-white/[0.08] hover:text-slate-100 ${className}`;
+
+    const vimeoUrl = vimeoTrailerUrl(trailerKey);
+    if (vimeoUrl) {
+        return (
+            <a
+                href={vimeoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Watch the ${title} trailer on Vimeo (opens in a new tab)`}
+                className={chipClass}
+            >
+                <PlayCircleIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                Trailer
+                <ArrowTopRightOnSquareIcon className="h-3 w-3" aria-hidden="true" />
+            </a>
+        );
+    }
 
     return (
         <>
@@ -34,7 +55,7 @@ const TrailerButton: React.FC<TrailerButtonProps> = ({ trailerKey, title, classN
                 type="button"
                 onClick={() => setIsOpen(true)}
                 aria-label={`Play the ${title} trailer`}
-                className={`flex flex-shrink-0 items-center gap-1 rounded-md bg-white/[0.04] px-2 py-0.5 text-xs text-slate-400 ring-1 ring-inset ring-white/[0.06] transition-colors hover:bg-white/[0.08] hover:text-slate-100 ${className}`}
+                className={chipClass}
             >
                 <PlayCircleIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 Trailer

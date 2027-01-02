@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/20/solid';
 import { PencilSquareIcon } from '@heroicons/react/24/outline';
@@ -16,6 +16,7 @@ import LogResponses from '../responses/LogResponses';
 import { logThreadId } from '../../types/responses';
 import { entryFrameImage } from '../../utils/frameSources';
 import { formatWatchDate, type ResolvedWatchedEntry } from '../../utils/watchedUtils';
+import { withMemberArt } from '../../utils/entryDetails';
 import { useEntryDetails } from '../../hooks/useEntryDetails';
 import { MAX_SCORE } from '../../utils/ratingEditUtils';
 import type { WatchedPatch } from '../../api/clubApi';
@@ -77,7 +78,7 @@ const WatchedFilmItem: React.FC<WatchedFilmItemProps> = ({
     onRemove,
     highlighted = false,
 }) => {
-    const { clubFilm, title, year, poster, imdbID, watchDate, blurb } = entry;
+    const { clubFilm, title, year, runtime, poster, imdbID, watchDate, blurb } = entry;
     // The resolved key — theirs if they set one, the film's otherwise, null if
     // they hid it — never the raw override this row's editor writes.
     const trailerKey = entry.resolvedTrailerKey;
@@ -91,6 +92,7 @@ const WatchedFilmItem: React.FC<WatchedFilmItemProps> = ({
         toggle: toggleDetails,
         prefetch: prefetchDetails,
     } = useEntryDetails(imdbID, entry.details, !clubFilm);
+    const panelDetails = useMemo(() => withMemberArt(details, entry), [details, entry]);
     const watchAlongMembers = useWatchAlongMembers(imdbID);
     const panelId = `log-details-${imdbID}`;
     // A dead poster URL falls back to the empty frame rather than swapping
@@ -214,18 +216,16 @@ const WatchedFilmItem: React.FC<WatchedFilmItemProps> = ({
                             // is what the row is, and a truncated one beside a
                             // poster leaves the reader guessing.
                             <h5 className="break-words font-medium text-slate-200 transition-colors group-hover:text-slate-100 sm:truncate">
-                                {displayTitle}
-                                {year && (
-                                    <span className="ml-1.5 font-normal text-slate-500">
-                                        {year}
-                                    </span>
-                                )}
-                                {!clubFilm && (
-                                    <ArrowTopRightOnSquareIcon
-                                        className="ml-1.5 inline h-3 w-3 align-baseline text-slate-600"
-                                        aria-hidden="true"
-                                    />
-                                )}
+                                {displayTitle}{' '}
+                                <span className="ml-0.5 whitespace-nowrap font-normal text-slate-500">
+                                    {[year, runtime].filter(Boolean).join(' · ')}
+                                    {!clubFilm && (
+                                        <ArrowTopRightOnSquareIcon
+                                            className="ml-1.5 inline h-3 w-3 align-baseline text-slate-600"
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                </span>
                             </h5>,
                             'min-w-0'
                         )}
@@ -354,7 +354,7 @@ const WatchedFilmItem: React.FC<WatchedFilmItemProps> = ({
             {details && (
                 <div className="relative">
                     <EntryDetailsPanel
-                        details={details}
+                        details={panelDetails ?? details}
                         panelId={panelId}
                         // Closed while the editor is open — the form is the row
                         // then — and it now closes the way it would have if the

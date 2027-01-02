@@ -14,6 +14,7 @@ const entry = (imdbID: string, services: string[], free = false): ResolvedWatche
     updatedAt: '2026-08-09T00:00:00Z',
     title: imdbID,
     year: '1970',
+    runtime: null,
     poster: null,
     resolvedTrailerKey: null,
     streamOptions: [],

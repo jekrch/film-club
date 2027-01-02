@@ -12,6 +12,7 @@ const renderLateReview = (rating: Partial<ClubRating>) => {
         imdbID: 'tt0000001',
         title: 'Naked',
         year: '1993',
+        runtime: '131 min',
         movieClubInfo: makeClubInfo({
             selector: 'Mark',
             watchDate: '08/12/2020',
@@ -49,6 +50,7 @@ describe('WallEventRow, for a late review', () => {
 
         const row = screen.getByRole('article');
         expect(row).toHaveTextContent(/Gabe\s*reviewed\s*Naked/);
+        expect(row).toHaveTextContent('1993 · 131 min');
         expect(row).toHaveTextContent('Club film');
         expect(row).toHaveTextContent('So many haunting scenes.');
         expect(row).toHaveTextContent(/The club watched this .*2020/);
