@@ -1,0 +1,2 @@
+import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{m as t,t as n}from"./vendor-CjGsvkRI.js";import{i as r,k as i,yt as a}from"./proxy-CUMCMQYK.js";var o=n(),s=e(t(),1);function c({children:e,...t}){let n=(0,s.useContext)(r);t={...n,...t},t.transition=i(t.transition,n.transition),t.isStatic=a(()=>t.isStatic);let c=(0,s.useMemo)(()=>t,[JSON.stringify(t.transition),t.transformPagePoint,t.reducedMotion,t.skipAnimations,t.isValidProp]);return(0,o.jsx)(r.Provider,{value:c,children:e})}export{c as t};
+//# sourceMappingURL=MotionConfig-n04SGyf2.js.map
