@@ -120,6 +120,8 @@ export function watchAlongPath(owner: string, imdbId: string): string {
 
 interface ContentsResponse {
     content: string;
+    /** `"none"`, with an empty `content`, for a file over 1 MB. */
+    encoding?: string;
     sha: string;
 }
 
@@ -173,6 +175,22 @@ function githubError(path: string, status: number, body: string): HttpError {
     );
 }
 
+/**
+ * The text of a file the Contents API answered for. It leaves out the content
+ * of a file over 1 MB, so that is fetched as the blob the response names, which
+ * keeps the sha exactly the one that was read.
+ */
+async function contentsText(env: Env, path: string, meta: ContentsResponse): Promise<string> {
+    if (meta.encoding !== 'none') return base64ToUtf8(meta.content.replace(/\n/g, ''));
+
+    const [owner, repo] = env.GITHUB_REPO.split('/');
+    const resp = await fetch(`${GITHUB_API}/repos/${owner}/${repo}/git/blobs/${meta.sha}`, {
+        headers: headers(env, 'application/vnd.github.raw+json'),
+    });
+    if (!resp.ok) throw githubError(path, resp.status, await resp.text());
+    return resp.text();
+}
+
 /** Reads a JSON file from `main`. A missing file is `{ data: null }`, not an error. */
 export async function readJson<T>(
     env: Env,
@@ -184,7 +202,7 @@ export async function readJson<T>(
     if (!resp.ok) throw githubError(path, resp.status, await resp.text());
 
     const meta = (await resp.json()) as ContentsResponse;
-    return { data: JSON.parse(base64ToUtf8(meta.content.replace(/\n/g, ''))) as T, sha: meta.sha };
+    return { data: JSON.parse(await contentsText(env, path, meta)) as T, sha: meta.sha };
 }
 
 async function writeJson(
