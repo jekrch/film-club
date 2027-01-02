@@ -13,6 +13,19 @@
     "updatedAt": "2027-01-02T04:11:40Z"
   },
   {
+    "imdbID": "tt37676005",
+    "watchDate": "2027-01-01",
+    "score": null,
+    "scoreQualifier": null,
+    "blurb": null,
+    "image": null,
+    "posterImage": null,
+    "trailerKey": null,
+    "hideTrailer": false,
+    "streamUrl": null,
+    "updatedAt": "2027-01-02T04:23:13Z"
+  },
+  {
     "imdbID": "tt9097744",
     "watchDate": "2027-01-01",
     "score": 6,
