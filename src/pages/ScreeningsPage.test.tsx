@@ -102,6 +102,10 @@ it('lists a club film with its tickets, and remembers the chosen city', async ()
     // It fades out first.
     await waitFor(() => expect(screen.queryByRole('link', { name: film.title })).toBeNull());
     expect(screen.getByText(/No club selections are scheduled in Twin Cities/)).toBeVisible();
+    // The theaters kept by hand are pointed to, since ours may be missing some.
+    expect(screen.getByText(/Also check/)).toContainElement(
+        screen.getByRole('link', { name: 'Trylon' })
+    );
 
     unmount();
     renderPage();

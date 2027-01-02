@@ -136,6 +136,20 @@
                 "focus": "50% 50%"
             }
         },
+        "amc-rosedale-14": {
+            "name": "AMC Rosedale 14",
+            "city": "twin-cities",
+            "url": "https://www.amctheatres.com/movie-theatres/minneapolis-st-paul/amc-rosedale-14/showtimes",
+            "address": "850 Rosedale Center, Roseville, MN 55113",
+            "source": "manual"
+        },
+        "amc-inver-grove-16": {
+            "name": "AMC Inver Grove 16",
+            "city": "twin-cities",
+            "url": "https://www.amctheatres.com/movie-theatres/minneapolis-st-paul/amc-inver-grove-16/showtimes",
+            "address": "5567 Bishop Ave, Inver Grove Heights, MN 55076",
+            "source": "manual"
+        },
         "alamo-woodbury": {
             "name": "Alamo Drafthouse Woodbury",
             "city": "twin-cities",

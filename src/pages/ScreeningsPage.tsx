@@ -164,6 +164,16 @@ const ScreeningsPage: React.FC = () => {
                             </motion.section>
                         )}
 
+                        {manual.length > 0 && (
+                            <motion.p
+                                layout="position"
+                                className="-mt-6 mb-10 text-sm leading-relaxed text-slate-400"
+                            >
+                                Also check <VenueLinks venues={manual} />. We can&rsquo;t read their
+                                schedules, so what&rsquo;s here is only what one of us has added.
+                            </motion.p>
+                        )}
+
                         <motion.footer
                             layout="position"
                             className="max-w-prose space-y-1 border-t border-slate-700/40 pt-4 text-xs leading-relaxed text-slate-500"
@@ -172,12 +182,6 @@ const ScreeningsPage: React.FC = () => {
                                 <p>
                                     Checked daily: <VenueLinks venues={read} />. Confirm with the
                                     theater before you go.
-                                </p>
-                            )}
-                            {manual.length > 0 && (
-                                <p>
-                                    Added by hand, so check their own calendars too:{' '}
-                                    <VenueLinks venues={manual} />.
                                 </p>
                             )}
                             {photos.length > 0 && (

@@ -26,9 +26,9 @@ by hand from `screenings-manual.json`:
                      "start": "2027-02-05T19:00", "url": "https://...", "note": "35mm"}]}
 
 `url` and `note` are optional. A manual entry may name any venue, and wins over
-a calendar's entry for the same film, venue and time. The Trylon and the
-Carolina Theatre refuse automated requests, so they are manual; don't work
-around that.
+a calendar's entry for the same film, venue and time. The Trylon, the
+Carolina Theatre and AMC refuse automated requests, so they are manual; don't
+work around that.
 
 **Matching.** No venue gives an IMDb id. A title match alone isn't enough, since
 a remake shares its title, so it has to be backed by whatever else the venue
@@ -710,6 +710,16 @@ VENUES = {
         "url": "https://www.emagine-entertainment.com/theatres/emagine-rogers/",
         "address": "13692 Rogers Dr, Rogers, MN 55374",
         "focus": "50% 50%",
+    },
+    "amc-rosedale-14": {
+        "name": "AMC Rosedale 14", "city": "twin-cities", "zone": CENTRAL,
+        "url": "https://www.amctheatres.com/movie-theatres/minneapolis-st-paul/amc-rosedale-14/showtimes",
+        "address": "850 Rosedale Center, Roseville, MN 55113",
+    },
+    "amc-inver-grove-16": {
+        "name": "AMC Inver Grove 16", "city": "twin-cities", "zone": CENTRAL,
+        "url": "https://www.amctheatres.com/movie-theatres/minneapolis-st-paul/amc-inver-grove-16/showtimes",
+        "address": "5567 Bishop Ave, Inver Grove Heights, MN 55076",
     },
     "alamo-woodbury": {
         "name": "Alamo Drafthouse Woodbury", "city": "twin-cities", "zone": CENTRAL,

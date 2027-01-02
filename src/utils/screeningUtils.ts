@@ -40,6 +40,8 @@ const PREFERRED = [
     'emagine-white-bear',
     'emagine-lakeville',
     'emagine-rogers',
+    'amc-rosedale-14',
+    'amc-inver-grove-16',
     'alamo-woodbury',
 ];
 

@@ -133,7 +133,7 @@ Each step does nothing if nothing has changed. In this table, watch logs include
 
 **Publish watch logs** publishes the generated data files without a full build, in about 30 seconds. If a newly logged film has Closet picks, it starts a full deploy.
 
-**Sync screenings** reads theater calendars in the Twin Cities, Los Angeles, and the Durham area, and publishes matches the same way. It fails, after publishing the rest, when a theater can't be read. The Trylon and the Carolina Theatre refuse automated requests, so add theirs to `src/assets/screenings-manual.json` (times are the theater's own; `url` and `note` are optional):
+**Sync screenings** reads theater calendars in the Twin Cities, Los Angeles, and the Durham area, and publishes matches the same way. It fails, after publishing the rest, when a theater can't be read. The Trylon, the Carolina Theatre and AMC refuse automated requests, so add theirs to `src/assets/screenings-manual.json` (times are the theater's own; `url` and `note` are optional):
 
 ```json
 {
