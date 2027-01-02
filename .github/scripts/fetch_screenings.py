@@ -50,7 +50,7 @@ import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urljoin
+from urllib.parse import urlencode, urljoin
 from zoneinfo import ZoneInfo
 
 import requests
@@ -444,6 +444,93 @@ def parse_cary(page, url):
     }]
 
 
+def read_landmark(source, today, wanted):
+    """Landmark: each theater's schedule by film id, then the films by those ids."""
+    until = today + timedelta(days=31 * MONTHS_AHEAD)
+    schedules, ids = {}, set()
+    for theater, venue in source["theaters"].items():
+        # Spaces in this JSON get a 500.
+        where = json.dumps({"id": theater, "timeZone": VENUES[venue]["zone"]}, separators=(",", ":"))
+        query = urlencode({"from": f"{today:%Y-%m-%d}T03:00:00", "to": f"{until:%Y-%m-%d}T03:00:00",
+                           "theaters": where})
+        data = json.loads(fetch(f"{source['calendar']}/schedule?{query}"))
+        schedules[venue] = data[theater]["schedule"]
+        ids |= set(schedules[venue])
+    if not ids:
+        return []
+    query = urlencode([("basic", "false"), ("castingLimit", "3"), *(("ids", i) for i in sorted(ids))])
+    films = json.loads(fetch(f"{source['calendar']}/movies?{query}"))
+    return parse_landmark(schedules, films)
+
+
+def parse_landmark(schedules, films):
+    films = {film["id"]: film for film in films}
+    showings = []
+    for venue, schedule in schedules.items():
+        for film_id, days in schedule.items():
+            film = films.get(film_id)
+            if not film:
+                continue
+            for time_slot in (slot for slots in days.values() for slot in slots):
+                start = datetime.fromisoformat(time_slot["startsAt"])
+                links = [url for ticket in (time_slot.get("data") or {}).get("ticketing") or []
+                         for url in ticket.get("urls") or []]
+                released = str(film.get("release") or "")[:4]
+                showings.append({
+                    "title": film["title"],
+                    "venue": venue,
+                    "start": start.replace(tzinfo=ZoneInfo(VENUES[venue]["zone"])).isoformat(),
+                    "url": links[0] if links else VENUES[venue]["url"],
+                    "director": ", ".join(film.get("direction") or film.get("directors") or []),
+                    "year": int(released) if released.isdigit() else None,
+                    "year_is_release": True,
+                    "runtime": (film.get("runtime") or 0) // 60 or None,
+                })
+    return showings
+
+
+def read_emagine(source, today, wanted):
+    """Emagine: a theater's whole schedule as JSON."""
+    showings = []
+    for index, (theater, venue) in enumerate(source["theaters"].items()):
+        if index:
+            time.sleep(10)  # What their robots.txt asks for.
+        data = json.loads(fetch(f"{source['calendar']}/{theater}/sessions"))["data"]
+        showings += parse_emagine(data, venue)
+    return showings
+
+
+def parse_emagine(data, venue):
+    formats = {key: re.match(r"(?:35|70)mm", str(attribute.get("shortname") or ""))
+               for key, attribute in data["screen_attributes"].items()}
+    showings = []
+    for theater in data["sessions_by_theatre"].values():
+        for films in theater["business_dates"].values():
+            for film_id, showing in films.items():
+                film = data["movies"][film_id]
+                # "Get Carter {1971}" for the old ones; only the new have a useful opening date.
+                title = re.sub(r"\{(\d{4})\}", r"(\1)", html.unescape(film["title"]))
+                length = re.match(r"(?:(\d+) hrs?)?\s*(?:(\d+) min)?", film.get("runtime") or "")
+                for session in (s for group in showing["groups"] for s in group["sessions"]):
+                    start = datetime.strptime(session["showtime"], "%Y-%m-%d %H:%M")
+                    entry = {
+                        "title": title,
+                        "venue": venue,
+                        "start": start.replace(tzinfo=ZoneInfo(CENTRAL)).isoformat(),
+                        "url": film["permalink"],
+                        "year": int(film["opening_date"][:4]) if film.get("opening_date") else None,
+                        "year_is_release": True,
+                        "runtime": int(length.group(1) or 0) * 60 + int(length.group(2) or 0) or None,
+                        "text": _text(film.get("content") or ""),
+                    }
+                    note = next((formats[str(a)].group() for a in session.get("session_attributes") or []
+                                 if formats.get(str(a))), None)
+                    if note:
+                        entry["note"] = note
+                    showings.append(entry)
+    return showings
+
+
 def read_heights(source, today, wanted):
     """The Heights: one grid page a month, a cell a day."""
     showings = []
@@ -586,6 +673,41 @@ VENUES = {
         "address": "4814 Chicago Ave, Minneapolis, MN 55417",
         "focus": "50% 50%",
     },
+    "lagoon": {
+        "name": "Landmark Lagoon Cinema", "city": "twin-cities", "zone": CENTRAL,
+        "url": "https://www.landmarktheatres.com/theaters/x01qw-landmark-lagoon-cinema-minneapolis/",
+        "address": "1320 Lagoon Ave, Minneapolis, MN 55408",
+    },
+    "emagine-willow-creek": {
+        "name": "Emagine Willow Creek", "city": "twin-cities", "zone": CENTRAL,
+        "url": "https://www.emagine-entertainment.com/theatres/emagine-willow-creek/",
+        "address": "9900 Shelard Pkwy, Plymouth, MN 55441",
+        "focus": "70% 30%",
+    },
+    "emagine-eagan": {
+        "name": "Emagine Eagan", "city": "twin-cities", "zone": CENTRAL,
+        "url": "https://www.emagine-entertainment.com/theatres/emagine-eagan/",
+        "address": "2055 Cliff Rd, Eagan, MN 55122",
+        "focus": "50% 40%",
+    },
+    "emagine-white-bear": {
+        "name": "Emagine White Bear", "city": "twin-cities", "zone": CENTRAL,
+        "url": "https://www.emagine-entertainment.com/theatres/emagine-white-bear/",
+        "address": "1180 County Rd J, White Bear Township, MN 55127",
+        "focus": "50% 35%",
+    },
+    "emagine-lakeville": {
+        "name": "Emagine Lakeville", "city": "twin-cities", "zone": CENTRAL,
+        "url": "https://www.emagine-entertainment.com/theatres/emagine-lakeville/",
+        "address": "20653 Keokuk Ave, Lakeville, MN 55044",
+        "focus": "50% 35%",
+    },
+    "emagine-rogers": {
+        "name": "Emagine Rogers", "city": "twin-cities", "zone": CENTRAL,
+        "url": "https://www.emagine-entertainment.com/theatres/emagine-rogers/",
+        "address": "13692 Rogers Dr, Rogers, MN 55374",
+        "focus": "50% 50%",
+    },
     "alamo-woodbury": {
         "name": "Alamo Drafthouse Woodbury", "city": "twin-cities", "zone": CENTRAL,
         "url": "https://drafthouse.com/twin-cities",
@@ -636,6 +758,11 @@ VENUES = {
         "name": "Brain Dead Studios", "city": "los-angeles", "zone": PACIFIC,
         "url": "https://studios.wearebraindead.com/",
         "address": "611 N Fairfax Ave, Los Angeles, CA 90036",
+    },
+    "nuart": {
+        "name": "Nuart Theatre", "city": "los-angeles", "zone": PACIFIC,
+        "url": "https://www.landmarktheatres.com/theaters/x00cw-landmark-nuart-theatre-west-los-angeles/",
+        "address": "11272 Santa Monica Blvd, Los Angeles, CA 90025",
     },
     "academy-museum": {
         "name": "Academy Museum", "city": "los-angeles", "zone": PACIFIC,
@@ -732,6 +859,15 @@ SOURCES = [
      "calendar": "https://www.academymuseum.org/calendar"},
     {"name": "The Cary Theater", "venues": ["cary"], "read": read_cary,
      "calendar": "https://thecarytheater.com/events-list/"},
+    {"name": "Landmark", "venues": ["lagoon", "nuart"], "read": read_landmark,
+     "calendar": "https://www.landmarktheatres.com/api/gatsby-source-boxofficeapi",
+     "theaters": {"X01QW": "lagoon", "X00CW": "nuart"}},
+    {"name": "Emagine", "venues": ["emagine-willow-creek", "emagine-eagan", "emagine-white-bear",
+                                   "emagine-lakeville", "emagine-rogers"],
+     "read": read_emagine,
+     "calendar": "https://www.emagine-entertainment.com/wp-json/emagine/v1/theatres",
+     "theaters": {3680: "emagine-willow-creek", 77740: "emagine-eagan", 3679: "emagine-white-bear",
+                  3668: "emagine-lakeville", 3675: "emagine-rogers"}},
     {"name": "Vidiots", "venues": ["vidiots"], "read": read_filmbot,
      "calendar": "https://vidiotsfoundation.org/coming-soon/"},
     {"name": "Brain Dead Studios", "venues": ["brain-dead"], "read": read_filmbot,
@@ -782,7 +918,7 @@ def title_variants(title):
     for part in [title, *re.split(r"\s+[/+]\s+", title)]:
         part = re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", part)
         part = re.sub(r"\s+(?:(?:in|on)\s+(?:4k|3-?d|imax|vhs|dolby|technicolor)|(?:(?:in|on)\s+)?\d\d\s?mm)\b.*$", "", part, flags=re.I)
-        part = re.sub(r"\s*[-–—:]\s*\d+(?:st|nd|rd|th) anniversary.*$", "", part, flags=re.I)
+        part = re.sub(r"\s*[-–—:]?\s*\b\d+(?:st|nd|rd|th) anniversary.*$", "", part, flags=re.I)
         variants.append(part)
     return [v.strip() for v in dict.fromkeys(variants) if v.strip()]
 

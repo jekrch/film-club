@@ -27,7 +27,20 @@ export interface VenueRun {
  * Theaters the club would rather go to, first choice first. Where several of
  * these are showing something they're listed in this order, not by date.
  */
-const PREFERRED = ['heights', 'main-cinema', 'trylon', 'riverview', 'parkway', 'alamo-woodbury'];
+const PREFERRED = [
+    'heights',
+    'main-cinema',
+    'trylon',
+    'riverview',
+    'parkway',
+    'lagoon',
+    'emagine-willow-creek',
+    'emagine-eagan',
+    'emagine-white-bear',
+    'emagine-lakeville',
+    'emagine-rogers',
+    'alamo-woodbury',
+];
 
 /**
  * Puts the preferred theaters in order among the places they already hold, so

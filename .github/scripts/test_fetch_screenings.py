@@ -183,6 +183,30 @@ class Parsing(unittest.TestCase):
                          ("2027-01-02T16:00:00-05:00", 111, 2026))
 
 
+    def test_landmark(self):
+        films = [{"id": "1", "title": "Werwulf", "release": "2026-12-25T00:00:00.000Z",
+                  "runtime": 7260, "direction": ["Robert Eggers"]}]
+        slot = {"startsAt": "2027-01-02T13:15:00", "data": {"ticketing": [{"urls": ["https://t"]}]}}
+        schedules = {"nuart": {"1": {"2027-01-02": [slot]}, "9": {"2027-01-02": [slot]}}}
+        [showing] = fs.parse_landmark(schedules, films)
+        self.assertEqual((showing["start"], showing["url"], showing["director"], showing["runtime"]),
+                         ("2027-01-02T13:15:00-08:00", "https://t", "Robert Eggers", 121))
+
+    def test_emagine(self):
+        data = {
+            "screen_attributes": {"607": {"shortname": "2D"}, "608": {"shortname": "35mm"}},
+            "movies": {"5": {"title": "Get Carter {1971} 55th Anniversary &amp; 4K", "permalink": "https://e",
+                             "runtime": "1 hr 52 mins", "opening_date": "2027-01-14", "content": ""}},
+            "sessions_by_theatre": {"3680": {"business_dates": {"2027-01-14": {"5": {"groups": [
+                {"sessions": [{"showtime": "2027-01-14 19:30", "session_attributes": [607, 608]}]}]}}}}},
+        }
+        [showing] = fs.parse_emagine(data, "emagine-willow-creek")
+        self.assertEqual((showing["start"], showing["note"], showing["runtime"]),
+                         ("2027-01-14T19:30:00-06:00", "35mm", 112))
+        self.assertEqual(len(match(film("Get Carter", "1971", "Mike Hodges"), showing)[0]), 1)
+        self.assertEqual(match(film("Get Carter", "2000", "Stephen Kay"), showing), ([], []))
+
+
 class Manual(unittest.TestCase):
     def test_reads_good_entries_and_reports_bad_ones(self):
         good = {"imdbID": "tt0084787", "venue": "trylon", "start": "2027-07-05T19:00"}
