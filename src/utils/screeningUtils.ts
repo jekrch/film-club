@@ -1,4 +1,5 @@
 import { findFilmSummary } from '../api/filmSummaries';
+import { entryFrameImage, type FrameImage } from './frameSources';
 import { filmData, type Film } from '../types/film';
 import type { FilmListDefinition, ListFilmSummary } from '../types/list';
 import {
@@ -136,7 +137,11 @@ export interface Attribution {
 }
 
 export type ClubScreening = FilmScreenings & { film: Film };
-export type OffDocketScreening = FilmScreenings & { film: ListFilmSummary } & Attribution;
+export type OffDocketScreening = FilmScreenings & {
+    film: ListFilmSummary;
+    /** The art its log row draws: a member's own pick, else the film's first still. */
+    wash: FrameImage | null;
+} & Attribution;
 
 /**
  * Splits screenings into the club's selections and the films members logged or
@@ -162,7 +167,14 @@ export function splitScreenings(
         const onLists = lists.filter((list) => list.entries.some(has));
         const film = findFilmSummary(entry.imdbID);
         if (film && (loggedBy.length > 0 || onLists.length > 0)) {
-            offDocket.push({ ...entry, film, loggedBy, lists: onLists });
+            const image = [
+                ...loggedBy.map((name) => watched[name]),
+                ...onLists.map((list) => list.entries),
+            ]
+                .map((entries) => entries.find(has)?.image)
+                .find(Boolean);
+            const wash = entryFrameImage({ ...film, image });
+            offDocket.push({ ...entry, film, wash, loggedBy, lists: onLists });
         }
     }
     return { club, offDocket };

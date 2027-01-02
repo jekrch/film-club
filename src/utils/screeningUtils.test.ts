@@ -87,6 +87,14 @@ describe('splitScreenings', () => {
         expect(result.offDocket.map((film) => film.imdbID)).toEqual([listed]);
         expect(result.offDocket[0].loggedBy).toEqual(['Jacob']);
         expect(result.offDocket[0].lists).toContain(filmLists[0]);
+        expect(result.offDocket[0].wash).not.toBeNull();
+
+        const image = 'https://example.com/mine.jpg';
+        const own = splitScreenings(groupScreenings(file, { now }), {
+            watched: { Jacob: [{ ...entry, image }] },
+            lists: [],
+        });
+        expect(own.offDocket[0].wash).toEqual({ url: image, kind: 'still' });
     });
 });
 

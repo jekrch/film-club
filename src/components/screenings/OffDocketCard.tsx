@@ -2,12 +2,15 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Collapse from '../common/Collapse';
+import RowFrameWash from '../common/RowFrameWash';
 import MoreToggle from './MoreToggle';
 import ScreeningPoster from './ScreeningPoster';
 import { ShowDays, VenueMapLink } from './Showtimes';
 import { CITIES } from '../../types/screenings';
 import { groupByCity, type OffDocketScreening, type VenueRun } from '../../utils/screeningUtils';
 import { logPathFor } from '../../utils/wallUtils';
+
+const WASH_FADE = 'linear-gradient(to bottom, black 45%, transparent 100%)';
 
 const creditLink = 'text-slate-300 transition-colors hover:text-blue-300';
 
@@ -37,7 +40,7 @@ const VenueShowings: React.FC<{ run: VenueRun; open: boolean }> = ({
  * theater in each city. The rest of the theaters open on request.
  */
 const OffDocketCard: React.FC<{ screening: OffDocketScreening }> = ({
-    screening: { imdbID, film, runs, loggedBy, lists },
+    screening: { imdbID, film, wash, runs, loggedBy, lists },
 }) => {
     const [expanded, setExpanded] = useState(false);
     const cities = groupByCity(runs);
@@ -50,8 +53,16 @@ const OffDocketCard: React.FC<{ screening: OffDocketScreening }> = ({
         .join(' · ');
 
     return (
-        <div className="rounded-lg border border-slate-700/40 bg-slate-800/25 p-4">
-            <div className="flex gap-3">
+        <div className="group relative overflow-hidden rounded-lg border border-slate-700/40 bg-slate-800/25 p-4">
+            {/* Only as deep as the poster: clear of the showtimes, and the same
+                picture however far the card opens. */}
+            <div
+                className="pointer-events-none absolute inset-x-0 top-0 h-36"
+                style={{ maskImage: WASH_FADE, WebkitMaskImage: WASH_FADE }}
+            >
+                <RowFrameWash image={wash} leanRight />
+            </div>
+            <div className="relative flex gap-3">
                 <ScreeningPoster src={film.poster} className="h-[84px] w-14" />
                 <div className="min-w-0 flex-1 text-xs leading-relaxed text-slate-400">
                     <h3 className="font-serif text-base leading-snug text-slate-100">
@@ -87,7 +98,7 @@ const OffDocketCard: React.FC<{ screening: OffDocketScreening }> = ({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.3 }}
-                className="mt-3 space-y-3"
+                className="relative mt-3 space-y-3"
             >
                 {cities.map(([city, [first, ...rest]]) => (
                     <li key={city}>
@@ -106,7 +117,7 @@ const OffDocketCard: React.FC<{ screening: OffDocketScreening }> = ({
                 ))}
             </motion.ul>
             {(more > 0 || moreTimes) && (
-                <div className="mt-3">
+                <div className="relative mt-3">
                     <MoreToggle open={expanded} onToggle={() => setExpanded((open) => !open)}>
                         {expanded
                             ? 'Show less'
