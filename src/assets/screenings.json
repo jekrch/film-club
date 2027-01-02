@@ -70,7 +70,16 @@
             "city": "twin-cities",
             "url": "https://www.landmarktheatres.com/theaters/x01qw-landmark-lagoon-cinema-minneapolis/",
             "address": "1320 Lagoon Ave, Minneapolis, MN 55408",
-            "source": "calendar"
+            "source": "calendar",
+            "photo": {
+                "src": "/images/venues/lagoon.webp",
+                "focus": "50% 45%",
+                "credit": {
+                    "by": "Michael Hicks",
+                    "license": "CC BY 2.0",
+                    "source": "https://commons.wikimedia.org/wiki/File:Lagoon_Cinema_1.jpg"
+                }
+            }
         },
         "emagine-willow-creek": {
             "name": "Emagine Willow Creek",
@@ -226,7 +235,11 @@
             "city": "los-angeles",
             "url": "https://www.landmarktheatres.com/theaters/x00cw-landmark-nuart-theatre-west-los-angeles/",
             "address": "11272 Santa Monica Blvd, Los Angeles, CA 90025",
-            "source": "calendar"
+            "source": "calendar",
+            "photo": {
+                "src": "/images/venues/nuart.webp",
+                "focus": "50% 4%"
+            }
         },
         "academy-museum": {
             "name": "Academy Museum",

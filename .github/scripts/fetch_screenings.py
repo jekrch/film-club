@@ -677,6 +677,9 @@ VENUES = {
         "name": "Landmark Lagoon Cinema", "city": "twin-cities", "zone": CENTRAL,
         "url": "https://www.landmarktheatres.com/theaters/x01qw-landmark-lagoon-cinema-minneapolis/",
         "address": "1320 Lagoon Ave, Minneapolis, MN 55408",
+        "focus": "50% 45%",
+        "credit": {"by": "Michael Hicks", "license": "CC BY 2.0",
+                   "source": "https://commons.wikimedia.org/wiki/File:Lagoon_Cinema_1.jpg"},
     },
     "emagine-willow-creek": {
         "name": "Emagine Willow Creek", "city": "twin-cities", "zone": CENTRAL,
@@ -763,6 +766,7 @@ VENUES = {
         "name": "Nuart Theatre", "city": "los-angeles", "zone": PACIFIC,
         "url": "https://www.landmarktheatres.com/theaters/x00cw-landmark-nuart-theatre-west-los-angeles/",
         "address": "11272 Santa Monica Blvd, Los Angeles, CA 90025",
+        "focus": "50% 4%",
     },
     "academy-museum": {
         "name": "Academy Museum", "city": "los-angeles", "zone": PACIFIC,
